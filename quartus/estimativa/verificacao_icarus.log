@@ -1,0 +1,25 @@
+Log da simulacao do arranjo de 16 MACs (previa da M2.5) no Icarus Verilog.
+Regravado em 2026-12-05, depois da correcao do bloco de geracao que o
+Quartus 25.1 rejeitava com o erro 10170. Fontes literais:
+  sim/logs/mac_array16_ok.log
+  sim/logs/mac_array16_bug.log
+
+===== Modo normal =====
+Data: 2026-12-05T07:50:08-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/array_ok.vvp rtl/mac_int8.sv quartus/estimativa/mac_array16_top.sv tb/tb_mac_array16_top.sv
+Simulação: vvp sim/build/array_ok.vvp
+Verificacoes: 640 | Erros: 0
+tb/tb_mac_array16_top.sv:54: $finish called at 760000 (1ps)
+Código de saída do vvp: 0
+
+===== Modo INJECT_BUG =====
+Data: 2026-12-05T07:50:08-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/array_bug.vvp rtl/mac_int8.sv quartus/estimativa/mac_array16_top.sv tb/tb_mac_array16_top.sv
+Simulação: vvp sim/build/array_bug.vvp
+Primeira divergencia: ciclo=2 sel=0 esperado=5015 obtido=-10089
+Verificacoes: 640 | Erros: 352
+FATAL: tb/tb_mac_array16_top.sv:53: Divergencia no arranjo de MACs
+       Time: 760000  Scope: tb_mac_array16_top
+Código de saída do vvp: 1

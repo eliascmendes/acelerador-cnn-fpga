@@ -1,0 +1,40 @@
+Data: 2026-12-04T07:27:40-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/mac_ok.vvp rtl/mac_int8.sv tb/tb_mac_int8.sv
+Simulação: vvp sim/build/mac_ok.vvp
+==============================================================
+ tb_mac_int8 - MAC INT8 x INT8 -> acumulador 32 bits
+==============================================================
+--- Fase 1: reset
+    2 verificacoes, 0 erros -> OK
+--- Fase 2: casos de canto
+    19 verificacoes, 0 erros -> OK
+--- Fase 3: aleatorio (20 000 ciclos, seed fixa)
+    20000 verificacoes, 0 erros -> OK
+--- Fase 4: estouro / volta em complemento de dois
+    voltas observadas no modelo: 3 (esperado >= 2)
+    420000 verificacoes, 0 erros -> OK
+--- Fase 5: dados reais: camada fc3 da LeNet-5 INT8 (Python)
+    neuronio |   acc DUT  | acc Python | ok?
+        0    |      -8633 |      -8633 | sim
+        1    |       -700 |       -700 | sim
+        2    |      -2846 |      -2846 | sim
+        3    |       1907 |       1907 | sim
+        4    |      -8798 |      -8798 | sim
+        5    |      -8286 |      -8286 | sim
+        6    |     -32726 |     -32726 | sim
+        7    |      27011 |      27011 | sim
+        8    |      -5197 |      -5197 | sim
+        9    |       3105 |       3105 | sim
+    850 verificacoes, 0 erros -> OK
+==============================================================
+ fase 1:       2 verificacoes       0 erros
+ fase 2:      19 verificacoes       0 erros
+ fase 3:   20000 verificacoes       0 erros
+ fase 4:  420000 verificacoes       0 erros
+ fase 5:     850 verificacoes       0 erros
+ total de ciclos simulados: 440859
+ *** TEST PASSED ***
+==============================================================
+tb/tb_mac_int8.sv:204: $finish called at 4408616000 (1ps)
+Código de saída do vvp: 0

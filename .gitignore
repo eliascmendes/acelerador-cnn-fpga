@@ -1,0 +1,18 @@
+# Quartus (gerados)
+quartus/**/db/
+quartus/**/incremental_db/
+quartus/**/output_files/
+*.qws
+# simulação e binários
+sim/build/
+*.vvp
+*.vcd
+*.fst
+sw/lenet5_int8
+sw/lenet5_int8_arm
+sw/*.o
+# Python
+.venv/
+__pycache__/
+# LibreOffice
+.~lock.*

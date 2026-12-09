@@ -1,0 +1,52 @@
+Data: 2026-12-04T07:27:42-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/mac_bug.vvp rtl/mac_int8.sv tb/tb_mac_int8.sv
+Simulação: vvp sim/build/mac_bug.vvp
+==============================================================
+ tb_mac_int8 - MAC INT8 x INT8 -> acumulador 32 bits
+ ATENCAO: DUT compilado com INJECT_BUG (falha proposital)
+==============================================================
+--- Fase 1: reset
+    2 verificacoes, 0 erros -> OK
+--- Fase 2: casos de canto
+  [ERRO] fase 2  ciclo 2: en=1 clr=1 a=-128 b=-128 | esperado=16384 obtido=-16384
+  [ERRO] fase 2  ciclo 3: en=1 clr=0 a=-128 b= 127 | esperado=128 obtido=-32640
+  [ERRO] fase 2  ciclo 4: en=1 clr=0 a= 127 b= 127 | esperado=16257 obtido=-16511
+  [ERRO] fase 2  ciclo 5: en=1 clr=0 a= 127 b=-128 | esperado=1 obtido=-255
+  [ERRO] fase 2  ciclo 6: en=1 clr=0 a=  -1 b=  -1 | esperado=2 obtido=-510
+  [ERRO] fase 2  ciclo 7: en=1 clr=0 a=   0 b= -77 | esperado=2 obtido=-510
+  [ERRO] fase 2  ciclo 8: en=1 clr=0 a= -77 b=   0 | esperado=2 obtido=-510
+  [ERRO] fase 2  ciclo 9: en=1 clr=0 a=   1 b=-128 | esperado=-126 obtido=-382
+  [ERRO] fase 2  ciclo 10: en=1 clr=0 a=-128 b=   1 | esperado=-254 obtido=-510
+  [ERRO] fase 2  ciclo 11: en=0 clr=0 a= 100 b= 100 | esperado=-254 obtido=-510
+    19 verificacoes, 15 erros -> FALHOU
+--- Fase 3: aleatorio (20 000 ciclos, seed fixa)
+    20000 verificacoes, 19271 erros -> FALHOU
+--- Fase 4: estouro / volta em complemento de dois
+    voltas observadas no modelo: 3 (esperado >= 2)
+    420000 verificacoes, 419999 erros -> FALHOU
+--- Fase 5: dados reais: camada fc3 da LeNet-5 INT8 (Python)
+    neuronio |   acc DUT  | acc Python | ok?
+        0    |      93767 |      -8633 | NAO
+        1    |     100420 |       -700 | NAO
+        2    |      99042 |      -2846 | NAO
+        3    |     100211 |       1907 | NAO
+        4    |      87202 |      -8798 | NAO
+        5    |     113826 |      -8286 | NAO
+        6    |     146730 |     -32726 | NAO
+        7    |      43907 |      27011 | NAO
+        8    |      83635 |      -5197 | NAO
+        9    |      85025 |       3105 | NAO
+    850 verificacoes, 832 erros -> FALHOU
+==============================================================
+ fase 1:       2 verificacoes       0 erros
+ fase 2:      19 verificacoes      15 erros
+ fase 3:   20000 verificacoes   19271 erros
+ fase 4:  420000 verificacoes  419999 erros
+ fase 5:     850 verificacoes     832 erros
+ total de ciclos simulados: 440859
+ *** TEST FAILED (440117 erros) ***
+==============================================================
+FATAL: tb/tb_mac_int8.sv:208: testbench detectou divergencia entre DUT e modelo de referencia
+       Time: 4408616000  Scope: tb_mac_int8.main
+Código de saída do vvp: 1

@@ -1,0 +1,106 @@
+Data: 2026-12-03T07:03:04-03:00
+Python 3.14.4
+Comando: python3 scripts/contagem_ciclos.py --verificar docs/especificacao_numeros.md
+
+========================================================================
+LeNet-5 INT8 | 16 MACs | 50 MHz | sem esperas de memoria
+========================================================================
+
+[1] Por camada
+camada   entrada     saida    K      MACs  pesos B  vies B  ativ B
+conv1    1×28×28   6×28×28   25   117 600      150      24   4 704
+conv2    6×14×14  16×10×10  150   240 000    2 400      64   1 600
+fc1          400       120  400    48 000   48 000     480     120
+fc2          120        84  120    10 080   10 080     336      84
+fc3           84        10   84       840      840      40      40
+pool1    6×28×28   6×14×14  2x2  saida 1 176 B, 0 MACs
+pool2   16×10×10    16×5×5  2x2  saida 400 B, 0 MACs
+total MACs: 416 520
+
+[2] Ciclos por camada
+camada  (a) ciclos   (a) tempo   (a) uso |  (b) ciclos   (b) tempo   (b) uso |   ideal |  fundido
+conv1        7 350   147,00 µs  100,00 % |       7 350   147,00 µs  100,00 % |   7 350 |    7 350
+conv2       16 800   336,00 µs   89,29 % |      15 000   300,00 µs  100,00 % |  15 000 |   16 800
+fc1          3 200    64,00 µs   93,75 % |       3 200    64,00 µs   93,75 % |   3 000 |    3 200
+fc2            720    14,40 µs   87,50 % |         720    14,40 µs   87,50 % |     630 |      720
+fc3             84     1,68 µs   62,50 % |          84     1,68 µs   62,50 % |      53 |       84
+total       28 154   563,08 µs   92,46 % |      26 354   527,08 µs   98,78 % |  26 033 |   28 154
+
+  Detalhe dos grupos (a), por canal nas convolucoes:
+    conv1: 784 saidas/canal = 49 grupos/canal, ultimo grupo com 16 saidas; 6 × 49 × 25 = 7 350
+    conv2: 100 saidas/canal = 7 grupos/canal, ultimo grupo com 4 saidas; 16 × 7 × 150 = 16 800
+    fc1: 120 saidas = 8 grupo(s), ultimo grupo com 8 saidas; 8 × 400 = 3 200
+    fc2: 84 saidas = 6 grupo(s), ultimo grupo com 4 saidas; 6 × 120 = 720
+    fc3: 10 saidas = 1 grupo(s), ultimo grupo com 10 saidas; 1 × 84 = 84
+
+[3] Totais por mapeamento
+  (a) sem atravessar canal, 1 peso/ciclo (BASE)
+    ciclos ................ 28 154
+    latencia @ 50 MHz ..... 563,08 µs
+    uso medio das MACs .... 92,46 %
+    desempenho ............ 1,48 GOPS
+    vazao ................. 1 776 inferencias/s
+    grupos de 16 saidas ... 421
+    com +1 ciclo por grupo  28 575 ciclos = 571,50 µs
+  (b) atravessando canal, ate 2 pesos/ciclo (LIMITE INFERIOR)
+    ciclos ................ 26 354
+    latencia @ 50 MHz ..... 527,08 µs
+    uso medio das MACs .... 98,78 %
+    desempenho ............ 1,58 GOPS
+    vazao ................. 1 897 inferencias/s
+    grupos de 16 saidas ... 409
+    com +1 ciclo por grupo  26 763 ciclos = 535,26 µs
+  ideal ceil(MACs/16) por camada: 26 033 ciclos = 520,66 µs
+  pico teorico: 1,60 GOPS
+  diferenca (a) - (b): 1 800 ciclos (6,83 % sobre (b))
+  participacao de cada camada nos ciclos de (a):
+    conv1: 26,11 %
+    conv2: 59,67 %
+    fc1: 11,37 %
+    fc2: 2,56 %
+    fc3: 0,30 %
+
+  (b) grupos que atravessam canal:
+    conv1: 0 de 294 grupos misturam canais; maximo de pesos distintos por ciclo: 1
+    conv2: 12 de 100 grupos misturam canais; maximo de pesos distintos por ciclo: 2
+
+[4] Pooling fundido (grupo = 4 janelas 2x2 completas)
+    conv1: 196 janelas/canal = 49 grupos/canal; 6 × 49 × 25 = 7 350 (mapeamento (a): 7 350)
+    conv2: 25 janelas/canal = 7 grupos/canal; 16 × 7 × 150 = 16 800 (mapeamento (a): 16 800)
+  total fundido: 28 154 ciclos; total (a): 28 154 ciclos -> os ciclos NAO MUDAM
+
+[5] Banda de memoria exigida por ciclo
+  (a) conv: 1 peso + 16 ativacoes = 136 bits/ciclo
+  (a) FC:   16 pesos + 1 ativacao = 136 bits/ciclo
+  (b) conv, grupo de fronteira: 2 pesos + 16 ativacoes = 144 bits/ciclo
+  largura do banco que muda a cada MAC: 16 × 8 = 128 bits
+
+[6] Memoria
+  pesos INT8: 61 470 B = 60,03 KiB
+  vieses INT32: 944 B = 0,92 KiB
+  parametros: 62 414 B = 60,95 KiB
+  pesos das camadas FC: 58 920 de 61 470 B = 95,85 %
+  mapas: entrada 784, conv1 4 704, pool1 1 176, conv2 1 600, pool2 400, fc1 120, fc2 84, fc3 (INT32) 40
+  todos os mapas: 8 908 B = 8,70 KiB
+  parametros + mapas: 71 322 B = 69,65 KiB
+  pico sem fusao: conv1 5 488, pool1 5 880, conv2 2 776, pool2 2 000, fc1 520, fc2 204, fc3 124
+    maximo: pool1 4 704 + 1 176 = 5 880 B = 5,74 KiB
+  mapas com fusao: 2 604 B = 2,54 KiB
+    pico com fusao: conv1+pool1 784 + 1 176 = 1 960 B = 1,91 KiB
+
+[7] Operacoes fora das MACs
+  requantizacoes: 4 704 + 1 600 + 120 + 84 = 6 508
+  comparacoes de max-pooling: 3 528 (pool1) + 1 200 (pool2) = 4 728
+
+[8] Parametros de quantizacao (mem/quant_params.json)
+  conv1: s_w=0,0039008 s_out=0,0205811 M=0,0014924 M0=1 640 912 633 shift=40 M em [2^-10, 2^-9): sim
+  conv2: s_w=0,0031740 s_out=0,0542555 M=0,0012040 M0=1 323 818 692 shift=40 M em [2^-10, 2^-9): sim
+  fc1: s_w=0,0038368 s_out=0,1118688 M=0,0018608 M0=2 045 994 442 shift=40 M em [2^-10, 2^-9): sim
+  fc2: s_w=0,0029534 s_out=0,2006472 M=0,0016467 M0=1 810 515 054 shift=40 M em [2^-10, 2^-9): sim
+  fc3: s_w=0,0026202 (logits INT32, sem requantizacao)
+
+========================================================================
+VERIFICACAO de /home/eliasmendes/dev/TCC/docs/especificacao_numeros.md
+========================================================================
+  todos os numeros do documento aparecem na saida do script: OK
+Código de saída do script: 0

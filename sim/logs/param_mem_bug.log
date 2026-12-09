@@ -1,0 +1,36 @@
+Data: 2026-12-04T07:27:44-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/param_bug.vvp rtl/param_mem.sv tb/tb_param_mem.sv
+Simulação: vvp sim/build/param_bug.vvp
+==============================================================
+ tb_param_mem - memoria de parametros da LeNet-5 INT8 (M2.3)
+ ATENCAO: DUT compilado com INJECT_BUG (falha proposital)
+==============================================================
+  [ERRO] conv1 peso 0: esperado 0, obtido 29
+  [ERRO] conv1 peso 1: esperado 29, obtido -42
+  [ERRO] conv1 peso 2: esperado -42, obtido -48
+  [ERRO] conv1 peso 3: esperado -48, obtido -34
+  [ERRO] conv1 peso 4: esperado -34, obtido 35
+  [ERRO] conv1 peso 5: esperado 35, obtido 20
+  [ERRO] conv1 peso 6: esperado 20, obtido 33
+  [ERRO] conv1 peso 7: esperado 33, obtido -28
+  [ERRO] conv1 peso 8: esperado -28, obtido -12
+  [ERRO] conv1 peso 9: esperado -12, obtido 35
+ camada |    pesos | erros |  vieses | erros
+ conv1  |      150 |   150 |       6 |     0
+ conv2  |     2400 |  2376 |      16 |     0
+ fc1    |    48000 |     0 |     120 |     0
+ fc2    |    10080 |     0 |      84 |     0
+ fc3    |      840 |     0 |      10 |     0
+--------------------------------------------------------------
+ preenchimento (zeros): 5144 verificacoes, 0 erros
+ latencia de 1 ciclo:  6790 verificacoes, 0 erros
+ retencao (re = 0):    6 verificacoes, 1 erros
+ total pesos:  61470 verificacoes, 2526 erros
+ total vieses: 236 verificacoes, 0 erros
+ ciclos simulados: 13604
+ *** TEST FAILED (2527 erros) ***
+==============================================================
+FATAL: tb/tb_param_mem.sv:442: testbench detectou divergencia entre a memoria e mem/
+       Time: 136040000  Scope: tb_param_mem.main
+Código de saída do vvp: 1

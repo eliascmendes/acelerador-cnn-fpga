@@ -1,0 +1,169 @@
+# Acelerador de Redes Neurais Quantizadas em FPGA (TCC)
+
+Elias Camilo Mendes · CI Digital / UEMA · Orientador: Prof. Dr. Paulo Fernandes da Silva Júnior
+
+Metas do Plano de Trabalho com resultados neste repositório:
+- **M4.1**, **M4.2** e **M4.3** (modelo da rede neural);
+- **M2.1** (especificação numérica);
+- **M2.2** (unidade MAC INT8 e testbench);
+- **M2.3**, passo 1 (memória de parâmetros no chip, verificada em simulação; síntese não executada);
+- prévia da **M2.5** (síntese da MAC);
+- referência em software em C para a TSW.
+
+## Estado
+
+| Item | Situação | Como reproduzir |
+|---|---|---|
+| Treino FP32 + PTQ INT8 + exportação `.mem` | verificado: FP32 99,06 %, INT8 99,05 % | O script `model/train_quant_lenet5.py` foi perdido. Os dados em `mem/` são a fonte da verdade numérica. |
+| Simulação da MAC (Icarus) | verificado: TEST PASSED, 0 erros | `make sim` |
+| Simulação com falha injetada | verificado: TEST FAILED, código de saída 1 | `make sim-bug` |
+| Contagem de ciclos (16 MACs, 50 MHz) | verificado: 28 154 ciclos no mapeamento base | `python3 scripts/contagem_ciclos.py --verificar docs/especificacao_numeros.md` ([log no Linux](docs/logs/contagem_ciclos_linux.log)) |
+| Síntese de 1 MAC (Quartus 25.1 Lite) | verificado em 06/11: 1/112 DSP, 34 ALMs, Fmax 267.45 MHz (só o laço do acumulador); recompilado em 04/12: 1/112 DSP, Fmax 227.53 MHz, com a diferença registrada | `bash quartus/compilar.sh` ([saída de 04/12](quartus/relatorios/2026-12-04-quartus-teste-fumaca.txt)) |
+| Síntese de 16 MACs (estimativa) | verificado em 05/12: 16/112 DSP, 676 ALMs, 787 registradores, Fmax 104.77 MHz, folga 10.455 ns; em 06/11 (histórico, a reproduzir): 16 DSP, 677 ALMs, 954 registradores, Fmax 98.26 MHz | `bash quartus/compilar.sh` ([saída de 05/12](quartus/relatorios/2026-12-05-quartus-16macs.txt)) |
+| Referência em C no PC | verificado: APROVADO, 0 de 1000 logits divergentes | `make -C sw validar-pc` ([log no Linux](sw/logs/sw_pc_linux.log)) |
+| TSW no ARM Cortex-A9 da DE10-Standard | **não medido**: precisa ser feito na placa | Na placa, após a cópia, `bash ./medir_arm.sh` (não executado no ambiente atual). [Procedimento](sw/README.md#compilar-para-o-cortex-a9-e-medir-t_sw-na-placa) |
+| Memória de parâmetros em RTL (M2.3, passo 1) | verificado em simulação: 61.706 valores conferidos (61.470 pesos + 236 vieses), 0 erros; latência conferida nas 6.790 leituras e retenção nos três bancos; com falha injetada, 2.527 erros e código 1 | `make sim-param` e `make sim-param-bug` ([detalhes](docs/memoria_parametros.md)) |
+| Buffers de ativação em RTL (M2.3, passo 2) | verificado em simulação: 78.400 valores das 100 imagens, 102.400 posições na visão 32 × 32 (24.000 de preenchimento) e os mapas de pool1, pool2, fc1 e fc2 pelas duas portas, 0 erros; latência conferida nas 86.773 leituras habilitadas, com igualdade entre as leituras habilitadas e as conferidas em cada porta; com falha injetada, 16.252 erros e código 1 | `make sim-act` e `make sim-act-bug` ([detalhes](docs/buffers_ativacao.md)) |
+| Controlador (M2.3) e datapath completo (M2.4) | não iniciado | |
+
+Detalhes nos documentos:
+- [docs/especificacao_numeros.md](docs/especificacao_numeros.md): MACs, memória, ciclos e banda por camada;
+- [docs/memoria_parametros.md](docs/memoria_parametros.md): organização da memória de parâmetros, comandos e logs (M2.3, passo 1);
+- [docs/sintese_mac.md](docs/sintese_mac.md): recursos e Fmax copiados dos relatórios do Quartus.
+
+## Resultados
+
+### Modelo (LeNet-5 · MNIST · teste completo com 10 000 imagens)
+
+| Métrica | Valor |
+|---|---|
+| Acurácia FP32 (5 épocas) | **99,06 %** |
+| Acurácia INT8 (inferência só com inteiros) | **99,05 %** |
+| ΔA = A_FP32 − A_INT8 | **+0,01 p.p.** (critério do pré-projeto: ≤ 1 p.p. → atendido) |
+| Predições iguais entre FP32 e INT8 | 99,97 % |
+| Memória de parâmetros | 241,0 KiB → 61,0 KiB (3,95× menor) |
+| Parâmetros | 61 706 |
+| Tempo de treino (CPU, PyTorch 2.15) | 86 s |
+
+Evolução por época (acurácia no teste): 97,47 → 98,48 → 98,44 → 98,83 → 99,06 %. O log de treino foi perdido com o repositório original (Seção 5-B); os números por época vêm de `model/out/results.json`, que guarda a acurácia de teste de cada uma das 5 épocas, além da acurácia FP32 e INT8, do ΔA, da concordância entre os dois modelos, do número de parâmetros e do tempo de treino.
+
+### Unidade MAC INT8 (Icarus Verilog 12)
+
+| Fase do testbench | Verificações | Erros (RTL correto) | Erros (RTL com falha injetada) |
+|---|---:|---:|---:|
+| 1. Reset | 2 | 0 | 0 |
+| 2. Casos de canto | 19 | 0 | 15 |
+| 3. Aleatório (20 000 ciclos) | 20 000 | 0 | 19 271 |
+| 4. Estouro do acumulador | 420 000 | 0 | 419 999 |
+| 5. Dados reais da fc3 (vs. Python) | 850 | 0 | 832 |
+| **Resultado** | | **TEST PASSED** | **TEST FAILED** (código de saída 1) |
+
+Na fase 5, os 10 acumuladores da camada fc3 calculados pela MAC para a imagem de teste nº 0 (um "7") são **iguais bit a bit** aos calculados pelo modelo INT8 em Python. Logs: [sim/logs/sim_ok.log](sim/logs/sim_ok.log) e [sim/logs/sim_bug.log](sim/logs/sim_bug.log).
+
+**Falha injetada** (`-DINJECT_BUG`): o operando `b` é estendido com zero em vez de sinal, o clássico erro de sinal em RTL. Logo no 1º ciclo, −128 × −128 dá −16 384 em vez de +16 384, e o erro se propaga pelo acumulador. Na fase 5 o maior acumulador passaria a ser o do neurônio 6 em vez do 7, ou seja, a rede classificaria errado.
+
+### Desempenho estimado e síntese
+
+- **Ciclos por inferência** com 16 MACs a 50 MHz, sem esperas de memória:
+  - mapeamento base (grupos que não atravessam canal, 1 peso por ciclo): **28 154 ciclos = 563,08 µs**;
+  - limite inferior (grupos que atravessam canal, até 2 pesos por ciclo): 26 354 ciclos = 527,08 µs.
+
+  Fonte: [docs/especificacao_numeros.md](docs/especificacao_numeros.md).
+- **Síntese** no Cyclone V 5CSXFC6D6F31C6: 16 MACs ocupam `16 / 112` blocos DSP e `677 / 41,910` ALMs, com Fmax de `98.26 MHz` no modelo Slow 1100mV 85C, acima da meta de 50 MHz. Fonte: [docs/sintese_mac.md](docs/sintese_mac.md).
+- **Referência em C**: igual bit a bit ao modelo Python nas 100 imagens de teste. A latência medida no PC está em [sw/logs/sw_pc.log](sw/logs/sw_pc.log), mas **não é a TSW**: essa medição precisa ser feita no ARM da placa.
+
+## Decisões de projeto
+
+- **LeNet-5 com ReLU e max-pooling** (em vez de tanh e average-pooling): no hardware viram comparadores, sem divisor nem tabela de consulta.
+- **PTQ INT8 implementada à mão, no estilo de Jacob et al. (2018)**: pesos e ativações simétricos por tensor (zero-point = 0), bias int32 com escala `s_in·s_w` e requantização só com inteiros: `y = clamp((acc·M0 + 2^(R−1)) >> R, 0, 127)`, com M0 de 31 bits. Esse formato casa com uma MAC INT8 × INT8 com sinal; o `torch.ao.quantization` usa uint8 com zero-point, que não casaria.
+- A inferência INT8 do script é o **golden model bit-exato** do acelerador e servirá à verificação do datapath completo (M2.4).
+- **MAC**: um ciclo de latência, produto de 16 bits estendido com sinal para 32 bits, `clr` inicia uma nova soma e `en` segura o valor. Estouro dá volta módulo 2³². Na LeNet, |acc| ≤ 400·127·127 = 6 451 600, bem abaixo de 2³¹ = 2 147 483 648. Na síntese, o multiplicador ocupou 1 bloco DSP e o acumulador ficou em lógica ([docs/sintese_mac.md](docs/sintese_mac.md)).
+
+## Estrutura
+
+```
+model/out/results.json        resultados do treino e da quantização de 06/11/2026
+                              lenet5_fp32.pt e train_log.txt foram perdidos
+mem/                          <camada>_w.mem (int8), <camada>_b.mem (int32), quant_params.json,
+                              test_images.mem, test_labels.mem (100 imagens),
+                              test_pred_int8.mem, test_logits_int8.mem,
+                              tb_fc3_x.mem, tb_fc3_acc.mem (vetores do testbench)
+rtl/mac_int8.sv               unidade MAC INT8, acumulador de 32 bits
+rtl/param_mem.sv              ROM de parâmetros (pesos INT8 e vieses INT32, M2.3 passo 1)
+rtl/act_buf.sv                buffers de ativação INT8 e logits (M2.3 passo 2)
+rtl/init/                     bancos .mem derivados de mem/ por scripts/gerar_init_param.py
+tb/tb_mac_int8.sv             testbench autoverificável (modelo de referência a cada ciclo)
+tb/tb_param_mem.sv            testbench da ROM, lê mem/ e confere todos os endereços
+tb/tb_act_buf.sv              testbench dos buffers, carrega as 100 imagens e confere as duas portas
+Makefile                      alvos sim, sim-bug, init, sim-param e sim-act (com -bug)
+sim/run_sim.sh                compila e simula a MAC no Icarus (--bug para a falha injetada)
+sim/run_param_sim.sh          compila e simula a ROM de parâmetros (--bug idem)
+sim/run_act_sim.sh            compila e simula os buffers de ativação (--bug idem)
+sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log
+docs/especificacao_numeros.md MACs, memória, ciclos e banda por camada (M2.1)
+docs/memoria_parametros.md    organização e verificação da ROM de parâmetros (M2.3)
+docs/buffers_ativacao.md      organização, endereçamento e estimativa de M10K das ativações (M2.3)
+docs/logs/contagem_ciclos_linux.log  conferência da especificação no Linux
+docs/sintese_mac.md           recursos e Fmax da MAC no Quartus (prévia da M2.5)
+scripts/contagem_ciclos.py    gera e confere os números de especificacao_numeros.md
+quartus/mac_int8.*            projeto Quartus da MAC isolada (5CSXFC6D6F31C6, 50 MHz)
+quartus/estimativa/           16 MACs com entradas registradas, só para estimativa de recursos
+quartus/compilar.sh           compila os dois projetos numa cópia em pasta ASCII
+sw/lenet5_int8.c              referência em C da inferência INT8 (validação e medição da TSW)
+sw/Makefile                   alvos pc, validar-pc e arm
+sw/medir_arm.sh               medição no Linux da placa
+sw/README.md                  como compilar no PC e para o ARM da placa
+sw/logs/sw_pc.log             validação e latência no PC em 06/11/2026
+sw/logs/sw_pc_linux.log       validação e latência no PC Linux
+```
+
+Formato `.mem`: `$readmemh`, um valor por linha, em hexadecimal com complemento de dois. Pesos de convolução na ordem `[out][in][kh][kw]` e pesos FC na ordem `[out][in]`. As escalas, M0 e shift de cada camada estão em `mem/quant_params.json`.
+
+As pastas geradas pelo Quartus (`db/`, `incremental_db/`, `output_files/`) e os binários de `sw/` não são versionados.
+
+## Como reproduzir
+
+Na raiz do repositório (`~/dev/TCC`), execute os comandos abaixo no PC Linux.
+
+```bash
+# 1. Simular a MAC
+make sim       # TEST PASSED, vvp retorna 0
+make sim-bug   # TEST FAILED, vvp retorna 1 e o alvo confirma a falha esperada
+
+# 2. Gerar os bancos da memória de parâmetros e simulá-la
+make init          # rtl/init/ a partir de mem/ (mem/ não é alterado)
+make sim-param     # TEST PASSED, 61.706 verificações, vvp retorna 0
+make sim-param-bug # TEST FAILED, vvp retorna 1 e o alvo confirma a falha esperada
+
+# 3. Recalcular a estimativa de ciclos e conferir a especificação
+python3 scripts/contagem_ciclos.py --verificar docs/especificacao_numeros.md
+
+# 4. Compilar e validar a referência em C no PC
+make -C sw validar-pc
+
+# 5. Compilar a mesma referência para o ARM Cortex-A9
+make -C sw arm
+```
+
+Em 02/12/2026, as simulações da MAC e a validação em C no PC foram reproduzidas no Linux. Na mesma data, a compilação cruzada gerou o executável para o ARM. A conferência do modelo analítico de ciclos foi reproduzida em 03/12/2026. Em 03/12/2026 também foi executada a simulação da memória de parâmetros: 61.706 verificações e 0 erros, mais a falha injetada com 2.527 erros e código 1. [Simulação da MAC](docs/simulacao_mac.md), [verificação da referência em C](docs/referencia_sw.md), [log da contagem de ciclos](docs/logs/contagem_ciclos_linux.log) e [memória de parâmetros](docs/memoria_parametros.md).
+
+**Síntese no Quartus.** Os resultados de síntese foram obtidos em 06/11/2026 e estão a reproduzir. Teste de fumaça no Linux com o Quartus Prime Lite 25.1 e suporte ao Cyclone V (não executado no ambiente atual). O procedimento completo indica como salvar a saída dos dois projetos. [Como reproduzir a síntese](docs/sintese_mac.md#como-reproduzir).
+
+```bash
+# 5. Na raiz do repositório, com quartus_sh no PATH
+bash quartus/compilar.sh
+```
+
+**Medição de TSW na placa** (não executado no ambiente atual). Após copiar o binário ARM, os dados e o script, execute o comando no diretório de destino da DE10-Standard. [Comandos de cópia e coleta do log](sw/README.md#compilar-para-o-cortex-a9-e-medir-t_sw-na-placa).
+
+```bash
+# 6. No terminal da placa, no diretório que contém mem/ e o binário ARM
+bash ./medir_arm.sh
+```
+
+## Próximos passos (Plano de Trabalho)
+
+- M2.3: passo 1 concluído em simulação (memória de parâmetros, `rtl/param_mem.sv`); síntese não executada. Faltam o controlador e os buffers de ativação, com bancos de 128 bits (ver a banda em [docs/especificacao_numeros.md](docs/especificacao_numeros.md)).
+- M2.4: datapath completo da LeNet-5 em RTL, verificado contra `test_logits_int8.mem` (100 imagens).
+- M2.5: síntese do acelerador completo no Quartus Prime e atribuição de pinos da DE10-Standard.
+- M3.2 e M5.2: medir a TSW no ARM Cortex-A9 da placa com `sw/lenet5_int8.c` e calcular o speedup.

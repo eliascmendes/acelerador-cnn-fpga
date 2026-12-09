@@ -1,0 +1,37 @@
+Data: 2026-12-04T07:27:34-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/act_ok.vvp rtl/act_buf.sv tb/tb_act_buf.sv
+Simulação: vvp sim/build/act_ok.vvp
+==============================================================
+ tb_act_buf - buffer de ativacoes INT8 da LeNet-5 (M2.3)
+==============================================================
+ fase 1: reset
+ fase 2: 100 imagens de mem/test_images.mem
+   25 imagens conferidas
+   50 imagens conferidas
+   75 imagens conferidas
+   100 imagens conferidas
+ fase 3: pool1, pool2, fc1 e fc2 com padrao
+ fase 4: logits da fc3 em INT32
+ fase 5: retencao e isolamento
+--------------------------------------------------------------
+ imagem, 1 por ciclo (100 x 784):    78400 verificacoes,           0 erros
+ imagem, 16 por ciclo (100 x 1024): 102400 canais conferidos,           0 erros
+   dos quais preenchimento:           24000 canais conferidos,           0 erros
+ pool1  1 por ciclo: 1176 verificacoes,           0 erros
+ pool1 16 por ciclo: 1344 canais conferidos,           0 erros
+ pool2  1 por ciclo:  400 verificacoes,           0 erros
+ pool2 16 por ciclo: 1280 canais conferidos,           0 erros
+ fc1    1 por ciclo:  120 verificacoes,           0 erros
+ fc1   16 por ciclo:  128 canais conferidos,           0 erros
+ fc2    1 por ciclo:   84 verificacoes,           0 erros
+ fc2   16 por ciclo:   96 canais conferidos,           0 erros
+ logits INT32:         10 verificacoes,           0 erros
+ retencao/isolamento:   4 verificacoes,           0 erros
+ latencia:            86773 leituras conferidas,           0 erros
+ leituras habilitadas: rd1=80185 rd16=6578 logits=10 total=86773
+ ciclos simulados: 167075
+ *** TEST PASSED (272221 verificacoes, 0 erros) ***
+==============================================================
+tb/tb_act_buf.sv:571: $finish called at 1670756000 (1ps)
+Código de saída do vvp: 0

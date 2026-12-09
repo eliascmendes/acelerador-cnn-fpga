@@ -1,0 +1,52 @@
+{
+  "acc_fp32": 99.06,
+  "acc_int8": 99.05,
+  "delta_pp": 0.010000000000005116,
+  "criterio_delta_max_pp": 1.0,
+  "criterio_atendido": true,
+  "concordancia_pct": 99.97000098228455,
+  "n_params": 61706,
+  "bytes_fp32": 246824,
+  "bytes_int8": 62414,
+  "train_seconds": 86.04030013084412,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.28479399446149667,
+      "test_acc": 97.47,
+      "seconds": 15.607625484466553
+    },
+    {
+      "epoch": 2,
+      "loss": 0.07619330532848835,
+      "test_acc": 98.48,
+      "seconds": 17.525623321533203
+    },
+    {
+      "epoch": 3,
+      "loss": 0.055591251759727796,
+      "test_acc": 98.44,
+      "seconds": 17.661558151245117
+    },
+    {
+      "epoch": 4,
+      "loss": 0.04319651176445186,
+      "test_acc": 98.83,
+      "seconds": 18.27476477622986
+    },
+    {
+      "epoch": 5,
+      "loss": 0.034747312106378374,
+      "test_acc": 99.06,
+      "seconds": 16.970118522644043
+    }
+  ],
+  "config": {
+    "seed": 0,
+    "epochs": 5,
+    "batch": 64,
+    "lr": 0.001,
+    "n_calib": 1000
+  },
+  "torch_version": "2.15.0+cpu"
+}

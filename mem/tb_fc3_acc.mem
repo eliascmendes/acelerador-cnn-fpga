@@ -1,0 +1,12 @@
+// acumuladores esperados da fc3: sum_i x[i]*w[j][i], sem bias
+// 10 valores, 32 bits com sinal (complemento de dois), hex
+ffffde47
+fffffd44
+fffff4e2
+00000773
+ffffdda2
+ffffdfa2
+ffff802a
+00006983
+ffffebb3
+00000c21

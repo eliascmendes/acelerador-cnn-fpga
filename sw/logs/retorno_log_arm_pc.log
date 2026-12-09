@@ -1,0 +1,20 @@
+Teste local do passo 4 de sw/README.md (bloco Bash extraído do documento).
+Diretório de trabalho redirecionado para uma cópia isolada de entrada/.
+transporte interrompido (scp -S /bin/false)
+  código do bloco = 255
+  bytes em stdout = 0
+  destino confere byte a byte = True
+  temporários restantes = 0
+scp: Connection closed
+falha simulada após escrita parcial
+  código do bloco = 23
+  bytes em stdout = 0
+  destino confere byte a byte = True
+  temporários restantes = 0
+transferência local completa (scp)
+  código do bloco = 0
+  bytes em stdout = 32
+  destino confere byte a byte = True
+  temporários restantes = 0
+verificações = 12, erros = 0
+código de saída do teste = 0

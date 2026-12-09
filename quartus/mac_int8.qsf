@@ -1,0 +1,7 @@
+# Previa da M2.5. MAC isolada com entradas diretas, sem atribuicao de pinos.
+set_global_assignment -name FAMILY "Cyclone V"
+set_global_assignment -name DEVICE 5CSXFC6D6F31C6
+set_global_assignment -name TOP_LEVEL_ENTITY mac_int8
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/mac_int8.sv
+set_global_assignment -name SDC_FILE mac_int8.sdc
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files

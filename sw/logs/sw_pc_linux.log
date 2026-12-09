@@ -1,0 +1,27 @@
+# MEDICAO NO PC: NAO E A REFERENCIA TSW
+# Data: 2026-12-02 20:25:03 -0300
+# CPU: AMD Ryzen 7 5800H with Radeon Graphics
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Copyright (C) 2025 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+# Comando: sw/lenet5_int8 mem 30 (na raiz)
+# codigo de saida: 0
+
+lenet5_int8: referencia em C da inferencia INT8 (so inteiros)
+arquitetura do binario: x86_64 | compilador: 15.2.0
+requantizacao: M0/shift = conv1 1640912633/40, conv2 1323818692/40, fc1 2045994442/40, fc2 1810515054/40
+
+validacao contra o golden model (Python):
+  imagens: 100
+  imagens com logits divergentes: 0 (logits divergentes: 0 de 1000)
+  predicoes divergentes: 0
+  acertos contra o rotulo verdadeiro: 100 de 100
+  resultado: APROVADO
+
+latencia por inferencia (30 repeticoes de 100 imagens, CLOCK_MONOTONIC):
+  media:         292.25 us
+  desvio padrao: 4.18 us (amostral, n-1)
+  minimo:        287.91 us
+  maximo:        301.33 us
+  checksum das predicoes: 13454

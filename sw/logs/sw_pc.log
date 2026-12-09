@@ -1,0 +1,26 @@
+# MEDICAO NO PC DE DESENVOLVIMENTO: NAO E A REFERENCIA TSW.
+# A TSW do pre-projeto deve ser medida no ARM Cortex-A9 (HPS) da DE10-Standard.
+# Data: 2026-11-06 14:06
+# CPU: AMD Ryzen 7 5800H with Radeon Graphics
+# Compilacao: gcc -O2 -std=c11 -Wall -Wextra -o sw/lenet5_int8.exe sw/lenet5_int8.c -lm  (MinGW-W64 gcc, Windows)
+# Execucao:   sw/lenet5_int8.exe mem 30  (a partir da raiz do repositorio)
+
+lenet5_int8: referencia em C da inferencia INT8 (so inteiros)
+arquitetura do binario: x86_64 | compilador: 15.2.0
+requantizacao: M0/shift = conv1 1640912633/40, conv2 1323818692/40, fc1 2045994442/40, fc2 1810515054/40
+
+validacao contra o golden model (Python):
+  imagens: 100
+  imagens com logits divergentes: 0 (logits divergentes: 0 de 1000)
+  predicoes divergentes: 0
+  acertos contra o rotulo verdadeiro: 100 de 100
+  resultado: APROVADO
+
+latencia por inferencia (30 repeticoes de 100 imagens, CLOCK_MONOTONIC):
+  media:         374.70 us
+  desvio padrao: 48.37 us (amostral, n-1)
+  minimo:        315.88 us
+  maximo:        538.54 us
+  checksum das predicoes: 13454
+
+# codigo de saida: 0

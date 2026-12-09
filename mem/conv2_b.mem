@@ -1,0 +1,18 @@
+// conv2 bias int32, escala s_in*s_w=6.53239122e-05
+// 16 valores, 32 bits com sinal (complemento de dois), hex
+fffffa81
+fffffec8
+fffffa7d
+fffffb50
+fffffd5b
+fffff9aa
+00000372
+fffff965
+00000361
+fffffe96
+fffffebb
+000003ad
+000001b1
+fffffca6
+fffffb69
+ffffff5d

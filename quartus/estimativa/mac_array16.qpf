@@ -1,0 +1,3 @@
+# Previa da M2.5. Revisao do ensaio de 16 MACs no Quartus Prime Lite.
+QUARTUS_VERSION = "25.1"
+PROJECT_REVISION = "mac_array16"

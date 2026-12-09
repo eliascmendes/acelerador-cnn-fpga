@@ -1,0 +1,12 @@
+// fc3 bias int32, escala s_in*s_w=0.000525745535
+// 10 valores, 32 bits com sinal (complemento de dois), hex
+ffffffb1
+ffffff68
+0000006a
+00000045
+ffffffa9
+0000008f
+ffffff21
+00000096
+00000046
+000000aa

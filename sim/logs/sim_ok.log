@@ -1,4 +1,4 @@
-Data: 2026-12-04T07:27:40-03:00
+Data: 2026-12-10T01:44:51-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/mac_ok.vvp rtl/mac_int8.sv tb/tb_mac_int8.sv
 Simulação: vvp sim/build/mac_ok.vvp

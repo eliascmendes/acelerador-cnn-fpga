@@ -1,0 +1,26 @@
+Data: 2026-12-10T01:44:45-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/ctrl_ok.vvp rtl/ctrl_conv.sv tb/tb_ctrl_conv.sv
+Simulação: vvp sim/build/ctrl_ok.vvp
+ campo        | verificacoes | erros
+ camada       |        32400 |     0
+ addr_w       |        32400 |     0
+ addr_ind     |        32400 |     0
+ rd16_map     |        32400 |     0
+ rd16_row     |        32400 |     0
+ rd16_col     |        32400 |     0
+ lane_mask    |        32400 |     0
+ mac_clr      |        32400 |     0
+ mac_en       |        32400 |     0
+ re_w         |        32400 |     0
+ rd16_en      |        32400 |     0
+ busy         |        32400 |     0
+ done         |        32400 |     0
+ ciclos/fim   |           14 |     0
+ repouso/cob. |           16 |     0
+--------------------------------------------------------------
+ ciclos emitidos: 32400 (conv1 8400 + conv2 24000)
+Verificacoes: 421230 | Erros: 0
+ *** TEST PASSED ***
+tb/tb_ctrl_conv.sv:489: $finish called at 648160000 (1ps)
+Código de saída do vvp: 0

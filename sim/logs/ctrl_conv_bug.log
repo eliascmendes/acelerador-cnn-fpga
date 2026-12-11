@@ -1,0 +1,37 @@
+Data: 2026-12-10T01:44:47-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/ctrl_bug.vvp rtl/ctrl_conv.sv tb/tb_ctrl_conv.sv
+Simulação: vvp sim/build/ctrl_bug.vvp
+DIVERGENCIA ciclo 25 campo rd16_col: esperado 000000100fff, obtido 000000110fff
+DIVERGENCIA ciclo 26 campo rd16_col: esperado 000200110fff, obtido 000200120fff
+DIVERGENCIA ciclo 27 campo rd16_col: esperado 000400120fff, obtido 000400130fff
+DIVERGENCIA ciclo 28 campo rd16_col: esperado 000600130fff, obtido 000600140fff
+DIVERGENCIA ciclo 29 campo rd16_col: esperado 000800140fff, obtido 000800150fff
+DIVERGENCIA ciclo 30 campo rd16_col: esperado 000a00900fff, obtido 000a00910fff
+DIVERGENCIA ciclo 31 campo rd16_col: esperado 000c00910fff, obtido 000c00920fff
+DIVERGENCIA ciclo 32 campo rd16_col: esperado 000e00920fff, obtido 000e00930fff
+DIVERGENCIA ciclo 33 campo rd16_col: esperado 001000930fff, obtido 001000940fff
+DIVERGENCIA ciclo 34 campo rd16_col: esperado 001200940fff, obtido 001200950fff
+ campo        | verificacoes | erros
+ camada       |        32400 |     0
+ addr_w       |        32400 |     0
+ addr_ind     |        32400 |     0
+ rd16_map     |        32400 |     0
+ rd16_row     |        32400 |     0
+ rd16_col     |        32400 |  4200
+ lane_mask    |        32400 |     0
+ mac_clr      |        32400 |     0
+ mac_en       |        32400 |     0
+ re_w         |        32400 |     0
+ rd16_en      |        32400 |     0
+ busy         |        32400 |     0
+ done         |        32400 |     0
+ ciclos/fim   |           14 |     0
+ repouso/cob. |           16 |     0
+--------------------------------------------------------------
+ ciclos emitidos: 32400 (conv1 8400 + conv2 24000)
+Verificacoes: 421230 | Erros: 4200
+ *** TEST FAILED (4200 erros) ***
+FATAL: tb/tb_ctrl_conv.sv:492: testbench detectou divergencia entre o controlador e o rastro
+       Time: 648160000  Scope: tb_ctrl_conv
+Código de saída do vvp: 1

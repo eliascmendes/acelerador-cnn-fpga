@@ -1,4 +1,4 @@
-Data: 2026-12-04T07:27:44-03:00
+Data: 2026-12-10T01:44:54-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/param_ok.vvp rtl/param_mem.sv tb/tb_param_mem.sv
 Simulação: vvp sim/build/param_ok.vvp

@@ -4,7 +4,7 @@
 # reprovação pelo testbench. clean remove os binários de simulação e preserva os
 # logs de evidência.
 .PHONY: sim sim-bug sim-param sim-param-bug sim-act sim-act-bug sim-array \
-        sim-array-bug cronograma init clean
+        sim-array-bug sim-ctrl sim-ctrl-bug cronograma vetores-ctrl init clean
 
 sim:
 	./sim/run_sim.sh
@@ -44,6 +44,20 @@ sim-array-bug:
 	printf '%s\n' "$$saida"; \
 	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^Verificacoes: [0-9]+ \| Erros: [1-9][0-9]*$$'
 
+# Controlador das convoluções (M2.3, passo 3), contra o rastro da hipótese 2.
+sim-ctrl:
+	./sim/run_ctrl_sim.sh
+
+sim-ctrl-bug:
+	@codigo=0; saida=$$(./sim/run_ctrl_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^Verificacoes: [0-9]+ \| Erros: [1-9][0-9]*$$'
+
+# Rastro ciclo a ciclo da hipótese 2, lido por tb/tb_ctrl_conv.sv.
+vetores-ctrl:
+	python3 scripts/cronograma_saidas.py --exportar-h2 sim/vetores/ctrl_conv_h2.mem \
+	> /dev/null
+
 # Cronograma da conv1 e da conv2 nas duas ordens de saída da M2.4: conta
 # analítica, sem RTL. A saída fica em docs/logs/cronograma_saidas.log.
 cronograma:
@@ -54,4 +68,5 @@ clean:
 	$(RM) sim/build/mac_ok.vvp sim/build/mac_bug.vvp \
 	      sim/build/param_ok.vvp sim/build/param_bug.vvp \
 	      sim/build/act_ok.vvp sim/build/act_bug.vvp \
-	      sim/build/array_ok.vvp sim/build/array_bug.vvp
+	      sim/build/array_ok.vvp sim/build/array_bug.vvp \
+	      sim/build/ctrl_ok.vvp sim/build/ctrl_bug.vvp

@@ -38,7 +38,28 @@ Premissas (as mesmas do modelo de ciclos, Secao 6.3):
 Uso:
   python3 scripts/cronograma_saidas.py
   python3 scripts/cronograma_saidas.py --ciclos 12   # primeiros 12 ciclos de cada camada e ordem
+  python3 scripts/cronograma_saidas.py --exportar-h2 sim/vetores/ctrl_conv_h2.mem
   make cronograma      # grava docs/logs/cronograma_saidas.log
+  make vetores-ctrl    # grava sim/vetores/ctrl_conv_h2.mem
+
+A opcao --exportar-h2 grava, ciclo a ciclo, o rastro da hipotese 2 (grupos
+alinhados a linha) da conv1 e da conv2 no formato que tb/tb_ctrl_conv.sv le com
+$readmemh. Cada linha e uma palavra de 48 bits em 12 digitos hexadecimais:
+
+  bits 47:45  camada            0 = conv1, 1 = conv2 (codigo de 'layer' em param_mem)
+  bits 44:33  addr_w            endereco do peso RELATIVO a camada em param_mem:
+                                canal_de_saida * K + termo, com K = 25 na conv1 e
+                                150 na conv2; o absoluto no banco de convolucao e
+                                addr_w (conv1) ou 150 + addr_w (conv2)
+  bits 32:30  rd16_map          mapa lido em act_buf (0 = IMG, 1 = POOL1)
+  bits 29:23  rd16_row          linha global servida pela porta de 16 (canal*altura
+                                + linha do mapa + deslocamento vertical do termo)
+  bits 22:16  rd16_col          coluna inicial da faixa de 16 posicoes
+  bits 15:0   mascara           pistas ativas (bit i = MAC i acumula neste ciclo)
+
+A exportacao nao escreve nada na saida padrao e encerra o script: o log de
+`make cronograma` continua identico.
+
 Codigo de saida: 0 se a conferencia com os 28.154 ciclos da Secao 6.3 der OK e
 as contagens de grupos que cruzam linha baterem com docs/buffers_ativacao.md;
 1 caso contrario.
@@ -48,7 +69,9 @@ from __future__ import annotations
 
 import argparse
 import math
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 P = 16                     # MACs em paralelo
@@ -256,6 +279,69 @@ def contas(layer: Conv, st: Custo, alinhado: bool) -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------------------
+# Rastro da hipotese 2 para o controlador (rtl/ctrl_conv.sv)
+
+def rastro_h2(camada: Conv, codigo: int) -> list[tuple[int, int, int, int, int, int]]:
+    """Ciclo a ciclo da hipotese 2: (camada, addr_w, mapa, linha, coluna, mascara).
+
+    O endereco do peso e RELATIVO a camada e comeca no primeiro termo do filtro
+    do canal de saida: addr_w = canal_de_saida * K + termo, com K = 25 na conv1 e
+    150 na conv2. E a ordem [out][in][kh][kw] de mem/ e a organizacao do banco
+    conv_w de param_mem (base 150 da conv2 somada dentro da ROM). Dentro do
+    filtro a ordem e [in][kh][kw]. A linha e a da porta de 16 do act_buf (canal
+    de entrada x altura do mapa mais a linha de saida e o deslocamento vertical
+    ky). A coluna inicial e a borda esquerda do grupo mais o deslocamento
+    horizontal kx, porque a pista i le a posicao coluna + i. A mascara cobre as
+    pistas do grupo, alinhado a linha.
+    """
+    mapa = 0 if codigo == 0 else 1          # act_buf: 0 = IMG, 1 = POOL1
+    registros = []
+    for ch, pos in grupos_linha(camada):
+        col0 = pos[0][1]
+        linha_saida = pos[0][0]
+        mascara = (1 << len(pos)) - 1
+        for termo in range(camada.k):
+            canal = termo // camada.k_canal
+            ky = (termo % camada.k_canal) // 5
+            kx = termo % 5
+            registros.append((codigo, ch * camada.k + termo, mapa,
+                              canal * camada.h_in + linha_saida + ky,
+                              col0 + kx, mascara))
+    return registros
+
+
+def exporta_h2(caminho: Path) -> int:
+    """Grava o rastro da hipotese 2 no formato documentado no topo do arquivo."""
+    registros = rastro_h2(CONVS[0], 0) + rastro_h2(CONVS[1], 1)
+    # 8.400 = 6 x 28 x 2 x 25 e 24.000 = 16 x 10 x 1 x 150
+    esperado = sum(layer.c * layer.h * math.ceil(layer.w / P) * layer.k for layer in CONVS)
+    if len(registros) != esperado:
+        print(f"rastro com {len(registros)} ciclos, esperado {esperado}", file=sys.stderr)
+        return 1
+    for cod, addr, mapa, linha, col, masc in registros:
+        if not (addr < 4096 and mapa < 8 and linha < 128 and col < 128):
+            print(f"campo fora da largura: {cod} {addr} {mapa} {linha} {col}", file=sys.stderr)
+            return 1
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    cabecalho = (
+        "// Rastro do controlador das convolucoes, hipotese 2 (grupos alinhados a linha)\n"
+        "// Gerado por scripts/cronograma_saidas.py --exportar-h2; NAO editar a mao.\n"
+        "// Uma palavra de 48 bits por ciclo, 12 digitos hexadecimais, conv1 (8.400\n"
+        "// ciclos) e depois conv2 (24.000 ciclos):\n"
+        "//   bits 47:45 camada (0 conv1, 1 conv2)    bits 44:33 addr_w = canal*K + termo (relativo a camada)\n"
+        "//   bits 32:30 rd16_map (0 IMG, 1 POOL1)    bits 29:23 rd16_row\n"
+        "//   bits 22:16 rd16_col                     bits 15:0  mascara das pistas\n"
+    )
+    corpo = "".join(
+        f"{(cod << 45) | (addr << 33) | (mapa << 30) | (linha << 23) | (col << 16) | masc:012x}\n"
+        for cod, addr, mapa, linha, col, masc in registros
+    )
+    caminho.write_text(cabecalho + corpo)
+    print(f"  rastro da hipotese 2: {len(registros)} ciclos em {caminho}", file=sys.stderr)
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Impressao
 
 def premissas() -> None:
@@ -380,7 +466,14 @@ def main(argv: list[str] | None = None) -> int:
                     metavar="N", help="imprime os primeiros N ciclos de cada camada e "
                     "ordem, com grupo, termo, linha de entrada e faixa de pistas "
                     "(padrao: 12); sem a opcao, imprime so uma amostra de dois grupos")
+    ap.add_argument("--exportar-h2", metavar="ARQUIVO", default=None,
+                    help="grava o rastro ciclo a ciclo da hipotese 2 (conv1 e conv2) "
+                    "no arquivo indicado, no formato lido por tb/tb_ctrl_conv.sv; "
+                    "nao altera a saida padrao")
     args = ap.parse_args(argv)
+
+    if args.exportar_h2:
+        return exporta_h2(Path(args.exportar_h2))
 
     premissas()
     codigo = base()

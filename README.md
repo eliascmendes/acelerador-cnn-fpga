@@ -24,11 +24,14 @@ Metas do Plano de Trabalho com resultados neste repositório:
 | TSW no ARM Cortex-A9 da DE10-Standard | **não medido**: precisa ser feito na placa | Na placa, após a cópia, `bash ./medir_arm.sh` (não executado no ambiente atual). [Procedimento](sw/README.md#compilar-para-o-cortex-a9-e-medir-t_sw-na-placa) |
 | Memória de parâmetros em RTL (M2.3, passo 1) | verificado em simulação: 61.706 valores conferidos (61.470 pesos + 236 vieses), 0 erros; latência conferida nas 6.790 leituras e retenção nos três bancos; com falha injetada, 2.527 erros e código 1 | `make sim-param` e `make sim-param-bug` ([detalhes](docs/memoria_parametros.md)) |
 | Buffers de ativação em RTL (M2.3, passo 2) | verificado em simulação: 78.400 valores das 100 imagens, 102.400 posições na visão 32 × 32 (24.000 de preenchimento) e os mapas de pool1, pool2, fc1 e fc2 pelas duas portas, 0 erros; latência conferida nas 86.773 leituras habilitadas, com igualdade entre as leituras habilitadas e as conferidas em cada porta; com falha injetada, 16.252 erros e código 1 | `make sim-act` e `make sim-act-bug` ([detalhes](docs/buffers_ativacao.md)) |
-| Controlador (M2.3) e datapath completo (M2.4) | não iniciado | |
+| Controlador das convoluções (M2.3, passo 3) | verificado em simulação: 12 saídas em 13 comparações por ciclo nos 32.400 ciclos (8.400 da conv1 + 24.000 da conv2), endereço do peso conferido também por referência independente, `done` em 0 durante a leitura, habilitações desabilitadas no pulso de fim e cobertura dos 2.550 endereços medida nas saídas observadas, 421.230 verificações, 0 erros; com falha injetada, 4.200 erros e código 1 | `make vetores-ctrl`, `make sim-ctrl` e `make sim-ctrl-bug` ([detalhes](docs/controlador_conv.md)) |
+| Datapath completo (M2.4) | não iniciado | |
 
 Detalhes nos documentos:
 - [docs/especificacao_numeros.md](docs/especificacao_numeros.md): MACs, memória, ciclos e banda por camada;
 - [docs/memoria_parametros.md](docs/memoria_parametros.md): organização da memória de parâmetros, comandos e logs (M2.3, passo 1);
+- [docs/buffers_ativacao.md](docs/buffers_ativacao.md): organização das ativações e ordem das saídas adotada (M2.3, passo 2);
+- [docs/controlador_conv.md](docs/controlador_conv.md): interface, ciclos e verificação do controlador (M2.3, passo 3);
 - [docs/sintese_mac.md](docs/sintese_mac.md): recursos e Fmax copiados dos relatórios do Quartus.
 
 ## Resultados
@@ -91,18 +94,23 @@ mem/                          <camada>_w.mem (int8), <camada>_b.mem (int32), qua
 rtl/mac_int8.sv               unidade MAC INT8, acumulador de 32 bits
 rtl/param_mem.sv              ROM de parâmetros (pesos INT8 e vieses INT32, M2.3 passo 1)
 rtl/act_buf.sv                buffers de ativação INT8 e logits (M2.3 passo 2)
+rtl/ctrl_conv.sv              controlador das convoluções, ordem alinhada à linha (M2.3 passo 3)
 rtl/init/                     bancos .mem derivados de mem/ por scripts/gerar_init_param.py
 tb/tb_mac_int8.sv             testbench autoverificável (modelo de referência a cada ciclo)
 tb/tb_param_mem.sv            testbench da ROM, lê mem/ e confere todos os endereços
 tb/tb_act_buf.sv              testbench dos buffers, carrega as 100 imagens e confere as duas portas
-Makefile                      alvos sim, sim-bug, init, sim-param e sim-act (com -bug)
+tb/tb_ctrl_conv.sv            testbench do controlador, compara os 32.400 ciclos com o rastro
+Makefile                      alvos sim, sim-bug, init, sim-param, sim-act e sim-ctrl (com -bug)
 sim/run_sim.sh                compila e simula a MAC no Icarus (--bug para a falha injetada)
 sim/run_param_sim.sh          compila e simula a ROM de parâmetros (--bug idem)
 sim/run_act_sim.sh            compila e simula os buffers de ativação (--bug idem)
-sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log
+sim/run_ctrl_sim.sh           compila e simula o controlador das convoluções (--bug idem)
+sim/vetores/ctrl_conv_h2.mem  rastro da hipótese 2, gerado por scripts/cronograma_saidas.py
+sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log e ctrl_conv_*.log
 docs/especificacao_numeros.md MACs, memória, ciclos e banda por camada (M2.1)
 docs/memoria_parametros.md    organização e verificação da ROM de parâmetros (M2.3)
 docs/buffers_ativacao.md      organização, endereçamento e estimativa de M10K das ativações (M2.3)
+docs/controlador_conv.md      interface, ordem adotada e verificação do controlador (M2.3)
 docs/logs/contagem_ciclos_linux.log  conferência da especificação no Linux
 docs/sintese_mac.md           recursos e Fmax da MAC no Quartus (prévia da M2.5)
 scripts/contagem_ciclos.py    gera e confere os números de especificacao_numeros.md

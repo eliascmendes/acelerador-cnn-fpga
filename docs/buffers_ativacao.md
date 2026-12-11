@@ -68,7 +68,9 @@ Três grandezas diferentes não se substituem: a capacidade em bits, a largura d
 
 A simulação comprova o conteúdo, o endereço de cada posição e as saídas registradas do RTL. Ela não comprova a organização em blocos, que é do sintetizador.
 
-## Decisão pendente: ordem das saídas e custo da inferência
+## Ordem das saídas adotada e custo da inferência
+
+A ordem das saídas foi decidida em 09/12/2026: **a hipótese 2, grupos alinhados à linha, é a ordem adotada**. Nesta ordem, as convoluções custam **32.400 ciclos** (8.400 da conv1 mais 24.000 da conv2, 648,00 µs a 50 MHz). Somados aos 4.004 ciclos das camadas densas, os **36.404 ciclos (728,08 µs)** passam a ser a estimativa analítica do custo da inferência, ao lado dos 28.154 ciclos do modelo base, que continuam como número de referência da especificação numérica (`docs/especificacao_numeros.md`). A hipótese 1 fica registrada como alternativa estudada e descartada, com os números dela, porque é dela que sai a comparação que justifica a escolha.
 
 A porta de 16 entrega 16 posições consecutivas de uma linha. Três coisas diferentes entram nessa conta e não podem ser confundidas: o grupo de 16 saídas do modelo, a janela de pooling 2 × 2 e a leitura por termo do kernel. A janela de pooling é consumida do fluxo de saída da convolução, no caminho de dados, e não gera leitura neste buffer; o buffer guarda só o resultado do pooling, lido linha a linha pela conv2 e pela fc1.
 
@@ -118,7 +120,7 @@ As pistas ociosas da hipótese 1 somam duas parcelas. A primeira são as posiç�
 
 **Hipótese 2.** 36.404 ciclos = 8.400 + 24.000 + 4.004, ou 728,08 µs, 29,30% acima do modelo base. Na conv1, ⌈28/16⌉ = 2 grupos por linha: 28 × 2 = 56 grupos por canal, 56 × 25 = 1.400 ciclos por canal, × 6 = 8.400. Na conv2, ⌈10/16⌉ = 1 grupo por linha: 10 × 1 × 150 = 1.500 ciclos por canal, × 16 = 24.000. Nenhum grupo cruza linha, então não existe leitura extra: a diferença para o modelo base, 1.050 e 7.200 ciclos, vem dos grupos de linha com pistas desabilitadas, 12,50% das pistas na conv1 e 37,50% na conv2. O pico de parciais de *pooling* é 14 e 5, uma ou duas unidades acima da hipótese 1.
 
-**Ordem recomendada.** A hipótese 2, grupos alinhados à linha. Ela gasta 14.100 ciclos menos que a hipótese 1 (36.404 contra 50.504), isto é, 282,00 µs a menos, 27,92% do total da hipótese 1, com 14.100 leituras a menos e nenhuma leitura extra. O preço são 160.800 MAC-ciclos ociosos (16.800 + 144.000), contra 386.400 na hipótese 1 (50.400 + 336.000), dos quais 357.600 vêm dos 22.350 ciclos de leitura extra, a 16 pistas cada. A comparação, portanto, é de MAC-ciclos com MAC-ciclos: a hipótese 2 desperdiça 225.600 MAC-ciclos a menos, além de gastar 14.100 ciclos de relógio a menos. Ficam dois e um registradores de 8 bits a mais no acumulado do *pooling* (14 contra 12 na conv1, 5 contra 4 na conv2). A recomendação supõe a distribuição de janelas que o script adota: a janela 2 × 2 é consumida entre a linha par e a ímpar do mapa antes do *pooling*, e o pico de 14 e de 5 parciais cobre a troca de linha. A decisão continua comigo: a hipótese 2 fica **recomendada**, não adotada.
+**Ordem adotada.** A hipótese 2, grupos alinhados à linha, adotada em 09/12/2026. Ela gasta 14.100 ciclos menos que a hipótese 1 (36.404 contra 50.504), isto é, 282,00 µs a menos, 27,92% do total da hipótese 1, com 14.100 leituras a menos e nenhuma leitura extra. O preço são 160.800 MAC-ciclos ociosos (16.800 + 144.000), contra 386.400 na hipótese 1 (50.400 + 336.000), dos quais 357.600 vêm dos 22.350 ciclos de leitura extra, a 16 pistas cada. A comparação, portanto, é de MAC-ciclos com MAC-ciclos: a hipótese 2 desperdiça 225.600 MAC-ciclos a menos, além de gastar 14.100 ciclos de relógio a menos. Ficam dois e um registradores de 8 bits a mais no acumulado do *pooling* (14 contra 12 na conv1, 5 contra 4 na conv2). A recomendação supõe a distribuição de janelas que o script adota: a janela 2 × 2 é consumida entre a linha par e a ímpar do mapa antes do *pooling*, e o pico de 14 e de 5 parciais cobre a troca de linha. A hipótese 1 fica como alternativa estudada e descartada, com os números dela, e a hipótese 2 é a ordem **adotada**.
 
 **Números e limites.** Os 36.404 ciclos são estimativa analítica desta ordem. Aparecem ao lado dos 28.154 ciclos da Seção 6.3 e não os substituem. Não houve síntese nem medição: a latência de um ciclo por grupo, as esperas de memória reais e a ocupação em M10K continuam fora da conta, como no modelo base.
 
@@ -128,6 +130,9 @@ As pistas ociosas da hipótese 1 somam duas parcelas. A primeira são as posiç�
 make sim-act        # RTL correto: TEST PASSED, 272.221 verificações, 0 erros, vvp retorna 0
 make sim-act-bug    # falha injetada: TEST FAILED, 16.252 erros, vvp retorna 1
 make cronograma     # conta analítica das duas ordens; refaz a conferência dos 28.154
+make vetores-ctrl   # grava o rastro da hipótese 2 em sim/vetores/ctrl_conv_h2.mem
+make sim-ctrl       # controlador contra o rastro: TEST PASSED, 421.230 verificações, 0 erros
+make sim-ctrl-bug   # falha injetada: TEST FAILED, 4.200 erros, vvp retorna 1
 ```
 
 Log do cronograma, `docs/logs/cronograma_saidas.log` (trecho da conferência e do resumo):
@@ -210,4 +215,4 @@ A fase 5 relê a posição-alvo `FC2 + 1` antes e depois da tentativa de escrita
 
 - Capítulo 3, seção de arquitetura do acelerador: a organização das ativações no chip, com os cinco mapas, o mapa de endereços, o preenchimento por endereçamento e a banda de 128 bits, agora descrita como **implementada e verificada em simulação**. O piso de 3 blocos de M10K entra só como capacidade, com a ocupação física marcada para a síntese.
 - Capítulo 4, seção de implementação e verificação funcional: a parte das ativações, com 78.400 valores da imagem e os mapas de saída conferidos contra o padrão. A comporta da seção continua fechada porque exige também o controlador e o caminho de dados (M2.3 e M2.4).
-- A ordem das saídas e o custo da inferência com *pooling* ficam com a hipótese 2 recomendada, com 36.404 ciclos como estimativa analítica desta ordem, ao lado dos 28.154 do modelo base. A decisão continua comigo, e o controlador e o caminho de dados (M2.3 e M2.4) ainda não existem: nenhuma latência foi medida.
+- A ordem das saídas está decidida: hipótese 2, grupos alinhados à linha, **adotada**. Os 36.404 ciclos (728,08 µs) são a estimativa analítica desta ordem, ao lado dos 28.154 do modelo base, que continuam como número de referência. O controlador que gera as leituras desta ordem está em `rtl/ctrl_conv.sv`, verificado contra o rastro ciclo a ciclo em `docs/controlador_conv.md`; o caminho de dados (M2.4) ainda não existe, e nenhuma latência foi medida.

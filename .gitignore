@@ -16,3 +16,5 @@ sw/*.o
 __pycache__/
 # LibreOffice
 .~lock.*
+# temporarios locais (Icarus usa TMPDIR)
+.tmp/

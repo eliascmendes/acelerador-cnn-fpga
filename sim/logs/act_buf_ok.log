@@ -1,4 +1,4 @@
-Data: 2026-12-10T01:44:55-03:00
+Data: 2026-12-11T06:06:19-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/act_ok.vvp rtl/act_buf.sv tb/tb_act_buf.sv
 Simulação: vvp sim/build/act_ok.vvp

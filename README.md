@@ -25,14 +25,17 @@ Metas do Plano de Trabalho com resultados neste repositório:
 | Memória de parâmetros em RTL (M2.3, passo 1) | verificado em simulação: 61.706 valores conferidos (61.470 pesos + 236 vieses), 0 erros; latência conferida nas 6.790 leituras e retenção nos três bancos; com falha injetada, 2.527 erros e código 1 | `make sim-param` e `make sim-param-bug` ([detalhes](docs/memoria_parametros.md)) |
 | Buffers de ativação em RTL (M2.3, passo 2) | verificado em simulação: 78.400 valores das 100 imagens, 102.400 posições na visão 32 × 32 (24.000 de preenchimento) e os mapas de pool1, pool2, fc1 e fc2 pelas duas portas, 0 erros; latência conferida nas 86.773 leituras habilitadas, com igualdade entre as leituras habilitadas e as conferidas em cada porta; com falha injetada, 16.252 erros e código 1 | `make sim-act` e `make sim-act-bug` ([detalhes](docs/buffers_ativacao.md)) |
 | Controlador das convoluções (M2.3, passo 3) | verificado em simulação: 12 saídas em 13 comparações por ciclo nos 32.400 ciclos (8.400 da conv1 + 24.000 da conv2), endereço do peso conferido também por referência independente, `done` em 0 durante a leitura, habilitações desabilitadas no pulso de fim e cobertura dos 2.550 endereços medida nas saídas observadas, 421.230 verificações, 0 erros; com falha injetada, 4.200 erros e código 1 | `make vetores-ctrl`, `make sim-ctrl` e `make sim-ctrl-bug` ([detalhes](docs/controlador_conv.md)) |
-| Datapath completo (M2.4) | não iniciado | |
+| Caminho de dados da conv1 (M2.4, passo 1) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros), 1.176 bytes gravados, um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done` (start espúrio ignorado), 118.000 verificações; 8.409 ciclos por imagem = 8.400 de leitura + 3 de latência + 6 de escoamento; requantização conferida em 1.585 casos; com falha injetada só no caminho de dados, 36.744 erros (vvp 1), e 216 na requantização (vvp 1) | `make vetores-pool1`, `make sim-conv1` e `make sim-conv1-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
+| Caminho de dados da conv2 e das camadas densas (M2.4) | a fazer | |
 
 Detalhes nos documentos:
 - [docs/especificacao_numeros.md](docs/especificacao_numeros.md): MACs, memória, ciclos e banda por camada;
 - [docs/memoria_parametros.md](docs/memoria_parametros.md): organização da memória de parâmetros, comandos e logs (M2.3, passo 1);
 - [docs/buffers_ativacao.md](docs/buffers_ativacao.md): organização das ativações e ordem das saídas adotada (M2.3, passo 2);
 - [docs/controlador_conv.md](docs/controlador_conv.md): interface, ciclos e verificação do controlador (M2.3, passo 3);
-- [docs/sintese_mac.md](docs/sintese_mac.md): recursos e Fmax copiados dos relatórios do Quartus.
+- [docs/caminho_dados.md](docs/caminho_dados.md): requantização, caminho de dados da conv1 e verificação do pool1 (M2.4, passo 1);
+- [docs/sintese_mac.md](docs/sintese_mac.md): recursos e Fmax copiados dos relatórios do Quartus;
+- [docs/placa_de10_standard.md](docs/placa_de10_standard.md): o que o manual da placa registra sobre MSEL, gravação, relógios, pinos de teste, pontes HPS-FPGA e console serial.
 
 ## Resultados
 
@@ -113,6 +116,7 @@ docs/buffers_ativacao.md      organização, endereçamento e estimativa de M10K
 docs/controlador_conv.md      interface, ordem adotada e verificação do controlador (M2.3)
 docs/logs/contagem_ciclos_linux.log  conferência da especificação no Linux
 docs/sintese_mac.md           recursos e Fmax da MAC no Quartus (prévia da M2.5)
+docs/placa_de10_standard.md   MSEL, gravação, relógios, pinos e console serial da DE10-Standard
 scripts/contagem_ciclos.py    gera e confere os números de especificacao_numeros.md
 quartus/mac_int8.*            projeto Quartus da MAC isolada (5CSXFC6D6F31C6, 50 MHz)
 quartus/estimativa/           16 MACs com entradas registradas, só para estimativa de recursos
@@ -122,7 +126,8 @@ sw/Makefile                   alvos pc, validar-pc e arm
 sw/medir_arm.sh               medição no Linux da placa
 sw/README.md                  como compilar no PC e para o ARM da placa
 sw/logs/sw_pc.log             validação e latência no PC em 06/11/2026
-sw/logs/sw_pc_linux.log       validação e latência no PC Linux
+sw/logs/sw_pc_linux.log       validação e latência no PC Linux em 11/12/2026
+sw/logs/sw_pc_linux_2026-12-02.log  validação e latência no PC Linux em 02/12/2026
 ```
 
 Formato `.mem`: `$readmemh`, um valor por linha, em hexadecimal com complemento de dois. Pesos de convolução na ordem `[out][in][kh][kw]` e pesos FC na ordem `[out][in]`. As escalas, M0 e shift de cada camada estão em `mem/quant_params.json`.

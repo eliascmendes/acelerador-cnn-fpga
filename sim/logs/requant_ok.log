@@ -1,0 +1,11 @@
+Data: 2026-12-11T06:06:22-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/requant_ok.vvp rtl/requant.sv tb/tb_requant.sv
+Simulação: vvp sim/build/requant_ok.vvp
+
+requantizacao da conv1: M0 = 1640912633, SHIFT = 40
+casos aplicados: 1585
+Verificacoes: 3172 | Erros: 0
+ *** TEST PASSED ***
+tb/tb_requant.sv:121: $finish called at 31791000 (1ps)
+Código de saída do vvp: 0

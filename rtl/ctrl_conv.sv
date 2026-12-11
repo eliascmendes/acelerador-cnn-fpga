@@ -31,6 +31,15 @@
 //     linha = r + ky, col = g*16 + kx;
 //     conv2 le o mapa POOL1: linha = canal*14 + r + ky, col = g*16 + kx.
 //
+// Contexto do grupo (acrescimo da M2.4, passo 1): alem dos pedidos, o modulo
+// expoe o canal de saida, a linha de saida, o grupo dentro da linha e o termo
+// do produto escalar do ciclo corrente (ch, row, grp, term). Sao apenas
+// copias dos contadores internos, sem funcao nova e sem mexer em nenhuma saida
+// ja verificada; o caminho de dados precisa delas para enderecar o pooling e a
+// escrita das ativacoes. O parametro CONV1_ONLY, por padrao 0, encerra a
+// sequencia no fim da conv1 em vez de seguir para a conv2; o valor padrao
+// mantem o comportamento dos 32.400 ciclos ja verificado.
+//
 // Interface:
 //   start      pulso de 1 ciclo (ignorado se busy = 1) que inicia a sequencia
 //   busy       1 enquanto os 32.400 ciclos de leitura sao emitidos
@@ -86,13 +95,18 @@ module ctrl_conv #(
     parameter int H2      = 10,      // conv2: linhas de saida
     parameter int W2      = 10,      // conv2: colunas de saida
     parameter int CIN2    = 6,       // conv2: canais de entrada
-    parameter int HIN2    = 14      // conv2: linhas por canal do mapa de entrada (pool1)
+    parameter int HIN2    = 14,      // conv2: linhas por canal do mapa de entrada (pool1)
+    parameter bit CONV1_ONLY = 1'b0  // 1 = encerra no fim da conv1 (M2.4, passo 1)
 ) (
     input  logic              clk,
     input  logic              rst_n,
     input  logic              start,
     output logic              busy,
     output logic              done,
+    output logic [4:0]        ch,     // canal de saida do grupo corrente
+    output logic [4:0]        row,    // linha de saida do grupo corrente
+    output logic              grp,    // grupo de 16 saidas dentro da linha
+    output logic [7:0]        term,   // termo do produto escalar (0 .. K-1)
     output logic [2:0]        layer,
     output logic [11:0]       addr_w,
     output logic              re_w,
@@ -174,6 +188,10 @@ module ctrl_conv #(
 `endif
 
         layer    = layer_r ? 3'd1 : 3'd0;
+        ch       = ch_r;
+        row      = row_r;
+        grp      = grp_r;
+        term     = ter_r;
         addr_w   = addr_v;
         re_w     = busy;
         rd16_en  = busy;
@@ -222,9 +240,14 @@ module ctrl_conv #(
                                 row_r <= '0;
                                 if (int'(ch_r) == n_c - 1) begin
                                     ch_r <= '0;
-                                    if (!layer_r)
+                                    if (!layer_r && CONV1_ONLY) begin
+                                        // fim da conv1: mesmo pulso de fim que
+                                        // a ultima camada da sequencia teria
+                                        done_r  <= 1'b1;
+                                        estado  <= S_IDLE;
+                                    end else if (!layer_r) begin
                                         layer_r <= 1'b1;
-                                    else begin
+                                    end else begin
                                         // ultimo pedido da conv2: o pulso de
                                         // fim sai no ciclo seguinte, junto com
                                         // a volta de busy a 0, sem estado extra

@@ -1,6 +1,8 @@
 # Verificação da referência em C no Linux
 
-Em 02/12/2026, `make -C sw validar-pc` comparou as saídas da referência em C com os vetores exportados pelo modelo em Python. As 100 imagens têm dez pontuações finais cada, num total de 100 × 10 = 1.000 logits. Todos coincidiram bit a bit e as 100 classes previstas coincidiram. O executável retornou 0. [Log da validação no PC](../sw/logs/sw_pc_linux.log)
+Em 02/12/2026, `make -C sw validar-pc` comparou as saídas da referência em C com os vetores exportados pelo modelo em Python. As 100 imagens têm dez pontuações finais cada, num total de 100 × 10 = 1.000 logits. Todos coincidiram bit a bit e as 100 classes previstas coincidiram. O executável retornou 0. [Log da validação no PC, 02/12/2026](../sw/logs/sw_pc_linux_2026-12-02.log)
+
+O ensaio foi repetido em 11/12/2026, com o mesmo resultado funcional e os tempos do novo log (média de 282,51 µs e desvio-padrão de 6,95 µs). [Log da validação no PC, 11/12/2026](../sw/logs/sw_pc_linux.log)
 
 O alvo `make -C sw arm` compilou o mesmo fonte para a DE10-Standard com GCC 15.2.0. Na raiz do repositório, a inspeção do executável produziu as linhas abaixo. A primeira identifica o formato e a ligação estática. A segunda confirma a convenção de passagem de argumentos em registradores de ponto flutuante.
 

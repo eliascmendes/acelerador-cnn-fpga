@@ -13,8 +13,16 @@
  * (bit a bit) e mem/test_pred_int8.mem, e mede a latencia por inferencia com
  * clock_gettime(CLOCK_MONOTONIC) em REPS repeticoes do conjunto.
  *
- * Uso:   lenet5_int8 [dir_mem] [repeticoes]      (padrao: mem 30)
- * Saida: codigo 0 se APROVADO, 1 se REPROVADO, 2 em erro de leitura.
+ * Uso:   lenet5_int8 [dir_mem] [repeticoes] [--exportar-pool1 ARQUIVO]
+ *        (padrao: mem 30)
+ *
+ * --exportar-pool1 grava o mapa do pool1 das 100 imagens no formato $readmemh:
+ *   um valor por linha, dois digitos hexadecimais, ordem [img][canal][linha][col],
+ *   6 x 14 x 14 = 1.176 valores por imagem, 117.600 no total. Serve de vetor
+ *   para o testbench do caminho de dados (tb/tb_conv1.sv). O arquivo fica fora
+ *   de mem/, que nunca e alterado.
+ *
+ * Saida: codigo 0 se APROVADO, 1 se REPROVADO, 2 em erro de leitura ou escrita.
  */
 #define _POSIX_C_SOURCE 199309L
 #include <math.h>
@@ -187,8 +195,10 @@ static void fc_layer(const int8_t *x, int nin, const int8_t *w, const int32_t *b
     }
 }
 
-/* Inferencia de uma imagem 28x28 (int8 em [0,127]); devolve logits int32 */
-static void infer(const model_t *m, const int8_t *img, int32_t logits[F3])
+/* Inferencia de uma imagem 28x28 (int8 em [0,127]); devolve logits int32.
+ * Se p1_out nao for NULL, recebe o mapa do pool1 em [canal][linha][col]. */
+static void infer(const model_t *m, const int8_t *img, int32_t logits[F3],
+                  int8_t *p1_out)
 {
     int8_t a1[C1][IMG][IMG];
     int8_t p1[C1][P1][P1];
@@ -218,6 +228,7 @@ static void infer(const model_t *m, const int8_t *img, int32_t logits[F3])
         for (int y = 0; y < P1; y++)
             for (int x = 0; x < P1; x++)
                 p1[c][y][x] = max4(a1[c][2*y][2*x], a1[c][2*y][2*x+1], a1[c][2*y+1][2*x], a1[c][2*y+1][2*x+1]);
+    if (p1_out) memcpy(p1_out, p1, sizeof p1);
 
     /* conv2: 6 -> 16, 5x5, sem padding */
     for (int c = 0; c < C2; c++)
@@ -261,8 +272,29 @@ static double now_s(void)
 /* ------------------------------------------------------------------ */
 int main(int argc, char **argv)
 {
-    const char *dir = argc > 1 ? argv[1] : "mem";
-    int reps = argc > 2 ? atoi(argv[2]) : 30;
+    const char *dir = "mem";
+    const char *exportar_pool1 = NULL;
+    int reps = 30;
+    int posicionais = 0;
+
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--exportar-pool1") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "erro: --exportar-pool1 exige o nome do arquivo\n");
+                return 2;
+            }
+            exportar_pool1 = argv[++i];
+        } else if (posicionais == 0) {
+            dir = argv[i];
+            posicionais = 1;
+        } else if (posicionais == 1) {
+            reps = atoi(argv[i]);
+            posicionais = 2;
+        } else {
+            fprintf(stderr, "erro: argumento inesperado: %s\n", argv[i]);
+            return 2;
+        }
+    }
     if (reps < 2) reps = 2;
 
     static model_t m;
@@ -291,11 +323,33 @@ int main(int argc, char **argv)
            (long long)m.m0[0], m.shift[0], (long long)m.m0[1], m.shift[1],
            (long long)m.m0[2], m.shift[2], (long long)m.m0[3], m.shift[3]);
 
+    /* ---------------- exportacao do pool1 (opcional) ---------------- */
+    static int8_t p1_buf[C1 * P1 * P1];
+    FILE *f_pool1 = NULL;
+    unsigned long pool1_soma = 0;
+    if (exportar_pool1) {
+        f_pool1 = fopen(exportar_pool1, "w");
+        if (!f_pool1) {
+            fprintf(stderr, "erro: nao criou %s\n", exportar_pool1);
+            return 2;
+        }
+        fprintf(f_pool1, "// pool1 da referencia em C, 100 imagens MNIST de teste\n");
+        fprintf(f_pool1, "// 6 canais x 14 x 14 = 1176 valores por imagem, 117600 no total\n");
+        fprintf(f_pool1, "// ordem [img][canal][linha][col], 8 bits com sinal (complemento de dois), hex\n");
+        fprintf(f_pool1, "// gerado por: sw/lenet5_int8 mem 2 --exportar-pool1 %s\n", exportar_pool1);
+    }
+
     /* ---------------- validacao bit a bit ---------------- */
     int img_logit_div = 0, logit_div = 0, pred_div = 0, correct = 0;
     for (int n = 0; n < N_IMG; n++) {
         int32_t lg[F3];
-        infer(&m, images + (size_t)n * IMG * IMG, lg);
+        infer(&m, images + (size_t)n * IMG * IMG, lg, f_pool1 ? p1_buf : NULL);
+        if (f_pool1) {
+            for (int k = 0; k < C1 * P1 * P1; k++) {
+                fprintf(f_pool1, "%02x\n", (unsigned)(uint8_t)p1_buf[k]);
+                pool1_soma += (unsigned)(uint8_t)p1_buf[k];
+            }
+        }
         int bad = 0;
         for (int k = 0; k < F3; k++)
             if (lg[k] != ref_logits[n * F3 + k]) { bad = 1; logit_div++; }
@@ -306,6 +360,17 @@ int main(int argc, char **argv)
         if (bad && img_logit_div <= 5)
             printf("  divergencia na imagem %d: logit[0] C=%ld esperado=%ld\n",
                    n, (long)lg[0], (long)ref_logits[n * F3]);
+    }
+    if (f_pool1) {
+        if (fclose(f_pool1) != 0) {
+            fprintf(stderr, "erro: falha ao fechar %s\n", exportar_pool1);
+            return 2;
+        }
+        printf("\nexportacao do pool1 (vetor do testbench do caminho de dados):\n");
+        printf("  arquivo: %s\n", exportar_pool1);
+        printf("  valores: %d (%d imagens x %d canais x %d x %d)\n",
+               N_IMG * C1 * P1 * P1, N_IMG, C1, P1, P1);
+        printf("  soma de controle: %lu\n", pool1_soma);
     }
     if (g_range_error) printf("ATENCAO: algum acumulador excedeu a faixa de 32 bits\n");
     int ok = (img_logit_div == 0 && pred_div == 0 && !g_range_error);
@@ -321,7 +386,7 @@ int main(int argc, char **argv)
     volatile int checksum = 0;
     int32_t lg[F3];
     for (int n = 0; n < N_IMG; n++) {             /* aquecimento, nao medido */
-        infer(&m, images + (size_t)n * IMG * IMG, lg);
+        infer(&m, images + (size_t)n * IMG * IMG, lg, NULL);
         checksum += argmax10(lg);
     }
     double *t_us = malloc((size_t)reps * sizeof *t_us);
@@ -329,7 +394,7 @@ int main(int argc, char **argv)
     for (int r = 0; r < reps; r++) {
         double t0 = now_s();
         for (int n = 0; n < N_IMG; n++) {
-            infer(&m, images + (size_t)n * IMG * IMG, lg);
+            infer(&m, images + (size_t)n * IMG * IMG, lg, NULL);
             checksum += argmax10(lg);
         }
         t_us[r] = (now_s() - t0) * 1e6 / N_IMG;

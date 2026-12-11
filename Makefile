@@ -4,7 +4,9 @@
 # reprovação pelo testbench. clean remove os binários de simulação e preserva os
 # logs de evidência.
 .PHONY: sim sim-bug sim-param sim-param-bug sim-act sim-act-bug sim-array \
-        sim-array-bug sim-ctrl sim-ctrl-bug cronograma vetores-ctrl init clean
+        sim-array-bug sim-ctrl sim-ctrl-bug sim-conv1 sim-conv1-bug \
+        sim-requant sim-requant-bug vetores-pool1 vetores-requant \
+        conferir-pool1 cronograma vetores-ctrl init clean
 
 sim:
 	./sim/run_sim.sh
@@ -53,6 +55,37 @@ sim-ctrl-bug:
 	printf '%s\n' "$$saida"; \
 	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^Verificacoes: [0-9]+ \| Erros: [1-9][0-9]*$$'
 
+# Caminho de dados da conv1 (M2.4, passo 1): pool1 das 100 imagens conferido
+# bit a bit contra sim/vetores/pool1_ref.mem, gerado por `make vetores-pool1`.
+sim-conv1:
+	./sim/run_conv1_sim.sh
+
+sim-conv1-bug:
+	@codigo=0; saida=$$(./sim/run_conv1_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
+
+# Requantização isolada (M2.4, passo 1), contra vetores gerados fora do RTL.
+sim-requant:
+	./sim/run_requant_sim.sh
+
+sim-requant-bug:
+	@codigo=0; saida=$$(./sim/run_requant_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
+
+# Vetores da requantização, gerados por script a partir de mem/quant_params.json.
+vetores-requant:
+	python3 scripts/gerar_vetores_requant.py
+
+# Vetor do pool1 das 100 imagens, exportado pela referência em C.
+vetores-pool1:
+	$(MAKE) -C sw vetores-pool1
+
+# Confere o vetor do pool1 contra um recálculo direto de mem/, sem o código do C.
+conferir-pool1:
+	python3 scripts/conferir_pool1.py
+
 # Rastro ciclo a ciclo da hipótese 2, lido por tb/tb_ctrl_conv.sv.
 vetores-ctrl:
 	python3 scripts/cronograma_saidas.py --exportar-h2 sim/vetores/ctrl_conv_h2.mem \
@@ -69,4 +102,6 @@ clean:
 	      sim/build/param_ok.vvp sim/build/param_bug.vvp \
 	      sim/build/act_ok.vvp sim/build/act_bug.vvp \
 	      sim/build/array_ok.vvp sim/build/array_bug.vvp \
-	      sim/build/ctrl_ok.vvp sim/build/ctrl_bug.vvp
+	      sim/build/ctrl_ok.vvp sim/build/ctrl_bug.vvp \
+	      sim/build/conv1_ok.vvp sim/build/conv1_bug.vvp \
+	      sim/build/requant_ok.vvp sim/build/requant_bug.vvp

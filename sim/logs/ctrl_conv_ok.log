@@ -1,4 +1,4 @@
-Data: 2026-12-10T01:44:45-03:00
+Data: 2026-12-11T06:06:21-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/ctrl_ok.vvp rtl/ctrl_conv.sv tb/tb_ctrl_conv.sv
 Simulação: vvp sim/build/ctrl_ok.vvp

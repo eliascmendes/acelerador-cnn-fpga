@@ -1,4 +1,4 @@
-Data: 2026-12-04T07:27:38-03:00
+Data: 2026-12-11T01:49:47-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/act_bug.vvp rtl/act_buf.sv tb/tb_act_buf.sv
 Simulação: vvp sim/build/act_bug.vvp

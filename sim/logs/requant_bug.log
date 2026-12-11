@@ -1,0 +1,32 @@
+Data: 2026-12-11T06:06:22-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/requant_bug.vvp rtl/requant.sv tb/tb_requant.sv
+Simulação: vvp sim/build/requant_bug.vvp
+DIVERGENCIA: caso 173 (acc=62512 bias=-2277): esperado 90, obtido 89
+DIVERGENCIA: caso 191 (acc=69439 bias=-1315): esperado 102, obtido 101
+DIVERGENCIA: caso 344 (acc=68961 bias=-4650): esperado 96, obtido 95
+DIVERGENCIA: caso 527 (acc=54945 bias=-1413): esperado 80, obtido 79
+DIVERGENCIA: caso 544 (acc=71415 bias=2831): esperado 111, obtido 110
+DIVERGENCIA: caso 550 (acc=45551 bias=-3411): esperado 63, obtido 62
+DIVERGENCIA: caso 551 (acc=69771 bias=-2923): esperado 100, obtido 99
+DIVERGENCIA: caso 558 (acc=6937 bias=-2363): esperado 7, obtido 6
+DIVERGENCIA: caso 559 (acc=37713 bias=999): esperado 58, obtido 57
+DIVERGENCIA: caso 566 (acc=55197 bias=4380): esperado 89, obtido 88
+DIVERGENCIA: caso 569 (acc=57234 bias=2968): esperado 90, obtido 89
+DIVERGENCIA: caso 573 (acc=10668 bias=-635): esperado 15, obtido 14
+DIVERGENCIA: caso 576 (acc=22566 bias=4130): esperado 40, obtido 39
+DIVERGENCIA: caso 580 (acc=7850 bias=3498): esperado 17, obtido 16
+DIVERGENCIA: caso 585 (acc=60762 bias=3998): esperado 97, obtido 96
+DIVERGENCIA: caso 598 (acc=25920 bias=-2025): esperado 36, obtido 35
+DIVERGENCIA: caso 602 (acc=42735 bias=-147): esperado 64, obtido 63
+DIVERGENCIA: caso 609 (acc=15658 bias=-3859): esperado 18, obtido 17
+DIVERGENCIA: caso 621 (acc=52997 bias=1775): esperado 82, obtido 81
+DIVERGENCIA: caso 626 (acc=70379 bias=1923): esperado 108, obtido 107
+
+requantizacao da conv1: M0 = 1640912633, SHIFT = 40
+casos aplicados: 1585
+Verificacoes: 3172 | Erros: 216
+ *** TEST FAILED (216 erros) ***
+FATAL: tb/tb_requant.sv:119: 
+       Time: 31791000  Scope: tb_requant
+Código de saída do vvp: 1

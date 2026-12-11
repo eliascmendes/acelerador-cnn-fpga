@@ -1,5 +1,5 @@
 # MEDICAO NO PC: NAO E A REFERENCIA TSW
-# Data: 2026-12-02 20:25:03 -0300
+# Data: 2026-12-11 01:59:57 -0300
 # CPU: AMD Ryzen 7 5800H with Radeon Graphics
 gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
 Copyright (C) 2025 Free Software Foundation, Inc.
@@ -20,8 +20,8 @@ validacao contra o golden model (Python):
   resultado: APROVADO
 
 latencia por inferencia (30 repeticoes de 100 imagens, CLOCK_MONOTONIC):
-  media:         292.25 us
-  desvio padrao: 4.18 us (amostral, n-1)
-  minimo:        287.91 us
-  maximo:        301.33 us
+  media:         291.39 us
+  desvio padrao: 5.37 us (amostral, n-1)
+  minimo:        281.10 us
+  maximo:        299.20 us
   checksum das predicoes: 13454

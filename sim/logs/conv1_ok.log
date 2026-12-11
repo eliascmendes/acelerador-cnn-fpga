@@ -1,0 +1,23 @@
+Data: 2026-12-11T06:11:03-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/conv1_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv1.sv
+Simulação: vvp sim/build/conv1_ok.vvp
+conv1 com 16 MACs, ordem adotada (hipotese 2): 336 grupos x 25 termos
+
+ciclos entre o start e o done, por imagem:
+  minimo: 8409 | maximo: 8409 | media: 8409.00 | soma: 840900
+  leitura da conv1 na ordem adotada: 8400 (336 grupos x 25 termos)
+  6 canais x 28 linhas x 2 grupos x 25 termos = 8.400 ciclos
+  diferenca: 9 ciclos por imagem = 3 de latencia depois do ultimo
+  pedido (memoria, MAC e requantizacao) mais 6 do escoamento dos
+  ultimos bytes do pool1: 8.400 + 3 + 6 = 8.409
+  ponto de contagem: aceite do start e ciclo em que done sobe
+
+ocupacao: busy conferido a cada ciclo entre o start e o done,
+          sem lacuna, e start espurio ignorado em cada imagem
+
+pool1: 117600 valores conferidos (100 imagens x 1176 bytes)
+Verificacoes: 118000 | Erros: 0
+ *** TEST PASSED ***
+tb/tb_conv1.sv:272: $finish called at 20746120000 (1ps)
+Código de saída do vvp: 0

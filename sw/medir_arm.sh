@@ -1,9 +1,10 @@
-#!/bin/bash
+#!/bin/sh
 # Mede a latência da referência em C no HPS da DE10-Standard (M3.2, M5.2).
 # Uso na placa: ./medir_arm.sh ao lado de lenet5_int8_arm e mem/.
 # Grava a saída e o código de retorno em sw_arm.log no mesmo diretório.
+# Compatível com POSIX sh: roda em dash, em busybox sh e em bash.
 set -eu
-cd -- "$(dirname -- "$0")"
+cd "$(dirname "$0")"
 
 codigo=0
 {
@@ -13,8 +14,11 @@ codigo=0
     awk -F: '/^(processor|Processor|model name|CPU architecture|CPU part|Hardware)[[:space:]]*:/ {print}' /proc/cpuinfo
 
     frequencia=indisponivel
-    for fonte in /sys/devices/system/cpu/cpu0/cpufreq/{cpuinfo_cur_freq,scaling_cur_freq}; do
-        if [[ -r "$fonte" ]] && read -r khz < "$fonte"; then
+    for fonte in \
+        /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_cur_freq \
+        /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq
+    do
+        if [ -r "$fonte" ] && read -r khz < "$fonte"; then
             frequencia="$khz kHz ($fonte)"
             break
         fi

@@ -1,0 +1,145 @@
+Data: 2026-12-11T06:12:26-03:00
+Icarus Verilog version 12.0 (stable) ()
+Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_bug.sv rtl/conv_datapath.sv
+Compilação: iverilog -g2012 -o sim/build/conv1_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv sim/build/conv_datapath_bug.sv tb/tb_conv1.sv
+Simulação: vvp sim/build/conv1_bug.vvp
+conv1 com 16 MACs, ordem adotada (hipotese 2): 336 grupos x 25 termos
+DIVERGENCIA: img 0 pool1[30] (canal 0 linha 2 col 2): esperado 04, obtido 0d
+DIVERGENCIA: img 0 pool1[31] (canal 0 linha 2 col 3): esperado 12, obtido 16
+DIVERGENCIA: img 0 pool1[32] (canal 0 linha 2 col 4): esperado 16, obtido 10
+DIVERGENCIA: img 0 pool1[33] (canal 0 linha 2 col 5): esperado 0a, obtido 02
+DIVERGENCIA: img 0 pool1[44] (canal 0 linha 3 col 2): esperado 0b, obtido 18
+DIVERGENCIA: img 0 pool1[45] (canal 0 linha 3 col 3): esperado 2f, obtido 3f
+DIVERGENCIA: img 0 pool1[52] (canal 0 linha 3 col 10): esperado 38, obtido 25
+DIVERGENCIA: img 0 pool1[53] (canal 0 linha 3 col 11): esperado 11, obtido 00
+DIVERGENCIA: img 0 pool1[55] (canal 0 linha 3 col 13): esperado 00, obtido 45
+DIVERGENCIA: img 0 pool1[60] (canal 0 linha 4 col 4): esperado 02, obtido 07
+DIVERGENCIA: img 0 pool1[61] (canal 0 linha 4 col 5): esperado 12, obtido 15
+DIVERGENCIA: img 0 pool1[64] (canal 0 linha 4 col 8): esperado 1d, obtido 2a
+DIVERGENCIA: img 0 pool1[65] (canal 0 linha 4 col 9): esperado 34, obtido 3d
+DIVERGENCIA: img 0 pool1[66] (canal 0 linha 4 col 10): esperado 3d, obtido 3c
+DIVERGENCIA: img 0 pool1[67] (canal 0 linha 4 col 11): esperado 20, obtido 03
+DIVERGENCIA: img 0 pool1[69] (canal 0 linha 4 col 13): esperado 00, obtido 15
+DIVERGENCIA: img 0 pool1[79] (canal 0 linha 5 col 9): esperado 14, obtido 33
+DIVERGENCIA: img 0 pool1[81] (canal 0 linha 5 col 11): esperado 18, obtido 01
+DIVERGENCIA: img 0 pool1[92] (canal 0 linha 6 col 8): esperado 00, obtido 0f
+DIVERGENCIA: img 0 pool1[93] (canal 0 linha 6 col 9): esperado 23, obtido 2d
+  imagem 0: 311 de 1176 valores do pool1 divergentes
+  imagem 1: 397 de 1176 valores do pool1 divergentes
+  imagem 2: 220 de 1176 valores do pool1 divergentes
+  imagem 3: 434 de 1176 valores do pool1 divergentes
+  imagem 4: 370 de 1176 valores do pool1 divergentes
+  imagem 5: 238 de 1176 valores do pool1 divergentes
+  imagem 6: 404 de 1176 valores do pool1 divergentes
+  imagem 7: 326 de 1176 valores do pool1 divergentes
+  imagem 8: 424 de 1176 valores do pool1 divergentes
+  imagem 9: 411 de 1176 valores do pool1 divergentes
+  imagem 10: 470 de 1176 valores do pool1 divergentes
+  imagem 11: 465 de 1176 valores do pool1 divergentes
+  imagem 12: 361 de 1176 valores do pool1 divergentes
+  imagem 13: 460 de 1176 valores do pool1 divergentes
+  imagem 14: 258 de 1176 valores do pool1 divergentes
+  imagem 15: 405 de 1176 valores do pool1 divergentes
+  imagem 16: 370 de 1176 valores do pool1 divergentes
+  imagem 17: 332 de 1176 valores do pool1 divergentes
+  imagem 18: 468 de 1176 valores do pool1 divergentes
+  imagem 19: 299 de 1176 valores do pool1 divergentes
+  imagem 20: 355 de 1176 valores do pool1 divergentes
+  imagem 21: 389 de 1176 valores do pool1 divergentes
+  imagem 22: 393 de 1176 valores do pool1 divergentes
+  imagem 23: 416 de 1176 valores do pool1 divergentes
+  imagem 24: 342 de 1176 valores do pool1 divergentes
+  imagem 25: 532 de 1176 valores do pool1 divergentes
+  imagem 26: 272 de 1176 valores do pool1 divergentes
+  imagem 27: 381 de 1176 valores do pool1 divergentes
+  imagem 28: 454 de 1176 valores do pool1 divergentes
+  imagem 29: 244 de 1176 valores do pool1 divergentes
+  imagem 30: 370 de 1176 valores do pool1 divergentes
+  imagem 31: 218 de 1176 valores do pool1 divergentes
+  imagem 32: 416 de 1176 valores do pool1 divergentes
+  imagem 33: 433 de 1176 valores do pool1 divergentes
+  imagem 34: 373 de 1176 valores do pool1 divergentes
+  imagem 35: 496 de 1176 valores do pool1 divergentes
+  imagem 36: 382 de 1176 valores do pool1 divergentes
+  imagem 37: 252 de 1176 valores do pool1 divergentes
+  imagem 38: 384 de 1176 valores do pool1 divergentes
+  imagem 39: 243 de 1176 valores do pool1 divergentes
+  imagem 40: 195 de 1176 valores do pool1 divergentes
+  imagem 41: 332 de 1176 valores do pool1 divergentes
+  imagem 42: 332 de 1176 valores do pool1 divergentes
+  imagem 43: 305 de 1176 valores do pool1 divergentes
+  imagem 44: 323 de 1176 valores do pool1 divergentes
+  imagem 45: 405 de 1176 valores do pool1 divergentes
+  imagem 46: 273 de 1176 valores do pool1 divergentes
+  imagem 47: 368 de 1176 valores do pool1 divergentes
+  imagem 48: 432 de 1176 valores do pool1 divergentes
+  imagem 49: 349 de 1176 valores do pool1 divergentes
+  imagem 50: 354 de 1176 valores do pool1 divergentes
+  imagem 51: 441 de 1176 valores do pool1 divergentes
+  imagem 52: 404 de 1176 valores do pool1 divergentes
+  imagem 53: 408 de 1176 valores do pool1 divergentes
+  imagem 54: 460 de 1176 valores do pool1 divergentes
+  imagem 55: 435 de 1176 valores do pool1 divergentes
+  imagem 56: 416 de 1176 valores do pool1 divergentes
+  imagem 57: 211 de 1176 valores do pool1 divergentes
+  imagem 58: 378 de 1176 valores do pool1 divergentes
+  imagem 59: 316 de 1176 valores do pool1 divergentes
+  imagem 60: 299 de 1176 valores do pool1 divergentes
+  imagem 61: 427 de 1176 valores do pool1 divergentes
+  imagem 62: 289 de 1176 valores do pool1 divergentes
+  imagem 63: 371 de 1176 valores do pool1 divergentes
+  imagem 64: 446 de 1176 valores do pool1 divergentes
+  imagem 65: 236 de 1176 valores do pool1 divergentes
+  imagem 66: 411 de 1176 valores do pool1 divergentes
+  imagem 67: 387 de 1176 valores do pool1 divergentes
+  imagem 68: 401 de 1176 valores do pool1 divergentes
+  imagem 69: 446 de 1176 valores do pool1 divergentes
+  imagem 70: 335 de 1176 valores do pool1 divergentes
+  imagem 71: 486 de 1176 valores do pool1 divergentes
+  imagem 72: 431 de 1176 valores do pool1 divergentes
+  imagem 73: 390 de 1176 valores do pool1 divergentes
+  imagem 74: 253 de 1176 valores do pool1 divergentes
+  imagem 75: 375 de 1176 valores do pool1 divergentes
+  imagem 76: 349 de 1176 valores do pool1 divergentes
+  imagem 77: 349 de 1176 valores do pool1 divergentes
+  imagem 78: 319 de 1176 valores do pool1 divergentes
+  imagem 79: 425 de 1176 valores do pool1 divergentes
+  imagem 80: 308 de 1176 valores do pool1 divergentes
+  imagem 81: 382 de 1176 valores do pool1 divergentes
+  imagem 82: 456 de 1176 valores do pool1 divergentes
+  imagem 83: 297 de 1176 valores do pool1 divergentes
+  imagem 84: 472 de 1176 valores do pool1 divergentes
+  imagem 85: 420 de 1176 valores do pool1 divergentes
+  imagem 86: 351 de 1176 valores do pool1 divergentes
+  imagem 87: 436 de 1176 valores do pool1 divergentes
+  imagem 88: 407 de 1176 valores do pool1 divergentes
+  imagem 89: 263 de 1176 valores do pool1 divergentes
+  imagem 90: 424 de 1176 valores do pool1 divergentes
+  imagem 91: 353 de 1176 valores do pool1 divergentes
+  imagem 92: 341 de 1176 valores do pool1 divergentes
+  imagem 93: 391 de 1176 valores do pool1 divergentes
+  imagem 94: 279 de 1176 valores do pool1 divergentes
+  imagem 95: 447 de 1176 valores do pool1 divergentes
+  imagem 96: 221 de 1176 valores do pool1 divergentes
+  imagem 97: 391 de 1176 valores do pool1 divergentes
+  imagem 98: 398 de 1176 valores do pool1 divergentes
+  imagem 99: 377 de 1176 valores do pool1 divergentes
+
+ciclos entre o start e o done, por imagem:
+  minimo: 8409 | maximo: 8409 | media: 8409.00 | soma: 840900
+  leitura da conv1 na ordem adotada: 8400 (336 grupos x 25 termos)
+  6 canais x 28 linhas x 2 grupos x 25 termos = 8.400 ciclos
+  diferenca: 9 ciclos por imagem = 3 de latencia depois do ultimo
+  pedido (memoria, MAC e requantizacao) mais 6 do escoamento dos
+  ultimos bytes do pool1: 8.400 + 3 + 6 = 8.409
+  ponto de contagem: aceite do start e ciclo em que done sobe
+
+ocupacao: busy conferido a cada ciclo entre o start e o done,
+          sem lacuna, e start espurio ignorado em cada imagem
+
+pool1: 117600 valores conferidos (100 imagens x 1176 bytes)
+Verificacoes: 118000 | Erros: 36744
+ *** TEST FAILED (36744 erros) ***
+FATAL: tb/tb_conv1.sv:270: testbench detectou divergencia no pool1
+       Time: 20746120000  Scope: tb_conv1
+Código de saída do vvp: 1

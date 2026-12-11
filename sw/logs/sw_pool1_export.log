@@ -1,0 +1,26 @@
+# Exportacao do pool1 para o testbench do caminho de dados
+# Comando: sw/lenet5_int8 mem 2 --exportar-pool1 sim/vetores/pool1_ref.mem (na raiz)
+# codigo de saida: 0
+
+lenet5_int8: referencia em C da inferencia INT8 (so inteiros)
+arquitetura do binario: x86_64 | compilador: 15.2.0
+requantizacao: M0/shift = conv1 1640912633/40, conv2 1323818692/40, fc1 2045994442/40, fc2 1810515054/40
+
+exportacao do pool1 (vetor do testbench do caminho de dados):
+  arquivo: sim/vetores/pool1_ref.mem
+  valores: 117600 (100 imagens x 6 canais x 14 x 14)
+  soma de controle: 1284848
+
+validacao contra o golden model (Python):
+  imagens: 100
+  imagens com logits divergentes: 0 (logits divergentes: 0 de 1000)
+  predicoes divergentes: 0
+  acertos contra o rotulo verdadeiro: 100 de 100
+  resultado: APROVADO
+
+latencia por inferencia (2 repeticoes de 100 imagens, CLOCK_MONOTONIC):
+  media:         291.64 us
+  desvio padrao: 0.55 us (amostral, n-1)
+  minimo:        291.25 us
+  maximo:        292.02 us
+  checksum das predicoes: 1302

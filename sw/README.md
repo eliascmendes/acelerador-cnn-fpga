@@ -13,7 +13,7 @@ A referência em C executa a inferência da LeNet-5 só com inteiros, com a mesm
 | PC, Linux, 02/12/2026 | APROVADO. Zero divergências em 1.000 logits e nas 100 predições. Média de 292,25 µs e desvio-padrão de 4,18 µs. | [Log de 02/12](logs/sw_pc_linux_2026-12-02.log) |
 | PC, Linux, 11/12/2026 | Validação reproduzida. Zero divergências em 1.000 logits e nas 100 predições. Código de saída 0. Média de 282,51 µs e desvio-padrão de 6,95 µs. | [Log de 11/12](logs/sw_pc_linux.log) |
 | Compilação cruzada, 02/12/2026 | Executável ARM de 32 bits, EABI5, com convenção *hard-float* confirmada no cabeçalho ELF. | [Verificação do binário](../docs/referencia_sw.md) |
-| Execução na DE10-Standard | **Não executado.** T_SW a medir no ARM Cortex-A9. | Aguardando `entrada/sw_arm.log`. |
+| Execução na DE10-Standard, 11/12/2026 | Quatro execuções aprovadas. Zero divergências em 1.000 logits e nas 100 predições, checksum 13454, código de saída 0. T_SW de 4.366,47 µs (média das 120 repetições), desvio combinado de 336,39 µs. | [Logs e resumo](logs/tsw_arm_resumo.log), [detalhes](../docs/medicao_tsw.md) |
 
 Os tempos obtidos no PC servem apenas para conferência. O cálculo do ganho de desempenho exige T_SW medido no processador da placa e T_HW medido no acelerador.
 
@@ -164,7 +164,9 @@ chmod 755 lenet5_int8_arm medir_arm.sh
 sh ./medir_arm.sh
 ```
 
-### 5. Conferir e trazer o `sw_arm.log` para `entrada/`
+### 5. Conferir e trazer o `sw_arm.log` para `sw/logs/`
+
+As quatro execuções de 11/12/2026 estão em `sw/logs/sw_arm_exec1.log` a `sw/logs/sw_arm_exec4.log`. Para uma execução nova, use o próximo número livre, aqui `sw/logs/sw_arm_exec5.log`, e ajuste o número nos comandos abaixo.
 
 O log fica em `$dir/sw_arm.log`, com o `$dir` do passo 4: `/tcc-medicao` quando a medição rodou direto do cartão, `/tmp/tcc-medicao` quando o diretório foi copiado para `/tmp`. Cada uma das duas formas de recuperação compara a origem com a cópia pela soma de verificação e pelo tamanho, para um arquivo de execução anterior não passar pela execução nova.
 
@@ -183,14 +185,14 @@ Depois imprima o arquivo inteiro num comando separado, para a captura começar n
 cat sw_arm.log
 ```
 
-Selecione no terminal do PC da primeira à última linha do arquivo e cole em `entrada/sw_arm.log`. Confira a cópia ainda com a placa ligada:
+Selecione no terminal do PC da primeira à última linha do arquivo e cole em `sw/logs/sw_arm_exec5.log`. Confira a cópia ainda com a placa ligada:
 
 ```bash
 cd ~/dev/TCC
-wc -c entrada/sw_arm.log
-wc -l entrada/sw_arm.log
-cksum < entrada/sw_arm.log
-head -3 entrada/sw_arm.log
+wc -c sw/logs/sw_arm_exec5.log
+wc -l sw/logs/sw_arm_exec5.log
+cksum < sw/logs/sw_arm_exec5.log
+head -3 sw/logs/sw_arm_exec5.log
 ```
 
 O CRC e o número de bytes da cópia têm de coincidir com os anotados no console, e o número de linhas também. Se o `wc -l` da cópia for menor, a seleção perdeu o fim; se o `wc -c` ou o `cksum` não bater com o console, alguma linha se perdeu no início ou no meio, e o `head -3` mostra se a primeira linha do log está lá. Nesse caso imprima de novo e cole outra vez, com a placa ainda ligada.
@@ -214,7 +216,7 @@ ponto=/mnt/cartao
   set -e
   montei=0
   cleanup() {
-    rm -f entrada/.sw_arm.log.novo
+    rm -f sw/logs/.sw_arm_exec5.log.novo
     if [ "$montei" = 1 ]; then sudo umount "$ponto"; fi
     return 0
   }
@@ -229,20 +231,20 @@ ponto=/mnt/cartao
   test -d "$ponto/etc" || { echo "ERRO: $part não é a raiz Linux"; exit 1; }
   test -f "$ponto/tcc-medicao/sw_arm.log" ||
     { echo "ERRO: $ponto/tcc-medicao/sw_arm.log não existe"; exit 1; }
-  cp "$ponto/tcc-medicao/sw_arm.log" entrada/.sw_arm.log.novo
+  cp "$ponto/tcc-medicao/sw_arm.log" sw/logs/.sw_arm_exec5.log.novo
   origem=$(cksum < "$ponto/tcc-medicao/sw_arm.log")
-  copia=$(cksum < entrada/.sw_arm.log.novo)
+  copia=$(cksum < sw/logs/.sw_arm_exec5.log.novo)
   test "$origem" = "$copia" || { echo "ERRO: a cópia difere da origem"; exit 1; }
-  mv -f entrada/.sw_arm.log.novo entrada/sw_arm.log
+  mv -f sw/logs/.sw_arm_exec5.log.novo sw/logs/sw_arm_exec5.log
   echo "copia conferida: $copia"
-  head -3 entrada/sw_arm.log
-  tail -5 entrada/sw_arm.log
+  head -3 sw/logs/sw_arm_exec5.log
+  tail -5 sw/logs/sw_arm_exec5.log
 )
 ```
 
-O bloco só substitui `entrada/sw_arm.log` depois de conferir que a cópia tem a mesma soma de verificação e o mesmo tamanho da origem. O `head -3` mostra a primeira linha do log, para uma cópia vinda de outro arquivo não passar. Se a montagem, a leitura ou a conferência falharem, o arquivo anterior fica intacto, o temporário é apagado, a desmontagem roda apenas quando o bloco montou a partição, e o código de saída é o do passo que falhou. Registre a mensagem literal quando o bloco parar.
+O bloco só substitui `sw/logs/sw_arm_exec5.log` depois de conferir que a cópia tem a mesma soma de verificação e o mesmo tamanho da origem. O `head -3` mostra a primeira linha do log, para uma cópia vinda de outro arquivo não passar. Se a montagem, a leitura ou a conferência falharem, o arquivo anterior fica intacto, o temporário é apagado, a desmontagem roda apenas quando o bloco montou a partição, e o código de saída é o do passo que falhou. Registre a mensagem literal quando o bloco parar.
 
-Para registrar T_SW, confira no log a arquitetura `arm`, o resultado `APROVADO`, zero divergências em 1.000 logits e nas 100 predições, 30 repetições e código de saída 0. A média e o desvio-padrão por inferência vêm desse mesmo log.
+Para registrar T_SW, confira no log a arquitetura `arm`, o resultado `APROVADO`, zero divergências em 1.000 logits e nas 100 predições, 30 repetições, checksum 13454 e código de saída 0. A média e o desvio-padrão por inferência vêm desse mesmo log. Depois de reunir as quatro execuções, `python3 scripts/combina_tsw.py` confere os logs em `sw/logs/sw_arm_exec1.log` a `sw_arm_exec4.log` e grava o resumo em `sw/logs/tsw_arm_resumo.log`; o critério está em [docs/medicao_tsw.md](../docs/medicao_tsw.md).
 
 ### Alternativa por SSH, quando a placa tiver rede
 
@@ -265,16 +267,16 @@ Com a DE10-Standard inicializada pelo cartão SD Linux e com endereço de rede, 
    ssh "$placa" "cd ~/$pasta && sh ./medir_arm.sh"
    ```
 
-4. No PC, recupere o log, inclusive se o programa na placa tiver falhado. O bloco substitui e exibe `entrada/sw_arm.log` somente após a cópia completa. Se a transferência falhar, a medição anterior fica preservada e o bloco devolve o código do `scp`. Registre a mensagem de erro literal na tarefa.
+4. No PC, recupere o log, inclusive se o programa na placa tiver falhado. O bloco substitui e exibe `sw/logs/sw_arm_exec5.log` somente após a cópia completa. Se a transferência falhar, a medição anterior fica preservada e o bloco devolve o código do `scp`. Registre a mensagem de erro literal na tarefa.
 
    ```bash
    (
      cd ~/dev/TCC || exit 1
-     temporario=$(mktemp entrada/.sw_arm.log.XXXXXX) || exit 1
+     temporario=$(mktemp sw/logs/.sw_arm_exec5.log.XXXXXX) || exit 1
      trap 'rm -f -- "$temporario"' EXIT
      scp "${placa}:${pasta}/sw_arm.log" "$temporario" &&
-       mv -fT -- "$temporario" entrada/sw_arm.log &&
-       cat entrada/sw_arm.log
+       mv -fT -- "$temporario" sw/logs/sw_arm_exec5.log &&
+       cat sw/logs/sw_arm_exec5.log
    )
    ```
 

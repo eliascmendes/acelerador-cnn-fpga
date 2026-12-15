@@ -1,4 +1,4 @@
-Data: 2026-12-11T06:06:22-03:00
+Data: 2026-12-15T15:26:39-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/requant_bug.vvp rtl/requant.sv tb/tb_requant.sv
 Simulação: vvp sim/build/requant_bug.vvp
@@ -27,6 +27,6 @@ requantizacao da conv1: M0 = 1640912633, SHIFT = 40
 casos aplicados: 1585
 Verificacoes: 3172 | Erros: 216
  *** TEST FAILED (216 erros) ***
-FATAL: tb/tb_requant.sv:119: 
+FATAL: tb/tb_requant.sv:121: 
        Time: 31791000  Scope: tb_requant
 Código de saída do vvp: 1

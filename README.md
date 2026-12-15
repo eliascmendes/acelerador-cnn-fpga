@@ -6,7 +6,8 @@ Metas do Plano de Trabalho com resultados neste repositório:
 - **M4.1**, **M4.2** e **M4.3** (modelo da rede neural);
 - **M2.1** (especificação numérica);
 - **M2.2** (unidade MAC INT8 e testbench);
-- **M2.3**, passo 1 (memória de parâmetros no chip, verificada em simulação; síntese não executada);
+- **M2.3**, passos 1 a 3 (memória de parâmetros, buffers de ativação e controlador das convoluções, verificados em simulação; síntese não executada);
+- **M2.4**, passos 1 e 2 (conv1 e conv2 no caminho de dados, com pool1 e pool2 bit a bit nas 100 imagens);
 - prévia da **M2.5** (síntese da MAC);
 - referência em software em C para a TSW.
 
@@ -21,19 +22,19 @@ Metas do Plano de Trabalho com resultados neste repositório:
 | Síntese de 1 MAC (Quartus 25.1 Lite) | verificado em 06/11: 1/112 DSP, 34 ALMs, Fmax 267.45 MHz (só o laço do acumulador); recompilado em 04/12: 1/112 DSP, Fmax 227.53 MHz, com a diferença registrada | `bash quartus/compilar.sh` ([saída de 04/12](quartus/relatorios/2026-12-04-quartus-teste-fumaca.txt)) |
 | Síntese de 16 MACs (estimativa) | verificado em 05/12: 16/112 DSP, 676 ALMs, 787 registradores, Fmax 104.77 MHz, folga 10.455 ns; em 06/11 (histórico, a reproduzir): 16 DSP, 677 ALMs, 954 registradores, Fmax 98.26 MHz | `bash quartus/compilar.sh` ([saída de 05/12](quartus/relatorios/2026-12-05-quartus-16macs.txt)) |
 | Referência em C no PC | verificado: APROVADO, 0 de 1000 logits divergentes | `make -C sw validar-pc` ([log no Linux](sw/logs/sw_pc_linux.log)) |
-| TSW no ARM Cortex-A9 da DE10-Standard | **não medido**: precisa ser feito na placa | Na placa, após a cópia, `bash ./medir_arm.sh` (não executado no ambiente atual). [Procedimento](sw/README.md#compilar-para-o-cortex-a9-e-medir-t_sw-na-placa) |
+| TSW no ARM Cortex-A9 da DE10-Standard | medido em 11/12: 4 execuções aprovadas na placa (0 de 1.000 logits divergentes, checksum 13454, código 0); T_SW = 4.366,47 µs (média das 120 repetições, desvio combinado 336,39 µs, mínimo 4.265,48 µs, máximo 7.056,64 µs) | `python3 scripts/combina_tsw.py` ([detalhes](docs/medicao_tsw.md), [resumo](sw/logs/tsw_arm_resumo.log)) |
 | Memória de parâmetros em RTL (M2.3, passo 1) | verificado em simulação: 61.706 valores conferidos (61.470 pesos + 236 vieses), 0 erros; latência conferida nas 6.790 leituras e retenção nos três bancos; com falha injetada, 2.527 erros e código 1 | `make sim-param` e `make sim-param-bug` ([detalhes](docs/memoria_parametros.md)) |
 | Buffers de ativação em RTL (M2.3, passo 2) | verificado em simulação: 78.400 valores das 100 imagens, 102.400 posições na visão 32 × 32 (24.000 de preenchimento) e os mapas de pool1, pool2, fc1 e fc2 pelas duas portas, 0 erros; latência conferida nas 86.773 leituras habilitadas, com igualdade entre as leituras habilitadas e as conferidas em cada porta; com falha injetada, 16.252 erros e código 1 | `make sim-act` e `make sim-act-bug` ([detalhes](docs/buffers_ativacao.md)) |
 | Controlador das convoluções (M2.3, passo 3) | verificado em simulação: 12 saídas em 13 comparações por ciclo nos 32.400 ciclos (8.400 da conv1 + 24.000 da conv2), endereço do peso conferido também por referência independente, `done` em 0 durante a leitura, habilitações desabilitadas no pulso de fim e cobertura dos 2.550 endereços medida nas saídas observadas, 421.230 verificações, 0 erros; com falha injetada, 4.200 erros e código 1 | `make vetores-ctrl`, `make sim-ctrl` e `make sim-ctrl-bug` ([detalhes](docs/controlador_conv.md)) |
-| Caminho de dados da conv1 (M2.4, passo 1) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros), 1.176 bytes gravados, um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done` (start espúrio ignorado), 118.000 verificações; 8.409 ciclos por imagem = 8.400 de leitura + 3 de latência + 6 de escoamento; requantização conferida em 1.585 casos; com falha injetada só no caminho de dados, 36.744 erros (vvp 1), e 216 na requantização (vvp 1) | `make vetores-pool1`, `make sim-conv1` e `make sim-conv1-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
-| Caminho de dados da conv2 e das camadas densas (M2.4) | a fazer | |
+| Caminho de dados das convoluções (M2.4, passos 1 e 2) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros); com a conv1 e a conv2 encadeadas, pool2 das 100 imagens conferido bit a bit (40.000 valores, 0 erros) em 40.400 verificações, 1.576 bytes gravados (pool1 + pool2), um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done`, alto inclusive no ciclo do `done` (dois pulsos de `start` espúrio por imagem ignorados, nos ciclos 100 e 32.403); 32.408 ciclos por imagem (8.400 + 24.000 de leitura + 3 de latência + 5 de escoamento), dos quais 24.008 da conv2 (24.000 + 3 + 5); requantização conferida em 1.585 casos; com falha injetada no modo encadeado (M0 da conv1 na conv2), 17.189 erros no pool2 (vvp 1), e no passo 1 36.744 erros (vvp 1); na requantização, 216 erros (vvp 1) | `make vetores-pool1`, `make vetores-pool2`, `make sim-conv1`, `make sim-conv2` e os `-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
+| Camadas densas fc1, fc2 e fc3 no caminho de dados (M2.4) | a fazer | |
 
 Detalhes nos documentos:
 - [docs/especificacao_numeros.md](docs/especificacao_numeros.md): MACs, memória, ciclos e banda por camada;
 - [docs/memoria_parametros.md](docs/memoria_parametros.md): organização da memória de parâmetros, comandos e logs (M2.3, passo 1);
 - [docs/buffers_ativacao.md](docs/buffers_ativacao.md): organização das ativações e ordem das saídas adotada (M2.3, passo 2);
 - [docs/controlador_conv.md](docs/controlador_conv.md): interface, ciclos e verificação do controlador (M2.3, passo 3);
-- [docs/caminho_dados.md](docs/caminho_dados.md): requantização, caminho de dados da conv1 e verificação do pool1 (M2.4, passo 1);
+- [docs/caminho_dados.md](docs/caminho_dados.md): requantização, caminho de dados das convoluções (conv1 e conv2), ciclos e verificação do pool1 e do pool2 (M2.4, passos 1 e 2);
 - [docs/sintese_mac.md](docs/sintese_mac.md): recursos e Fmax copiados dos relatórios do Quartus;
 - [docs/placa_de10_standard.md](docs/placa_de10_standard.md): o que o manual da placa registra sobre MSEL, gravação, relógios, pinos de teste, pontes HPS-FPGA e console serial.
 
@@ -76,7 +77,7 @@ Na fase 5, os 10 acumuladores da camada fc3 calculados pela MAC para a imagem de
 
   Fonte: [docs/especificacao_numeros.md](docs/especificacao_numeros.md).
 - **Síntese** no Cyclone V 5CSXFC6D6F31C6: 16 MACs ocupam `16 / 112` blocos DSP e `677 / 41,910` ALMs, com Fmax de `98.26 MHz` no modelo Slow 1100mV 85C, acima da meta de 50 MHz. Fonte: [docs/sintese_mac.md](docs/sintese_mac.md).
-- **Referência em C**: igual bit a bit ao modelo Python nas 100 imagens de teste. A latência medida no PC está em [sw/logs/sw_pc.log](sw/logs/sw_pc.log), mas **não é a TSW**: essa medição precisa ser feita no ARM da placa.
+- **Referência em C**: igual bit a bit ao modelo Python nas 100 imagens de teste. A latência medida no PC está em [sw/logs/sw_pc.log](sw/logs/sw_pc.log), mas não é a T_SW: a linha de base é medida no ARM da placa, 4.366,47 µs (média das 120 repetições de 4 execuções, [docs/medicao_tsw.md](docs/medicao_tsw.md)).
 
 ## Decisões de projeto
 
@@ -98,18 +99,26 @@ rtl/mac_int8.sv               unidade MAC INT8, acumulador de 32 bits
 rtl/param_mem.sv              ROM de parâmetros (pesos INT8 e vieses INT32, M2.3 passo 1)
 rtl/act_buf.sv                buffers de ativação INT8 e logits (M2.3 passo 2)
 rtl/ctrl_conv.sv              controlador das convoluções, ordem alinhada à linha (M2.3 passo 3)
+rtl/requant.sv                requantização INT8 (M0 como entrada, SHIFT = 40)
+rtl/conv_datapath.sv          caminho de dados das convoluções conv1 + conv2 (M2.4)
 rtl/init/                     bancos .mem derivados de mem/ por scripts/gerar_init_param.py
 tb/tb_mac_int8.sv             testbench autoverificável (modelo de referência a cada ciclo)
 tb/tb_param_mem.sv            testbench da ROM, lê mem/ e confere todos os endereços
 tb/tb_act_buf.sv              testbench dos buffers, carrega as 100 imagens e confere as duas portas
 tb/tb_ctrl_conv.sv            testbench do controlador, compara os 32.400 ciclos com o rastro
-Makefile                      alvos sim, sim-bug, init, sim-param, sim-act e sim-ctrl (com -bug)
+tb/tb_conv1.sv                testbench do caminho de dados no recorte da conv1 (pool1)
+tb/tb_conv2.sv                testbench do caminho conv1 → pool1 → conv2 → pool2 (pool2)
+Makefile                      alvos sim, sim-param, sim-act, sim-array, sim-ctrl, sim-requant, sim-conv1 e sim-conv2 (com -bug)
 sim/run_sim.sh                compila e simula a MAC no Icarus (--bug para a falha injetada)
 sim/run_param_sim.sh          compila e simula a ROM de parâmetros (--bug idem)
 sim/run_act_sim.sh            compila e simula os buffers de ativação (--bug idem)
 sim/run_ctrl_sim.sh           compila e simula o controlador das convoluções (--bug idem)
+sim/run_conv1_sim.sh          compila e simula o caminho de dados da conv1 (--bug idem)
+sim/run_conv2_sim.sh          compila e simula o caminho de dados conv1 + conv2 (--bug idem)
 sim/vetores/ctrl_conv_h2.mem  rastro da hipótese 2, gerado por scripts/cronograma_saidas.py
-sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log e ctrl_conv_*.log
+sim/vetores/pool1_ref.mem     pool1 das 100 imagens, exportado pela referência em C
+sim/vetores/pool2_ref.mem     pool2 das 100 imagens, exportado pela referência em C
+sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log, ctrl_conv_*.log e conv*_*.log
 docs/especificacao_numeros.md MACs, memória, ciclos e banda por camada (M2.1)
 docs/memoria_parametros.md    organização e verificação da ROM de parâmetros (M2.3)
 docs/buffers_ativacao.md      organização, endereçamento e estimativa de M10K das ativações (M2.3)
@@ -122,12 +131,19 @@ quartus/mac_int8.*            projeto Quartus da MAC isolada (5CSXFC6D6F31C6, 50
 quartus/estimativa/           16 MACs com entradas registradas, só para estimativa de recursos
 quartus/compilar.sh           compila os dois projetos numa cópia em pasta ASCII
 sw/lenet5_int8.c              referência em C da inferência INT8 (validação e medição da TSW)
-sw/Makefile                   alvos pc, validar-pc e arm
+sw/freq_arm.c                 frequência do Cortex-A9 pela cadeia de somas dependentes
+sw/Makefile                   alvos pc, validar-pc, arm e freq-arm
 sw/medir_arm.sh               medição no Linux da placa
 sw/README.md                  como compilar no PC e para o ARM da placa
 sw/logs/sw_pc.log             validação e latência no PC em 06/11/2026
 sw/logs/sw_pc_linux.log       validação e latência no PC Linux em 11/12/2026
 sw/logs/sw_pc_linux_2026-12-02.log  validação e latência no PC Linux em 02/12/2026
+sw/logs/sw_arm_exec1..4.log   medições de T_SW no ARM da placa em 11/12/2026
+sw/logs/sw_arm_servico_exec1..4.log  logs do serviço systemd de cada execução
+sw/logs/hps_clock.log         árvore de relógios, cpuinfo e medição de frequência do HPS
+sw/logs/tsw_arm_resumo.log    resumo combinado das 4 execuções de T_SW
+scripts/combina_tsw.py        confere os logs do ARM e grava o resumo de T_SW
+docs/medicao_tsw.md           procedimento, critério e resultado de T_SW no Cortex-A9
 ```
 
 Formato `.mem`: `$readmemh`, um valor por linha, em hexadecimal com complemento de dois. Pesos de convolução na ordem `[out][in][kh][kw]` e pesos FC na ordem `[out][in]`. As escalas, M0 e shift de cada camada estão em `mem/quant_params.json`.
@@ -148,6 +164,14 @@ make init          # rtl/init/ a partir de mem/ (mem/ não é alterado)
 make sim-param     # TEST PASSED, 61.706 verificações, vvp retorna 0
 make sim-param-bug # TEST FAILED, vvp retorna 1 e o alvo confirma a falha esperada
 
+# 2b. Simular o caminho de dados das convoluções
+make vetores-pool1 # grava sim/vetores/pool1_ref.mem pela referência em C
+make vetores-pool2 # grava sim/vetores/pool2_ref.mem pela referência em C
+make sim-conv1     # TEST PASSED, 118.000 verificações, vvp retorna 0
+make sim-conv2     # TEST PASSED, 40.400 verificações, vvp retorna 0
+make sim-conv1-bug # TEST FAILED, 36.744 erros, vvp retorna 1
+make sim-conv2-bug # TEST FAILED, 17.189 erros, vvp retorna 1
+
 # 3. Recalcular a estimativa de ciclos e conferir a especificação
 python3 scripts/contagem_ciclos.py --verificar docs/especificacao_numeros.md
 
@@ -167,7 +191,7 @@ Em 02/12/2026, as simulações da MAC e a validação em C no PC foram reproduzi
 bash quartus/compilar.sh
 ```
 
-**Medição de TSW na placa** (não executado no ambiente atual). Após copiar o binário ARM, os dados e o script, execute o comando no diretório de destino da DE10-Standard. [Comandos de cópia e coleta do log](sw/README.md#compilar-para-o-cortex-a9-e-medir-t_sw-na-placa).
+**Medição de TSW na placa.** Executada em 11/12/2026 com a imagem console oficial da Terasic no microSD, 4 execuções de 30 repetições. [Procedimento, tabela e critério](docs/medicao_tsw.md); [comandos de cópia e coleta do log](sw/README.md#compilar-para-o-cortex-a9-e-medir-t_sw-na-placa). Para recombinar os logs, `python3 scripts/combina_tsw.py` grava `sw/logs/tsw_arm_resumo.log`.
 
 ```bash
 # 6. No terminal da placa, no diretório que contém mem/ e o binário ARM
@@ -176,7 +200,7 @@ bash ./medir_arm.sh
 
 ## Próximos passos (Plano de Trabalho)
 
-- M2.3: passo 1 concluído em simulação (memória de parâmetros, `rtl/param_mem.sv`); síntese não executada. Faltam o controlador e os buffers de ativação, com bancos de 128 bits (ver a banda em [docs/especificacao_numeros.md](docs/especificacao_numeros.md)).
-- M2.4: datapath completo da LeNet-5 em RTL, verificado contra `test_logits_int8.mem` (100 imagens).
+- M2.3: concluída em simulação: memória de parâmetros, buffers de ativação e controlador das convoluções; síntese não executada.
+- M2.4: passos 1 e 2 concluídos em simulação (conv1 e conv2 no caminho de dados, pool1 e pool2 bit a bit nas 100 imagens); faltam as camadas densas fc1, fc2 e fc3 e a equivalência bit a bit de ponta a ponta.
 - M2.5: síntese do acelerador completo no Quartus Prime e atribuição de pinos da DE10-Standard.
-- M3.2 e M5.2: medir a TSW no ARM Cortex-A9 da placa com `sw/lenet5_int8.c` e calcular o speedup.
+- M3.2 e M5.2: medir a T_HW pelo contador de ciclos no acelerador e calcular o speedup com a T_SW já medida no ARM Cortex-A9.

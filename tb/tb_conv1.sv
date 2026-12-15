@@ -27,12 +27,16 @@
 //
 //   Ocupacao: o banco confere a cada ciclo, do aceite do start ate o done,
 //   que busy fica em 1 sem lacuna; em cada imagem ele tambem pulsa um start
-//   com a conv1 ocupada e exige que seja ignorado (a contagem de bytes e o
-//   pool1 bit a bit reprovam um reinicio). Foi assim que se detectou que o
-//   busy antigo caia tres ciclos antes do fim e liberava a porta da imagem.
+//   (estavel por um ciclo, na borda de descida) com a conv1 ocupada, no ciclo
+//   100, e exige que seja ignorado (a contagem de bytes e o pool1 bit a bit
+//   reprovam um reinicio). A mensagem de resumo do teste de start espurio so
+//   aparece se o teste passar; havendo erro, o resumo diz que ha divergencias.
 //
 //   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG ativa
-//   a janela de pooling deslocada em 1 pista e o teste tem de reprovar.
+//   a janela de pooling deslocada em 1 pista e o teste tem de reprovar. O
+//   testbench instancia o caminho de dados com CONV1_ONLY = 1, que preserva o
+//   recorte da conv1; o modo padrao (0) encadeia conv1 e conv2 e e verificado
+//   por tb/tb_conv2.sv.
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -62,13 +66,14 @@ module tb_conv1;
     logic signed [7:0] chk_data;
     logic [31:0]       pool_writes;
 
-    conv_datapath dut (
+    conv_datapath #(.CONV1_ONLY(1'b1)) dut (
         .clk        (clk),
         .rst_n      (rst_n),
         .start      (start),
         .busy       (busy),
         .done       (done),
         .conv_done  (conv_done),
+        .layer      (),
         .img_we     (img_we),
         .img_addr   (img_addr),
         .img_data   (img_data),
@@ -120,6 +125,8 @@ module tb_conv1;
     endtask
 
     task automatic executa_imagem(output int ciclos, output int falhas_busy);
+        bit pulso_ativo;
+        pulso_ativo = 1'b0;
         @(negedge clk);
         start = 1'b1;
         @(negedge clk);
@@ -128,17 +135,22 @@ module tb_conv1;
         falhas_busy = 0;
         while (done !== 1'b1 && ciclos <= LIMITE) begin
             @(negedge clk);
+            // fim do pulso espurio: sobe numa borda de descida e fica estavel
+            // por um periodo inteiro (amostrado na borda de subida, sem corrida
+            // de simulacao); o clear acontece na descida seguinte
+            if (pulso_ativo) begin
+                start       = 1'b0;
+                pulso_ativo = 1'b0;
+            end
             ciclos++;
             if (busy !== 1'b1)
                 falhas_busy++;
             // start espurio no meio da conv1: tem de ser ignorado. Se fosse
             // aceito, o controlador reiniciaria a sequencia e a contagem de
-            // bytes e o pool1 reprovariam no fim da imagem. O pulso e dado
-            // entre duas bordas de contagem, para nao somar ciclo ao medido.
+            // bytes e o pool1 reprovariam no fim da imagem.
             if (ciclos == 100) begin
-                start = 1'b1;
-                @(posedge clk);
-                start = 1'b0;
+                start       = 1'b1;
+                pulso_ativo = 1'b1;
             end
         end
         if (done !== 1'b1) begin
@@ -257,8 +269,13 @@ module tb_conv1;
         $display("  ultimos bytes do pool1: 8.400 + 3 + 6 = 8.409");
         $display("  ponto de contagem: aceite do start e ciclo em que done sobe");
         $display("");
-        $display("ocupacao: busy conferido a cada ciclo entre o start e o done,");
-        $display("          sem lacuna, e start espurio ignorado em cada imagem");
+        if (erros == 0) begin
+            $display("ocupacao: busy conferido a cada ciclo entre o start e o done,");
+            $display("          sem lacuna, e start espurio (ciclo 100) ignorado em cada imagem");
+        end else begin
+            $display("ocupacao: busy conferido entre o start e o done; ha divergencias acima,");
+            $display("          ver as mensagens por imagem nas linhas anteriores");
+        end
         $display("");
         $display("pool1: %0d valores conferidos (%0d imagens x %0d bytes)",
                  N_TOTAL, N_IMG, P1_N);

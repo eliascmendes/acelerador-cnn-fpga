@@ -31,12 +31,12 @@ module tb_requant;
     logic               valid_in;
     logic signed [31:0] acc;
     logic signed [31:0] bias;
+    logic signed [31:0] m0;
     logic signed [7:0]  y;
     logic               valid_out;
 
     requant #(
         .ACC_W(32),
-        .M0   (M0_CONV1),
         .SHIFT(SHIFT)
     ) dut (
         .clk      (clk),
@@ -44,6 +44,7 @@ module tb_requant;
         .valid_in (valid_in),
         .acc      (acc),
         .bias     (bias),
+        .m0       (m0),
         .y        (y),
         .valid_out(valid_out)
     );
@@ -70,6 +71,7 @@ module tb_requant;
         valid_in = 1'b0;
         acc      = 32'sd0;
         bias     = 32'sd0;
+        m0       = 32'sd1640912633;
 
         $readmemh("sim/vetores/requant_conv1.mem", casos);
         if (^casos[0] === 1'bx || ^casos[N_CASOS-1] === 1'bx) begin

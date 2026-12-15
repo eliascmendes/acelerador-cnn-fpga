@@ -18,3 +18,5 @@ __pycache__/
 .~lock.*
 # temporarios locais (Icarus usa TMPDIR)
 .tmp/
+# conjunto de teste publico do MNIST e arquivos convertidos (nao versionar)
+data/

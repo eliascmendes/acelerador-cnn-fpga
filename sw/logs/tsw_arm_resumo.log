@@ -1,0 +1,22 @@
+# Combinacao das 4 execucoes de T_SW no ARM Cortex-A9 (DE10-Standard)
+# Comando: python3 scripts/combina_tsw.py
+# Criterio: media das 120 repeticoes (4 execucoes x 30), com desvio-padrao
+# combinado; nenhuma execucao descartada (criterio fixado em 15/12/2026).
+# Frequencia do Cortex-A9: 925000000 Hz; MACs por inferencia: 416520.
+
+Conferencias por execucao:
+  exec1: 0 de 1000 logits divergentes, APROVADO, checksum 13454, codigo 0; n = 30; media 4.439,07 us; desvio 576,61 us (n-1); minimo 4.266,46 us; maximo 7.056,64 us
+  exec2: 0 de 1000 logits divergentes, APROVADO, checksum 13454, codigo 0; n = 30; media 4.354,39 us; desvio 197,92 us (n-1); minimo 4.281,66 us; maximo 5.283,14 us
+  exec3: 0 de 1000 logits divergentes, APROVADO, checksum 13454, codigo 0; n = 30; media 4.300,03 us; desvio 18,88 us (n-1); minimo 4.270,10 us; maximo 4.327,75 us
+  exec4: 0 de 1000 logits divergentes, APROVADO, checksum 13454, codigo 0; n = 30; media 4.372,38 us; desvio 286,59 us (n-1); minimo 4.265,48 us; maximo 5.800,82 us
+Execucoes aprovadas: 4 de 4
+
+Resultado combinado (N = 120):
+  media T_SW: 4.366,47 us
+  desvio padrao combinado: 336,39 us (amostral, N-1)
+  minimo global: 4.265,48 us
+  maximo global: 7.056,64 us
+  ciclos do processador por inferencia (media, 925 MHz): 4.038.982 ciclos (4,04 milhoes)
+  ciclos por MAC (media): 9,70 (4.038.982 / 416.520)
+
+# codigo de saida: 0

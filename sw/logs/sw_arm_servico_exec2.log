@@ -1,0 +1,47 @@
+# execução 2
+# esperando 60 s para a inicialização assentar
+# uptime antes: 67.32 122.12
+0.06 0.03 0.01 1/65 1234
+  PID TTY          TIME CMD
+    1 ?        00:00:01 systemd
+    2 ?        00:00:00 kthreadd
+    3 ?        00:00:00 ksoftirqd/0
+    4 ?        00:00:00 kworker/0:0
+    5 ?        00:00:00 kworker/0:0H
+    6 ?        00:00:00 kworker/u4:0
+    7 ?        00:00:00 rcu_sched
+    8 ?        00:00:00 rcu_bh
+    9 ?        00:00:00 migration/0
+   10 ?        00:00:00 migration/1
+   11 ?        00:00:00 ksoftirqd/1
+   12 ?        00:00:00 kworker/1:0
+   13 ?        00:00:00 kworker/1:0H
+   14 ?        00:00:00 kdevtmpfs
+   15 ?        00:00:00 netns
+   16 ?        00:00:00 kworker/u4:1
+  260 ?        00:00:00 khungtaskd
+  261 ?        00:00:00 writeback
+  263 ?        00:00:00 crypto
+  264 ?        00:00:00 bioset
+  266 ?        00:00:00 kblockd
+  308 ?        00:00:00 cfg80211
+  309 ?        00:00:00 kworker/0:1
+  390 ?        00:00:00 rpciod
+  392 ?        00:00:00 kworker/1:1
+  406 ?        00:00:00 kswapd0
+  407 ?        00:00:00 vmstat
+  408 ?        00:00:00 nfsiod
+  411 ?        00:00:00 kworker/u4:2
+  549 ?        00:00:00 bioset
+  550 ?        00:00:00 bioset
+  603 ?        00:00:00 dwc2
+  612 ?        00:00:00 kpsmoused
+  657 ?        00:00:00 ipv6_addrconf
+  662 ?        00:00:00 krfcommd
+  663 ?        00:00:00 kworker/0:2
+  664 ?        00:00:00 bioset
+  665 ?        00:00:01 mmcqd/0
+  676 ?        00:00:00 deferwq
+# codigo de saida da medicao: 0
+# uptime depois: 81.46 136.10
+0.27 0.08 0.03 1/65 1248

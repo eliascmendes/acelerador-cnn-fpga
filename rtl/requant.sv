@@ -6,7 +6,8 @@
 //
 //   acc    acumulador do MAC (int32 com sinal), SEM o vies
 //   bias   vies int32 com sinal do canal (convolucao) ou do neuronio (densa)
-//   M0     multiplicador em ponto fixo, inteiro com sinal de 31 bits
+//   m0     multiplicador em ponto fixo, 31 bits de magnitude em porta de
+//          32 bits com sinal (M0 < 2^31, sempre nao negativo)
 //   SHIFT  deslocamento a direita; nas quatro camadas requantizadas da
 //          LeNet-5 R = 40, porque o multiplicador real M = M0 / 2^R fica em
 //          [2^-10, 2^-9) (mem/quant_params.json e docs/especificacao_numeros.md)
@@ -29,10 +30,13 @@
 // a requantizacao em um estagio proprio do caminho de dados.
 //
 // Premissas:
-//   - M0 e SHIFT sao parametros, sem numero magico no corpo do modulo. O valor
-//     padrao e o da conv1 (M0 = 1.640.912.633, SHIFT = 40); a conv2, a fc1 e
-//     a fc2 instanciam o mesmo modulo com os seus parametros (M2.4, passos
-//     seguintes).
+//   - m0 e uma ENTRADA de 32 bits com sinal, para que o mesmo multiplicador
+//     seja reutilizado pela conv1 e pela conv2, que tem M0 diferente
+//     (1.640.912.633 e 1.323.818.692, lidos de mem/quant_params.json). A
+//     interface mudou na M2.4, passo 2: antes M0 era parametro do modulo e so
+//     a conv1 era instanciada. O caminho de dados escolhe o M0 pelo layer do
+//     grupo; o testbench continua injetando o M0 da conv1 na entrada.
+//   - SHIFT e parametro (R = 40 nas quatro camadas requantizadas).
 //   - O vies entra aqui, e nao no acumulador, para que o acumulador do MAC
 //     comecasse em zero e o produto escalar fique inteiro dentro da MAC.
 //   - Injecao de falha (somente para demonstrar o testbench): compilar com
@@ -44,7 +48,6 @@
 
 module requant #(
     parameter int ACC_W = 32,               // largura do acumulador
-    parameter int M0    = 1640912633,       // inteiro de 31 bits, sinal (conv1)
     parameter int SHIFT = 40                // deslocamento a direita
 ) (
     input  logic                  clk,
@@ -52,6 +55,7 @@ module requant #(
     input  logic                  valid_in,
     input  logic signed [ACC_W-1:0] acc,
     input  logic signed [31:0]      bias,
+    input  logic signed [31:0]      m0,     // M0 da camada: 31 bits de magnitude em porta de 32 bits com sinal
     output logic signed [7:0]       y,
     output logic                    valid_out
 );
@@ -65,7 +69,7 @@ module requant #(
 
     assign acc64  = {{(64-ACC_W){acc[ACC_W-1]}}, acc};
     assign bias64 = {{32{bias[31]}}, bias};
-    assign m064   = {{32{M0[31]}}, M0[31:0]};
+    assign m064   = {{32{m0[31]}}, m0};
 
     assign soma64 = acc64 + bias64;
     assign prod64 = soma64 * m064;

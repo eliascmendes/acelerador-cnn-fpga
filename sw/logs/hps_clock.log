@@ -1,0 +1,115 @@
+# clock 1
+## clk_summary
+   clock                         enable_cnt  prepare_cnt        rate   accuracy   phase
+----------------------------------------------------------------------------------------
+ fft_sub_clk_0-clk                        0            0    50000000          0 0  
+ clk_0-clk                                0            0    50000000          0 0  
+ osc1                                     3            3    25000000          0 0  
+    sdram_pll                             0            0   800000000          0 0  
+       h2f_usr2_clk                       0            0   133333333          0 0  
+          h2f_user2_clk                   0            0   133333333          0 0  
+       ddr_dq_clk                         0            0   400000000          0 0  
+          ddr_dq_clk_gate                 0            0   400000000          0 0  
+       ddr_2x_dqs_clk                     0            0   800000000          0 0  
+          ddr_2x_dqs_clk_gate             0            0   800000000          0 0  
+       ddr_dqs_clk                        0            0   400000000          0 0  
+          ddr_dqs_clk_gate                0            0   400000000          0 0  
+    periph_pll                            3            3  1000000000          0 0  
+       h2f_usr1_clk                       0            0     1953125          0 0  
+          h2f_user1_clk                   0            0     1953125          0 0  
+       per_base_clk                       3            3   200000000          0 0  
+          gpio_db_clk                     0            0       32000          0 0  
+          can1_clk                        0            0    40000000          0 0  
+          can0_clk                        0            0    40000000          0 0  
+          spi_m_clk                       0            0   200000000          0 0  
+          usb_mp_clk                      1            1   200000000          0 0  
+          l4_sp_clk                       3            3   100000000          0 0  
+          l4_mp_clk                       1            1   100000000          0 0  
+       per_nand_mmc_clk                   1            1   200000000          0 0  
+          nand_clk                        0            0    50000000          0 0  
+          nand_x_clk                      0            0   200000000          0 0  
+          sdmmc_clk                       1            1   200000000          0 0  
+             sdmmc_clk_divided            1            1    50000000          0 0  
+       per_qsi_clk                        0            0     1953125          0 0  
+       emac1_clk                          1            1   250000000          0 0  
+          emac_1_clk                      0            0   250000000          0 0  
+       emac0_clk                          0            0     1953125          0 0  
+          emac_0_clk                      0            0     1953125          0 0  
+    dbg_base_clk                          0            0     6250000          0 0  
+       dbg_timer_clk                      0            0     6250000          0 0  
+       dbg_trace_clk                      0            0     6250000          0 0  
+       dbg_at_clk                         0            0     6250000          0 0  
+          dbg_clk                         0            0     3125000          0 0  
+    main_pll                              2            2  1850000000          0 0  
+       cfg_h2f_usr0_clk                   0            0    97368421          0 0  
+          h2f_user0_clk                   0            0    97368421          0 0  
+          cfg_clk                         0            0    97368421          0 0  
+       main_nand_sdmmc_clk                0            0     3613281          0 0  
+       main_qspi_clk                      0            0   370000000          0 0  
+          qspi_clk                        0            0   370000000          0 0  
+       mainclk                            1            1   370000000          0 0  
+          l3_mp_clk                       0            0   185000000          0 0  
+             l3_sp_clk                    0            0    92500000          0 0  
+          l3_main_clk                     0            0   370000000          0 0  
+          l4_main_clk                     3            3   370000000          0 0  
+       mpuclk                             1            1   925000000          0 0  
+          mpu_l2_ram_clk                  0            0   462500000          0 0  
+          mpu_periph_clk                  1            1   231250000          0 0  
+## cpufreq
+of_node
+power
+subsystem
+topology
+uevent
+cat: /sys/devices/system/cpu/cpu0/cpufreq/*: No such file or directory
+## dmesg (clock, MHz, CPU)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+[    0.000000] L2C-310 dynamic clock gating enabled, standby mode enabled
+[    0.000000] clocksource: timer1: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[    0.000006] sched_clock: 32 bits at 100MHz, resolution 10ns, wraps every 21474836475ns
+[    0.000017] Switching to timer-based delay loop, resolution 10ns
+[    0.000329] Calibrating delay loop (skipped), value calculated using timer frequency.. 200.00 BogoMIPS (lpj=1000000)
+[    0.000961] CPU: Testing write buffer coherency: ok
+[    0.035545] CPU0: thread -1, cpu 0, socket 0, mpidr 80000000
+[    0.037136] CPU1: thread -1, cpu 1, socket 0, mpidr 80000001
+[    0.037198] Brought up 2 CPUs
+[    0.037213] SMP: Total of 2 processors activated (400.00 BogoMIPS).
+[    0.037219] CPU: All CPU(s) started in SVC mode.
+[    0.044735] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.082899] PTP clock support registered
+[    0.084373] clocksource: Switched to clocksource timer1
+[    0.781855]  Enable RX Mitigation via HW Watchdog Timer
+[    1.350028] ledtrig-cpu: registered to indicate activity on CPUs
+[    1.427404] oprofile: using timer interrupt.
+[    1.532751] ThumbEE CPU extension supported.
+## /proc/cpuinfo
+processor	: 0
+model name	: ARMv7 Processor rev 0 (v7l)
+BogoMIPS	: 200.00
+Features	: half thumb fastmult vfp edsp thumbee neon vfpv3 tls vfpd32 
+CPU implementer	: 0x41
+CPU architecture: 7
+CPU variant	: 0x3
+CPU part	: 0xc09
+CPU revision	: 0
+
+processor	: 1
+model name	: ARMv7 Processor rev 0 (v7l)
+BogoMIPS	: 200.00
+Features	: half thumb fastmult vfp edsp thumbee neon vfpv3 tls vfpd32 
+CPU implementer	: 0x41
+CPU architecture: 7
+CPU variant	: 0x3
+CPU part	: 0xc09
+CPU revision	: 0
+
+Hardware	: Altera SOCFPGA
+Revision	: 0000
+Serial		: 0000000000000000
+## freq_arm
+rodada 0: tempo 0.216601 s | somas dependentes/s = 923.4 MHz | contador de ciclos -1 -> -1.0 MHz
+rodada 1: tempo 0.216504 s | somas dependentes/s = 923.8 MHz | contador de ciclos -1 -> -1.0 MHz
+rodada 2: tempo 0.216465 s | somas dependentes/s = 923.9 MHz | contador de ciclos -1 -> -1.0 MHz
+rodada 3: tempo 0.216476 s | somas dependentes/s = 923.9 MHz | contador de ciclos -1 -> -1.0 MHz
+rodada 4: tempo 0.216450 s | somas dependentes/s = 924.0 MHz | contador de ciclos -1 -> -1.0 MHz
+perf_event_open indisponivel

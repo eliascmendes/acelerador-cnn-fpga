@@ -1,0 +1,34 @@
+# Data: 2017-08-16 08:52:32 +0000
+# uname -a: Linux socfpga 4.5.0-00200-g1ec9f95 #4 SMP Wed Aug 16 15:34:44 CST 2017 armv7l GNU/Linux
+# Resumo de /proc/cpuinfo:
+processor	: 0
+model name	: ARMv7 Processor rev 0 (v7l)
+CPU architecture: 7
+CPU part	: 0xc09
+processor	: 1
+model name	: ARMv7 Processor rev 0 (v7l)
+CPU architecture: 7
+CPU part	: 0xc09
+Hardware	: Altera SOCFPGA
+# Frequência do HPS antes da execução: indisponivel
+# Comando: ./lenet5_int8_arm mem 30
+
+lenet5_int8: referencia em C da inferencia INT8 (so inteiros)
+arquitetura do binario: arm | compilador: 15.2.0
+requantizacao: M0/shift = conv1 1640912633/40, conv2 1323818692/40, fc1 2045994442/40, fc2 1810515054/40
+
+validacao contra o golden model (Python):
+  imagens: 100
+  imagens com logits divergentes: 0 (logits divergentes: 0 de 1000)
+  predicoes divergentes: 0
+  acertos contra o rotulo verdadeiro: 100 de 100
+  resultado: APROVADO
+
+latencia por inferencia (30 repeticoes de 100 imagens, CLOCK_MONOTONIC):
+  media:         4372.38 us
+  desvio padrao: 286.59 us (amostral, n-1)
+  minimo:        4265.48 us
+  maximo:        5800.82 us
+  checksum das predicoes: 13454
+
+# codigo de saida: 0

@@ -14,13 +14,24 @@
  * clock_gettime(CLOCK_MONOTONIC) em REPS repeticoes do conjunto.
  *
  * Uso:   lenet5_int8 [dir_mem] [repeticoes] [--exportar-pool1 ARQUIVO]
- *        (padrao: mem 30)
+ *        [--exportar-pool2 ARQUIVO]   (padrao: mem 30)
+ *
+ * --acuracia ARQ_IMAGENS ARQ_ROTULOS N mede a acuracia INT8 em N imagens
+ * (por exemplo, as 10.000 do MNIST convertidas por scripts/mnist_para_mem.py):
+ * le o modelo em dir_mem, roda a inferencia so com inteiros em cada imagem e
+ * compara a classe prevista com o rotulo. Nao altera a validacao padrao das
+ * 100 imagens de mem/.
  *
  * --exportar-pool1 grava o mapa do pool1 das 100 imagens no formato $readmemh:
  *   um valor por linha, dois digitos hexadecimais, ordem [img][canal][linha][col],
  *   6 x 14 x 14 = 1.176 valores por imagem, 117.600 no total. Serve de vetor
  *   para o testbench do caminho de dados (tb/tb_conv1.sv). O arquivo fica fora
  *   de mem/, que nunca e alterado.
+ *
+ * --exportar-pool2 grava o mapa do pool2 das 100 imagens no mesmo formato:
+ *   ordem [img][canal][linha][col], 16 x 5 x 5 = 400 valores por imagem,
+ *   40.000 no total. Serve de vetor para o testbench da conv2 (tb/tb_conv2.sv).
+ *   As duas opcoes de exportacao nao alteram a validacao padrao.
  *
  * Saida: codigo 0 se APROVADO, 1 se REPROVADO, 2 em erro de leitura ou escrita.
  */
@@ -63,10 +74,9 @@ static int g_range_error = 0;
 /* ------------------------------------------------------------------ */
 /* Leitura de arquivos                                                 */
 /* ------------------------------------------------------------------ */
-static int read_mem(const char *dir, const char *name, int width, int64_t *out, size_t n)
+static int read_mem_path(const char *path, int width, int64_t *out, size_t n)
 {
-    char path[1024], line[256];
-    snprintf(path, sizeof path, "%s/%s", dir, name);
+    char line[256];
     FILE *f = fopen(path, "r");
     if (!f) { fprintf(stderr, "erro: nao abriu %s\n", path); return -1; }
     size_t count = 0;
@@ -85,6 +95,22 @@ static int read_mem(const char *dir, const char *name, int width, int64_t *out, 
         fprintf(stderr, "erro: %s tem %zu valores, esperado %zu\n", path, count, n);
         return -1;
     }
+    return 0;
+}
+
+static int read_mem(const char *dir, const char *name, int width, int64_t *out, size_t n)
+{
+    char path[1024];
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    return read_mem_path(path, width, out, n);
+}
+
+static int load_i8_path(const char *path, int8_t *dst, size_t n)
+{
+    int64_t *tmp = malloc(n * sizeof *tmp);
+    if (!tmp || read_mem_path(path, 8, tmp, n)) { free(tmp); return -1; }
+    for (size_t i = 0; i < n; i++) dst[i] = (int8_t)tmp[i];
+    free(tmp);
     return 0;
 }
 
@@ -196,9 +222,10 @@ static void fc_layer(const int8_t *x, int nin, const int8_t *w, const int32_t *b
 }
 
 /* Inferencia de uma imagem 28x28 (int8 em [0,127]); devolve logits int32.
- * Se p1_out nao for NULL, recebe o mapa do pool1 em [canal][linha][col]. */
+ * Se p1_out nao for NULL, recebe o mapa do pool1 em [canal][linha][col];
+ * se p2_out nao for NULL, recebe o mapa do pool2 na mesma ordem. */
 static void infer(const model_t *m, const int8_t *img, int32_t logits[F3],
-                  int8_t *p1_out)
+                  int8_t *p1_out, int8_t *p2_out)
 {
     int8_t a1[C1][IMG][IMG];
     int8_t p1[C1][P1][P1];
@@ -247,6 +274,7 @@ static void infer(const model_t *m, const int8_t *img, int32_t logits[F3],
             for (int x = 0; x < P2; x++)
                 p2[(c * P2 + y) * P2 + x] =
                     max4(a2[c][2*y][2*x], a2[c][2*y][2*x+1], a2[c][2*y+1][2*x], a2[c][2*y+1][2*x+1]);
+    if (p2_out) memcpy(p2_out, p2, sizeof p2);
 
     fc_layer(p2, F0, m->w3, m->b3, F1, acc);
     for (int i = 0; i < F1; i++) h1[i] = requant_relu(acc[i], m->m0[2], m->shift[2]);
@@ -274,6 +302,10 @@ int main(int argc, char **argv)
 {
     const char *dir = "mem";
     const char *exportar_pool1 = NULL;
+    const char *exportar_pool2 = NULL;
+    const char *arq_imagens = NULL;
+    const char *arq_rotulos = NULL;
+    int acuracia_n = 0;
     int reps = 30;
     int posicionais = 0;
 
@@ -284,6 +316,24 @@ int main(int argc, char **argv)
                 return 2;
             }
             exportar_pool1 = argv[++i];
+        } else if (strcmp(argv[i], "--exportar-pool2") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "erro: --exportar-pool2 exige o nome do arquivo\n");
+                return 2;
+            }
+            exportar_pool2 = argv[++i];
+        } else if (strcmp(argv[i], "--acuracia") == 0) {
+            if (i + 3 >= argc) {
+                fprintf(stderr, "erro: --acuracia exige ARQ_IMAGENS ARQ_ROTULOS N\n");
+                return 2;
+            }
+            arq_imagens = argv[++i];
+            arq_rotulos = argv[++i];
+            acuracia_n = atoi(argv[++i]);
+            if (acuracia_n <= 0) {
+                fprintf(stderr, "erro: --acuracia exige N > 0\n");
+                return 2;
+            }
         } else if (posicionais == 0) {
             dir = argv[i];
             posicionais = 1;
@@ -301,11 +351,7 @@ int main(int argc, char **argv)
     static int8_t  images[N_IMG * IMG * IMG];
     static int32_t ref_logits[N_IMG * F3];
     static int8_t  labels[N_IMG], ref_pred[N_IMG];
-    if (load_model(dir, &m) ||
-        load_i8(dir, "test_images.mem", images, sizeof images) ||
-        load_i32(dir, "test_logits_int8.mem", ref_logits, N_IMG * F3) ||
-        load_i8(dir, "test_labels.mem", labels, N_IMG) ||
-        load_i8(dir, "test_pred_int8.mem", ref_pred, N_IMG))
+    if (load_model(dir, &m))
         return 2;
 
 #if defined(__aarch64__)
@@ -323,10 +369,44 @@ int main(int argc, char **argv)
            (long long)m.m0[0], m.shift[0], (long long)m.m0[1], m.shift[1],
            (long long)m.m0[2], m.shift[2], (long long)m.m0[3], m.shift[3]);
 
-    /* ---------------- exportacao do pool1 (opcional) ---------------- */
+    /* ---------------- acuracia em N imagens (opcional) ---------------- */
+    if (arq_imagens && arq_rotulos) {
+        int8_t *imgs = malloc((size_t)acuracia_n * IMG * IMG);
+        int8_t *labs = malloc((size_t)acuracia_n);
+        if (!imgs || !labs || load_i8_path(arq_imagens, imgs, (size_t)acuracia_n * IMG * IMG) ||
+            load_i8_path(arq_rotulos, labs, (size_t)acuracia_n)) {
+            free(imgs); free(labs);
+            return 2;
+        }
+        int acertos = 0;
+        for (int n = 0; n < acuracia_n; n++) {
+            int32_t lg[F3];
+            infer(&m, imgs + (size_t)n * IMG * IMG, lg, NULL, NULL);
+            if (argmax10(lg) == labs[n]) acertos++;
+        }
+        printf("\nacuracia INT8 no conjunto de imagens de teste:\n");
+        printf("  imagens: %d\n", acuracia_n);
+        printf("  acertos: %d\n", acertos);
+        printf("  erros: %d\n", acuracia_n - acertos);
+        printf("  acuracia: %.2f%% (%d de %d)\n", 100.0 * acertos / acuracia_n, acertos, acuracia_n);
+        if (g_range_error) printf("ATENCAO: algum acumulador excedeu a faixa de 32 bits\n");
+        free(imgs); free(labs);
+        return g_range_error ? 1 : 0;
+    }
+
+    if (load_i8(dir, "test_images.mem", images, sizeof images) ||
+        load_i32(dir, "test_logits_int8.mem", ref_logits, N_IMG * F3) ||
+        load_i8(dir, "test_labels.mem", labels, N_IMG) ||
+        load_i8(dir, "test_pred_int8.mem", ref_pred, N_IMG))
+        return 2;
+
+    /* ---------------- exportacao do pool1 e do pool2 (opcional) ---------------- */
     static int8_t p1_buf[C1 * P1 * P1];
+    static int8_t p2_buf[F0];
     FILE *f_pool1 = NULL;
+    FILE *f_pool2 = NULL;
     unsigned long pool1_soma = 0;
+    unsigned long pool2_soma = 0;
     if (exportar_pool1) {
         f_pool1 = fopen(exportar_pool1, "w");
         if (!f_pool1) {
@@ -338,16 +418,34 @@ int main(int argc, char **argv)
         fprintf(f_pool1, "// ordem [img][canal][linha][col], 8 bits com sinal (complemento de dois), hex\n");
         fprintf(f_pool1, "// gerado por: sw/lenet5_int8 mem 2 --exportar-pool1 %s\n", exportar_pool1);
     }
+    if (exportar_pool2) {
+        f_pool2 = fopen(exportar_pool2, "w");
+        if (!f_pool2) {
+            fprintf(stderr, "erro: nao criou %s\n", exportar_pool2);
+            return 2;
+        }
+        fprintf(f_pool2, "// pool2 da referencia em C, 100 imagens MNIST de teste\n");
+        fprintf(f_pool2, "// 16 canais x 5 x 5 = 400 valores por imagem, 40000 no total\n");
+        fprintf(f_pool2, "// ordem [img][canal][linha][col], 8 bits com sinal (complemento de dois), hex\n");
+        fprintf(f_pool2, "// gerado por: sw/lenet5_int8 mem 2 --exportar-pool2 %s\n", exportar_pool2);
+    }
 
     /* ---------------- validacao bit a bit ---------------- */
     int img_logit_div = 0, logit_div = 0, pred_div = 0, correct = 0;
     for (int n = 0; n < N_IMG; n++) {
         int32_t lg[F3];
-        infer(&m, images + (size_t)n * IMG * IMG, lg, f_pool1 ? p1_buf : NULL);
+        infer(&m, images + (size_t)n * IMG * IMG, lg,
+              f_pool1 ? p1_buf : NULL, f_pool2 ? p2_buf : NULL);
         if (f_pool1) {
             for (int k = 0; k < C1 * P1 * P1; k++) {
                 fprintf(f_pool1, "%02x\n", (unsigned)(uint8_t)p1_buf[k]);
                 pool1_soma += (unsigned)(uint8_t)p1_buf[k];
+            }
+        }
+        if (f_pool2) {
+            for (int k = 0; k < F0; k++) {
+                fprintf(f_pool2, "%02x\n", (unsigned)(uint8_t)p2_buf[k]);
+                pool2_soma += (unsigned)(uint8_t)p2_buf[k];
             }
         }
         int bad = 0;
@@ -372,6 +470,17 @@ int main(int argc, char **argv)
                N_IMG * C1 * P1 * P1, N_IMG, C1, P1, P1);
         printf("  soma de controle: %lu\n", pool1_soma);
     }
+    if (f_pool2) {
+        if (fclose(f_pool2) != 0) {
+            fprintf(stderr, "erro: falha ao fechar %s\n", exportar_pool2);
+            return 2;
+        }
+        printf("\nexportacao do pool2 (vetor do testbench do caminho de dados):\n");
+        printf("  arquivo: %s\n", exportar_pool2);
+        printf("  valores: %d (%d imagens x %d canais x %d x %d)\n",
+               N_IMG * F0, N_IMG, C2, P2, P2);
+        printf("  soma de controle: %lu\n", pool2_soma);
+    }
     if (g_range_error) printf("ATENCAO: algum acumulador excedeu a faixa de 32 bits\n");
     int ok = (img_logit_div == 0 && pred_div == 0 && !g_range_error);
     printf("\nvalidacao contra o golden model (Python):\n");
@@ -386,7 +495,7 @@ int main(int argc, char **argv)
     volatile int checksum = 0;
     int32_t lg[F3];
     for (int n = 0; n < N_IMG; n++) {             /* aquecimento, nao medido */
-        infer(&m, images + (size_t)n * IMG * IMG, lg, NULL);
+        infer(&m, images + (size_t)n * IMG * IMG, lg, NULL, NULL);
         checksum += argmax10(lg);
     }
     double *t_us = malloc((size_t)reps * sizeof *t_us);
@@ -394,7 +503,7 @@ int main(int argc, char **argv)
     for (int r = 0; r < reps; r++) {
         double t0 = now_s();
         for (int n = 0; n < N_IMG; n++) {
-            infer(&m, images + (size_t)n * IMG * IMG, lg, NULL);
+            infer(&m, images + (size_t)n * IMG * IMG, lg, NULL, NULL);
             checksum += argmax10(lg);
         }
         t_us[r] = (now_s() - t0) * 1e6 / N_IMG;

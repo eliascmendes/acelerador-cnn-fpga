@@ -1,0 +1,33 @@
+Data: 2026-12-15T15:40:10-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/conv2_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv2.sv
+Simulação: vvp sim/build/conv2_ok.vvp
+conv1 + conv2 com 16 MACs, ordem adotada (hipotese 2):
+  conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
+  conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
+
+ciclos entre o start e o done, por imagem:
+  minimo: 32408 | maximo: 32408 | media: 32408.00 | soma: 3240800
+  leitura da conv1 + conv2 na ordem adotada: 32400 (8.400 + 24.000)
+  6 canais x 28 linhas x 2 grupos x 25 termos = 8.400
+  16 canais x 10 linhas x 1 grupo x 150 termos = 24.000
+  diferenca: 8 ciclos por imagem = 3 de latencia depois do ultimo
+  pedido (memoria, MAC e requantizacao) mais 5 do escoamento dos
+  ultimos bytes do pool2: 8.400 + 24.000 + 3 + 5 = 32.408
+  ponto de contagem: aceite do start e ciclo em que done sobe
+
+ciclos da conv2 dentro do encadeamento:
+  minimo: 24008 | maximo: 24008 (24.000 de leitura + 3 + 5)
+  a conv1 termina os pedidos em 8.400 ciclos e a conv2 comeca no
+  ciclo seguinte, sem ciclo morto: o ultimo grupo da conv1 e o
+  escoamento do pool1 correm em paralelo aos primeiros pedidos da conv2
+
+ocupacao: busy conferido a cada ciclo entre o start e o done,
+          sem lacuna, e start espurio ignorado em cada imagem
+          (pulsos no ciclo 100 e no ciclo 32403, durante o escoamento)
+
+pool2: 40000 valores conferidos (100 imagens x 400 bytes)
+Verificacoes: 40400 | Erros: 0
+ *** TEST PASSED ***
+tb/tb_conv2.sv:315: $finish called at 67192120000 (1ps)
+Código de saída do vvp: 0

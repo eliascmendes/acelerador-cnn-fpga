@@ -1,4 +1,4 @@
-Data: 2026-12-11T06:11:03-03:00
+Data: 2026-12-15T15:35:04-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/conv1_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv1.sv
 Simulação: vvp sim/build/conv1_ok.vvp
@@ -14,10 +14,10 @@ ciclos entre o start e o done, por imagem:
   ponto de contagem: aceite do start e ciclo em que done sobe
 
 ocupacao: busy conferido a cada ciclo entre o start e o done,
-          sem lacuna, e start espurio ignorado em cada imagem
+          sem lacuna, e start espurio (ciclo 100) ignorado em cada imagem
 
 pool1: 117600 valores conferidos (100 imagens x 1176 bytes)
 Verificacoes: 118000 | Erros: 0
  *** TEST PASSED ***
-tb/tb_conv1.sv:272: $finish called at 20746120000 (1ps)
+tb/tb_conv1.sv:289: $finish called at 20746120000 (1ps)
 Código de saída do vvp: 0

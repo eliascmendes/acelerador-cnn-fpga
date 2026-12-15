@@ -5,8 +5,9 @@
 # logs de evidência.
 .PHONY: sim sim-bug sim-param sim-param-bug sim-act sim-act-bug sim-array \
         sim-array-bug sim-ctrl sim-ctrl-bug sim-conv1 sim-conv1-bug \
-        sim-requant sim-requant-bug vetores-pool1 vetores-requant \
-        conferir-pool1 cronograma vetores-ctrl init clean
+        sim-conv2 sim-conv2-bug \
+        sim-requant sim-requant-bug vetores-pool1 vetores-pool2 \
+        vetores-requant conferir-pool1 cronograma vetores-ctrl init clean
 
 sim:
 	./sim/run_sim.sh
@@ -65,6 +66,16 @@ sim-conv1-bug:
 	printf '%s\n' "$$saida"; \
 	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
 
+# Caminho de dados da conv2 (M2.4, passo 2): conv1 e conv2 encadeadas, pool2
+# das 100 imagens conferido bit a bit contra sim/vetores/pool2_ref.mem.
+sim-conv2:
+	./sim/run_conv2_sim.sh
+
+sim-conv2-bug:
+	@codigo=0; saida=$$(./sim/run_conv2_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
+
 # Requantização isolada (M2.4, passo 1), contra vetores gerados fora do RTL.
 sim-requant:
 	./sim/run_requant_sim.sh
@@ -81,6 +92,10 @@ vetores-requant:
 # Vetor do pool1 das 100 imagens, exportado pela referência em C.
 vetores-pool1:
 	$(MAKE) -C sw vetores-pool1
+
+# Vetor do pool2 das 100 imagens, exportado pela referência em C.
+vetores-pool2:
+	$(MAKE) -C sw vetores-pool2
 
 # Confere o vetor do pool1 contra um recálculo direto de mem/, sem o código do C.
 conferir-pool1:
@@ -104,4 +119,5 @@ clean:
 	      sim/build/array_ok.vvp sim/build/array_bug.vvp \
 	      sim/build/ctrl_ok.vvp sim/build/ctrl_bug.vvp \
 	      sim/build/conv1_ok.vvp sim/build/conv1_bug.vvp \
+	      sim/build/conv2_ok.vvp sim/build/conv2_bug.vvp \
 	      sim/build/requant_ok.vvp sim/build/requant_bug.vvp

@@ -1,74 +1,98 @@
 // ============================================================================
-// conv_datapath.sv - Caminho de dados da conv1, com requantizacao e pooling
-// TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 1)
+// conv_datapath.sv - Caminho de dados das convolucoes (conv1 e conv2), com
+// requantizacao e pooling 2 x 2 fundido
+// TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 2)
 //
 //   Liga o controlador das convolucoes (ctrl_conv), a memoria de parametros
 //   (param_mem), o buffer de ativacoes (act_buf), as 16 MACs (mac_int8), a
-//   requantizacao (requant) e o max pooling 2 x 2 fundido, no recorte da
-//   conv1. Para cada imagem de 28 x 28 produz o mapa do pool1 (6 x 14 x 14)
-//   bit a bit igual a referencia em C (sw/lenet5_int8.c).
+//   requantizacao (requant) e o max pooling 2 x 2 fundido. No modo padrao
+//   (CONV1_ONLY = 0) encadeia, para cada imagem, a conv1 e a conv2: le a
+//   imagem de 28 x 28 no act_buf, grava o pool1 (6 x 14 x 14), le o pool1 do
+//   act_buf e grava o pool2 (16 x 5 x 5), ambos bit a bit iguais a referencia
+//   em C (sw/lenet5_int8.c). Com CONV1_ONLY = 1 encerra no fim da conv1, como
+//   no passo 1 (tb/tb_conv1.sv).
 //
 //   Fluxo de um grupo de 16 saidas (ordem da hipotese 2, grupos alinhados a
 //   linha), com 1 leitura por ciclo e latencia de 1 ciclo nas duas memorias:
 //
 //     ciclo n    o controlador pede o peso (addr_w), as 16 ativacoes
 //                (rd16) e emite o comando do termo (mac_clr, mac_en,
-//                lane_mask) e o contexto do grupo (ch, row, grp, term)
+//                lane_mask) e o contexto do grupo (ch, row, grp, term, layer)
 //     ciclo n+1  as memorias devolvem peso e ativacoes do pedido n; o comando
 //                foi registrado em n e chega aqui alinhado com os dados
 //                (estagio s1); o vies do canal e registrado em bias_r
 //     ciclo n+2  a MAC ja acumulou o termo n (estagio s2); no ultimo termo do
-//                grupo (term = 24) sobe valid_in das 16 requantizacoes
+//                grupo sobe valid_in das requantizacoes nas pistas habilitadas
+//                pelo lane_mask, que usam o M0 da camada do grupo (conv1 ou conv2)
 //     ciclo n+3  a requantizacao devolve y (0..127) e o pooling junta os
 //                pares de pistas em maximos de coluna (estagio s3)
-//     ciclo n+4  em linha impar do mapa, os 14 bytes da linha do pool1 saem
-//                para o act_buf, um por ciclo, escoados enquanto o grupo
-//                seguinte ja acumula
+//     ciclo n+4  em linha impar do mapa, os bytes da linha do pool saem para
+//                o act_buf, um por ciclo, escoados enquanto o grupo seguinte
+//                ja acumula
 //
 //   Max pooling fundido: a linha par do mapa de saida guarda, em pmax, o
 //   maior de cada par de colunas; a linha impar combina pmax com o seu par e
-//   grava o pool1. O mapa de saida da conv1 (6 x 28 x 28) nunca e gravado,
-//   como docs/buffers_ativacao.md preve.
+//   grava o pool. O mapa de saida da conv1 (6 x 28 x 28) e o da conv2
+//   (16 x 10 x 10) nunca sao gravados, como docs/buffers_ativacao.md preve.
 //
 //   Mapa das pistas: a pista i das 16 MACs calcula a coluna grp*16 + i da
-//   linha row. A coluna pc do pool1 recebe as pistas 2*(pc - grp*8) e
-//   2*(pc - grp*8) + 1, o que da 8 colunas com o grupo 0 (pistas 0..15) e 6
-//   com o grupo 1 (pistas 0..11 validas, 12..15 desabilitadas pelo
-//   lane_mask).
+//   linha row. A coluna pc do pool recebe as pistas 2*(pc - grp*8) e
+//   2*(pc - grp*8) + 1:
+//     conv1: 2 grupos por linha, 28 colunas; grupo 0 grava 8 colunas do
+//            pool1 (pistas 0..15) e grupo 1 grava as 6 restantes (pistas
+//            0..11 validas, 12..15 desabilitadas pelo lane_mask);
+//     conv2: 1 grupo por linha, 10 colunas; 10 pistas validas (0..9) dao
+//            5 colunas do pool2, com as pistas 10..15 desabilitadas.
+//
+//   As duas camadas sao encadeadas sem ciclo morto: os 8.400 pedidos da conv1
+//   sao seguidos imediatamente pelos 24.000 da conv2 (32.400 pedidos no
+//   total). O escoamento do pool1 e o ultimo grupo da conv1 atravessam o
+//   caminho em paralelo com os primeiros pedidos da conv2, de modo que o
+//   total entre o start e o done e 8.400 + 24.000 + 3 + 5 = 32.408 ciclos.
 //
 // Interface:
-//   start         pulso de 1 ciclo que inicia a conv1 de uma imagem; so e
-//                 aceito com busy = 0 (enquanto ocupado o pulso e ignorado)
+//   start         pulso de 1 ciclo que inicia a sequencia de uma imagem (no
+//                 modo padrao, conv1 seguida da conv2); so e aceito com
+//                 busy = 0 (enquanto ocupado o pulso e ignorado)
 //   busy          1 desde o aceite do start ate o fim da ultima escrita do
-//                 pool1, sem lacuna: cobre tambem os tres ciclos em que o
+//                 pool, sem lacuna: cobre tambem os tres ciclos em que o
 //                 ultimo grupo ainda atravessa memoria, MAC e requantizacao,
 //                 depois de o controlador ja ter emitido o ultimo pedido
-//   done          pulso de 1 ciclo quando o pool1 da imagem esta completo no
-//                 act_buf (inclui o escoamento dos ultimos bytes)
-//   conv_done     pulso de 1 ciclo do controlador (fim dos 8.400 pedidos),
-//                 sem esperar o escoamento; serve para separar as duas
-//                 parcelas na contagem de ciclos
+//   done          pulso de 1 ciclo quando o pool da ultima camada da
+//                 sequencia esta completo no act_buf (inclui o escoamento)
+//   conv_done     pulso de 1 ciclo do controlador (fim dos pedidos da ultima
+//                 camada), sem esperar o escoamento; serve para separar as
+//                 duas parcelas na contagem de ciclos
+//   layer         3 bits, copia de layer do controlador: 0 conv1, 1 conv2
+//                 (acrescimo do passo 2 para o testbench separar os ciclos)
 //   img_we/img_addr/img_data  escrita da imagem 28 x 28 (784 B) no act_buf,
 //                 permitida apenas com busy = 0 (o testbench escreve antes
 //                 do start; no sistema completo sera a carga da M3.1)
 //   chk_en/chk_map/chk_off/chk_data  porta de leitura de 1 byte do act_buf,
-//                 usada para conferir o pool1
-//   pool_writes   numero de bytes do pool1 gravados desde o ultimo start
+//                 usada para conferir o pool1 (mapa 1) e o pool2 (mapa 2)
+//   pool_writes   numero de bytes gravados nos mapas de pool desde o ultimo
+//                 start (no modo padrao, 1.176 do pool1 + 400 do pool2 =
+//                 1.576; no modo CONV1_ONLY, 1.176)
 //
 // Premissas:
 //   - 16 MACs em paralelo, output-stationary, 50 MHz e INT8 com sinal: a
 //     arquitetura nao muda aqui.
-//   - So a conv1. A conv2 e as camadas densas ficam para os passos seguintes
-//     da M2.4; o controlador e instanciado com CONV1_ONLY = 1.
+//   - CONV1_ONLY = 0 (padrao): conv1 e conv2 encadeadas. CONV1_ONLY = 1
+//     preserva o recorte da conv1 verificado no passo 1.
+//   - A interface de requant mudou neste passo: M0 passou de parametro para
+//     entrada de 32 bits (m0), para que o mesmo multiplicador seja usado
+//     pela conv1 e pela conv2, que tem M0 diferente. O caminho de dados
+//     escolhe o M0 pelo layer do grupo na requantizacao (M0_CONV1 ou
+//     M0_CONV2, lidos de mem/quant_params.json, sem numero magico no corpo).
 //   - pmax, prow e o registrador de linha do pool sao registradores, e nao
-//     blocos M10K: a linha tem 14 bytes e o escoamento sai por uma unica porta
-//     de escrita de 1 byte por ciclo. A inferencia de M10K para o act_buf e
-//     assunto da sintese (M2.5); aqui a simulacao prova o comportamento.
-//   - A requantizacao usa M0 e SHIFT como parametros (conv1: 1.640.912.633 e
-//     40), lidos de mem/quant_params.json, sem numero magico no corpo.
-//   - Injecao de falha (somente para demonstrar o testbench): compilar com
-//     -DINJECT_BUG troca a janela do pooling para as pistas (2j+1, 2j+2), o
-//     classico erro de um a mais no indice da janela 2 x 2.
+//     blocos M10K. A inferencia de M10K para o act_buf e assunto da sintese
+//     (M2.5); aqui a simulacao prova o comportamento.
+//   - Injecao de falha (somente para demonstrar o testbench):
+//       CONV1_ONLY = 1, -DINJECT_BUG desloca a janela do pooling da conv1 em
+//       1 pista (2j+1, 2j+2), o mesmo erro do passo 1;
+//       CONV1_ONLY = 0, -DINJECT_BUG faz a conv2 requantizar com o M0 da
+//       conv1 (s2_layer = 1 usa M0_CONV1). O pool1 continua certo e o pool2
+//       diverge: falha especifica da conv2, detectada pelo tb_conv2.
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -79,8 +103,14 @@ module conv_datapath #(
     parameter int H1       = 28,
     parameter int W1       = 28,
     parameter int P1_W     = 14,
+    parameter int C2       = 16,
+    parameter int H2       = 10,
+    parameter int W2       = 10,
+    parameter int P2_W     = 5,
     parameter int M0_CONV1 = 1640912633,
-    parameter int SHIFT    = 40
+    parameter int M0_CONV2 = 1323818692,
+    parameter int SHIFT    = 40,
+    parameter bit CONV1_ONLY = 1'b0
 ) (
     input  logic                  clk,
     input  logic                  rst_n,
@@ -88,6 +118,7 @@ module conv_datapath #(
     output logic                  busy,
     output logic                  done,
     output logic                  conv_done,
+    output logic [2:0]            layer,
 
     input  logic                  img_we,
     input  logic [10:0]           img_addr,
@@ -101,21 +132,30 @@ module conv_datapath #(
     output logic [31:0]           pool_writes
 );
 
-    // ---------------- geometria ---------------- 
-    localparam int K_TERM   = KERNEL * KERNEL;        // 25 termos por saida
+    // ---------------- geometria ----------------
+    localparam int K_TERM   = KERNEL * KERNEL;        // 25 termos por canal
     localparam int P1_BASE  = 784;                    // base do pool1 no act_buf
     localparam int P1_ROW   = P1_W;                   // 14 bytes por linha
     localparam int P1_CH    = P1_W * P1_W;            // 196 bytes por canal
+    localparam int P2_BASE  = 1960;                   // base do pool2 no act_buf
+    localparam int P2_ROW   = P2_W;                   // 5 bytes por linha
+    localparam int P2_CH    = P2_W * P2_W;            // 25 bytes por canal
     localparam int N_PAIRS  = N_LANES / 2;            // 8 pares por grupo
+    localparam int G1       = (W1 + N_LANES - 1) / N_LANES;  // 2 grupos/linha
+    localparam int G2       = (W2 + N_LANES - 1) / N_LANES;  // 1 grupo/linha
+
+    localparam logic signed [31:0] M0_C1 = M0_CONV1;
+    localparam logic signed [31:0] M0_C2 = M0_CONV2;
 
     // ---------------- controlador das convolucoes ----------------
     // run cobre o caminho de dados inteiro: e armado no aceite do start e so
     // cai no ciclo do done. O busy do controlador sozinho nao serve, porque
-    // ele volta a 0 quando o ultimo pedido sai, tres ciclos antes de o ultimo
-    // grupo atravessar a memoria, a MAC e a requantizacao e antes de os seis
-    // ultimos bytes do pool1 serem gravados.
+    // ele volta a 0 quando o ultimo pedido sai, antes de o ultimo grupo
+    // atravessar a memoria, a MAC e a requantizacao e antes de os ultimos
+    // bytes do pool serem gravados.
     logic          run;
     logic          idle;
+    logic          start_ok;   // pedido aceito: start com o caminho de dados ocioso
 
     logic          c_busy, c_done;
     logic  [2:0]   c_layer;
@@ -129,17 +169,22 @@ module conv_datapath #(
     logic          c_grp;
     logic  [7:0]   c_term;
 
+    assign start_ok = start & ~run;
+
     ctrl_conv #(
         .N_LANES   (N_LANES),
         .KERNEL    (KERNEL),
         .C1        (C1),
         .H1        (H1),
         .W1        (W1),
-        .CONV1_ONLY(1'b1)
+        .C2        (C2),
+        .H2        (H2),
+        .W2        (W2),
+        .CONV1_ONLY(CONV1_ONLY)
     ) u_ctrl (
         .clk      (clk),
         .rst_n    (rst_n),
-        .start    (start & ~run),
+        .start    (start_ok),
         .busy     (c_busy),
         .done     (c_done),
         .ch       (c_ch),
@@ -159,6 +204,7 @@ module conv_datapath #(
     );
 
     assign conv_done = c_done;
+    assign layer     = c_layer;
 
     // ---------------- memoria de parametros ----------------
     logic signed [7:0]   pm_w_conv;
@@ -211,26 +257,29 @@ module conv_datapath #(
     logic [4:0]  s1_ch, s1_row;
     logic        s1_grp;
     logic [7:0]  s1_term;
+    logic        s1_layer;                          // 0 conv1, 1 conv2
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            s1_v    <= 1'b0;
-            s1_clr  <= 1'b0;
-            s1_en   <= 1'b0;
-            s1_mask <= '0;
-            s1_ch   <= '0;
-            s1_row  <= '0;
-            s1_grp  <= 1'b0;
-            s1_term <= '0;
+            s1_v     <= 1'b0;
+            s1_clr   <= 1'b0;
+            s1_en    <= 1'b0;
+            s1_mask  <= '0;
+            s1_ch    <= '0;
+            s1_row   <= '0;
+            s1_grp   <= 1'b0;
+            s1_term  <= '0;
+            s1_layer <= 1'b0;
         end else begin
-            s1_v    <= c_re_w;
-            s1_clr  <= c_mac_clr;
-            s1_en   <= c_mac_en;
-            s1_mask <= c_lane_mask;
-            s1_ch   <= c_ch;
-            s1_row  <= c_row;
-            s1_grp  <= c_grp;
-            s1_term <= c_term;
+            s1_v     <= c_re_w;
+            s1_clr   <= c_mac_clr;
+            s1_en    <= c_mac_en;
+            s1_mask  <= c_lane_mask;
+            s1_ch    <= c_ch;
+            s1_row   <= c_row;
+            s1_grp   <= c_grp;
+            s1_term  <= c_term;
+            s1_layer <= c_layer[0];
         end
     end
 
@@ -255,39 +304,61 @@ module conv_datapath #(
     endgenerate
 
     // ---------------- estagio 2: acumulador pronto ----------------
+    // O ultimo termo do produto escalar depende da camada: a conv1 tem 25
+    // termos por saida (5 x 5 x 1) e a conv2 tem 150 (5 x 5 x 6).
+    localparam int K1_TERMS = K_TERM;            // 25 termos por saida na conv1
+    localparam int K2_TERMS = C1 * K_TERM;       // 150 termos por saida na conv2
+
+    logic [7:0]         s2_last;
     logic               s2_end;
     logic [15:0]        s2_mask;
     logic [4:0]         s2_ch, s2_row;
     logic               s2_grp;
+    logic               s2_layer;
     logic signed [31:0] bias_r;
+
+    assign s2_last = s1_layer ? 8'(K2_TERMS - 1) : 8'(K1_TERMS - 1);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            s2_end  <= 1'b0;
-            s2_mask <= '0;
-            s2_ch   <= '0;
-            s2_row  <= '0;
-            s2_grp  <= 1'b0;
-            bias_r  <= 32'sd0;
+            s2_end   <= 1'b0;
+            s2_mask  <= '0;
+            s2_ch    <= '0;
+            s2_row   <= '0;
+            s2_grp   <= 1'b0;
+            s2_layer <= 1'b0;
+            bias_r   <= 32'sd0;
         end else begin
-            s2_end  <= s1_v & (s1_term == (K_TERM - 1));
-            s2_mask <= s1_mask;
-            s2_ch   <= s1_ch;
-            s2_row  <= s1_row;
-            s2_grp  <= s1_grp;
-            bias_r  <= pm_bias;
+            s2_end   <= s1_v & (s1_term == s2_last);
+            s2_mask  <= s1_mask;
+            s2_ch    <= s1_ch;
+            s2_row   <= s1_row;
+            s2_grp   <= s1_grp;
+            s2_layer <= s1_layer;
+            bias_r   <= pm_bias;
         end
     end
 
     // ---------------- requantizacao, 16 vias ----------------
     logic signed [7:0] rq_y [0:N_LANES-1];
     logic [15:0]       rq_v;
+    logic signed [31:0] rq_m0;
+
+`ifdef INJECT_BUG
+    // FALHA PROPOSITAL no modo encadeado (CONV1_ONLY = 0): a conv2 usa o M0
+    // da conv1. O pool1 continua correto e o pool2 diverge; falha so da conv2.
+    // No modo CONV1_ONLY o M0 da conv1 e o unico usado e a falha injetada e a
+    // janela do pooling, abaixo.
+    assign rq_m0 = (s2_layer && !CONV1_ONLY) ? M0_C1
+                 : (s2_layer ? M0_C2 : M0_C1);
+`else
+    assign rq_m0 = s2_layer ? M0_C2 : M0_C1;
+`endif
 
     generate
         for (gi = 0; gi < N_LANES; gi = gi + 1) begin : requants
             requant #(
                 .ACC_W(32),
-                .M0   (M0_CONV1),
                 .SHIFT(SHIFT)
             ) u_rq (
                 .clk      (clk),
@@ -295,6 +366,7 @@ module conv_datapath #(
                 .valid_in (s2_end & s2_mask[gi]),
                 .acc      (acc[gi]),
                 .bias     (bias_r),
+                .m0       (rq_m0),
                 .y        (rq_y[gi]),
                 .valid_out(rq_v[gi])
             );
@@ -306,35 +378,43 @@ module conv_datapath #(
     logic [15:0] s3_mask;
     logic [4:0]  s3_ch, s3_row;
     logic        s3_grp;
+    logic        s3_layer;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            s3_end  <= 1'b0;
-            s3_mask <= '0;
-            s3_ch   <= '0;
-            s3_row  <= '0;
-            s3_grp  <= 1'b0;
+            s3_end   <= 1'b0;
+            s3_mask  <= '0;
+            s3_ch    <= '0;
+            s3_row   <= '0;
+            s3_grp   <= 1'b0;
+            s3_layer <= 1'b0;
         end else begin
-            s3_end  <= s2_end;
-            s3_mask <= s2_mask;
-            s3_ch   <= s2_ch;
-            s3_row  <= s2_row;
-            s3_grp  <= s2_grp;
+            s3_end   <= s2_end;
+            s3_mask  <= s2_mask;
+            s3_ch    <= s2_ch;
+            s3_row   <= s2_row;
+            s3_grp   <= s2_grp;
+            s3_layer <= s2_layer;
         end
     end
 
     // ---------------- max pooling fundido ----------------
     logic [7:0] par_max [0:N_PAIRS-1];     // maior de cada par de pistas
     logic [7:0] pmax    [0:P1_W-1];        // parciais da linha par
-    logic [7:0] prow    [0:P1_W-1];        // linha do pool1 pronta
+    logic [7:0] prow    [0:P1_W-1];        // linha do pool pronta
 
     integer jp;
     always_comb begin : pares
         for (jp = 0; jp < N_PAIRS; jp = jp + 1) begin
 `ifdef INJECT_BUG
-            // FALHA PROPOSITAL: janela deslocada em 1 pista (2j+1, 2j+2).
-            par_max[jp] = ($signed(rq_y[2*jp+1]) > $signed(rq_y[(2*jp+2) % N_LANES]))
-                        ? rq_y[2*jp+1] : rq_y[(2*jp+2) % N_LANES];
+            if (CONV1_ONLY) begin
+                // FALHA PROPOSITAL (conv1): janela deslocada em 1 pista.
+                par_max[jp] = ($signed(rq_y[2*jp+1]) > $signed(rq_y[(2*jp+2) % N_LANES]))
+                            ? rq_y[2*jp+1] : rq_y[(2*jp+2) % N_LANES];
+            end else begin
+                par_max[jp] = ($signed(rq_y[2*jp]) > $signed(rq_y[2*jp+1]))
+                            ? rq_y[2*jp] : rq_y[2*jp+1];
+            end
 `else
             par_max[jp] = ($signed(rq_y[2*jp]) > $signed(rq_y[2*jp+1]))
                         ? rq_y[2*jp] : rq_y[2*jp+1];
@@ -358,11 +438,12 @@ module conv_datapath #(
         end
     end
 
-    // ---------------- escoamento do pool1 (1 byte por ciclo) -------------
+    // ---------------- escoamento do pool (1 byte por ciclo) -------------
     logic [3:0]  drain_left;
     logic [3:0]  drain_pc;
     logic [4:0]  drain_ch;
     logic [4:0]  drain_prow;
+    logic        drain_conv2;               // 1 = escoando o pool2
     logic        drain_we;
     int          pool_waddr_i;
     logic [11:0] pool_waddr;
@@ -371,16 +452,25 @@ module conv_datapath #(
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            drain_left <= 4'd0;
-            drain_pc   <= 4'd0;
-            drain_ch   <= 5'd0;
-            drain_prow <= 5'd0;
-        end else if (start) begin
+            drain_left  <= 4'd0;
+            drain_pc    <= 4'd0;
+            drain_ch    <= 5'd0;
+            drain_prow  <= 5'd0;
+            drain_conv2 <= 1'b0;
+        end else if (start_ok) begin
             drain_left <= 4'd0;
         end else if (s3_end && s3_row[0]) begin
-            // linha impar: a linha do pool1 ficou completa neste grupo
-            drain_left <= s3_grp ? 4'd6 : 4'd8;
-            drain_pc   <= {s3_grp, 3'b000};
+            // linha impar: a linha do pool ficou completa neste grupo
+            drain_conv2 <= s3_layer;
+            if (s3_layer) begin
+                // conv2: 5 colunas do pool2 por linha impar
+                drain_left <= 4'd5;
+                drain_pc   <= 4'd0;
+            end else begin
+                // conv1: 8 colunas (grupo 0) ou 6 (grupo 1)
+                drain_left <= s3_grp ? 4'd6 : 4'd8;
+                drain_pc   <= {s3_grp, 3'b000};
+            end
             drain_ch   <= s3_ch;
             drain_prow <= s3_row[4:1];
         end else if (drain_left != 4'd0) begin
@@ -390,39 +480,48 @@ module conv_datapath #(
     end
 
     always_comb begin : endereco_pool
-        pool_waddr_i = P1_BASE + P1_CH * int'(drain_ch)
-                     + P1_ROW * int'(drain_prow) + int'(drain_pc);
+        if (drain_conv2)
+            pool_waddr_i = P2_BASE + P2_CH * int'(drain_ch)
+                         + P2_ROW * int'(drain_prow) + int'(drain_pc);
+        else
+            pool_waddr_i = P1_BASE + P1_CH * int'(drain_ch)
+                         + P1_ROW * int'(drain_prow) + int'(drain_pc);
     end
 
     assign pool_waddr = pool_waddr_i[11:0];
 
-    // uma unica porta de escrita: o escoamento do pool1 tem prioridade; a
+    // uma unica porta de escrita: o escoamento do pool tem prioridade; a
     // imagem so e escrita com o caminho de dados ocioso (busy = 0)
     assign ab_wr_en   = drain_we | (img_we & idle);
     assign ab_wr_addr = drain_we ? pool_waddr : {1'b0, img_addr};
     assign ab_wr_data = drain_we ? prow[drain_pc] : img_data;
 
-    // ---------------- contagem de bytes do pool1 ----------------
+    // ---------------- contagem de bytes dos pools -------------------------
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             pool_writes <= 32'd0;
-        else if (start)
+        else if (start_ok)
             pool_writes <= 32'd0;
         else if (drain_we)
             pool_writes <= pool_writes + 32'd1;
     end
 
-    // ---------------- fim: ultimo grupo mais escoamento ----------------
+    // ---------------- fim: ultimo grupo mais escoamento -------------------
     // O pulso do controlador (c_done) sai um ciclo depois do ultimo pedido,
     // quando o ultimo grupo ainda esta no caminho: a memoria, a MAC e a
     // requantizacao gastam mais tres ciclos. Por isso o fim e marcado no
-    // estagio de pooling, no ultimo grupo da conv1 (canal C1-1, linha H1-1,
-    // grupo 1), e so entao se espera o escoamento dos bytes do pool1.
-    logic ultimo_grupo;
+    // estagio de pooling, no ultimo grupo da ultima camada da sequencia, e so
+    // entao se espera o escoamento dos bytes do pool.
+    logic ultimo_grupo_c1, ultimo_grupo_c2, ultimo_grupo;
     logic end_seen;
 
-    assign ultimo_grupo = s3_end && (s3_ch == (C1-1))
-                                  && (s3_row == (H1-1)) && s3_grp;
+    assign ultimo_grupo_c1 = s3_end && !s3_layer
+                          && (s3_ch == (C1-1)) && (s3_row == (H1-1))
+                          && (s3_grp == (G1-1));
+    assign ultimo_grupo_c2 = s3_end && s3_layer
+                          && (s3_ch == (C2-1)) && (s3_row == (H2-1))
+                          && (s3_grp == (G2-1));
+    assign ultimo_grupo = CONV1_ONLY ? ultimo_grupo_c1 : ultimo_grupo_c2;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
@@ -437,7 +536,7 @@ module conv_datapath #(
 
     // Ocupacao: busy sobe no ciclo do start aceito e so desce depois do done.
     // Enquanto ocupado, o start nao chega ao controlador e a porta da imagem
-    // fica fechada, de modo que uma imagem nova nao sobrescreve o pool1 que
+    // fica fechada, de modo que uma imagem nova nao sobrescreve o pool que
     // ainda esta sendo escoado.
     assign busy = run | start;
     assign idle = ~busy;
@@ -445,7 +544,7 @@ module conv_datapath #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             run <= 1'b0;
-        else if (start & ~run)
+        else if (start_ok)
             run <= 1'b1;
         else if (done)
             run <= 1'b0;

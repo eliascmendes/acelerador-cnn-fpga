@@ -1,4 +1,4 @@
-Data: 2026-12-11T06:12:26-03:00
+Data: 2026-12-15T15:36:32-03:00
 Icarus Verilog version 12.0 (stable) ()
 Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_bug.sv rtl/conv_datapath.sv
 Compilação: iverilog -g2012 -o sim/build/conv1_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv sim/build/conv_datapath_bug.sv tb/tb_conv1.sv
@@ -134,12 +134,12 @@ ciclos entre o start e o done, por imagem:
   ultimos bytes do pool1: 8.400 + 3 + 6 = 8.409
   ponto de contagem: aceite do start e ciclo em que done sobe
 
-ocupacao: busy conferido a cada ciclo entre o start e o done,
-          sem lacuna, e start espurio ignorado em cada imagem
+ocupacao: busy conferido entre o start e o done; ha divergencias acima,
+          ver as mensagens por imagem nas linhas anteriores
 
 pool1: 117600 valores conferidos (100 imagens x 1176 bytes)
 Verificacoes: 118000 | Erros: 36744
  *** TEST FAILED (36744 erros) ***
-FATAL: tb/tb_conv1.sv:270: testbench detectou divergencia no pool1
+FATAL: tb/tb_conv1.sv:287: testbench detectou divergencia no pool1
        Time: 20746120000  Scope: tb_conv1
 Código de saída do vvp: 1

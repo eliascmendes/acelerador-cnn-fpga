@@ -1,0 +1,154 @@
+Data: 2026-12-15T15:45:26-03:00
+Icarus Verilog version 12.0 (stable) ()
+Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_bug.sv rtl/conv_datapath.sv
+Compilação: iverilog -g2012 -o sim/build/conv2_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv sim/build/conv_datapath_bug.sv tb/tb_conv2.sv
+Simulação: vvp sim/build/conv2_bug.vvp
+conv1 + conv2 com 16 MACs, ordem adotada (hipotese 2):
+  conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
+  conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
+DIVERGENCIA: img 0 pool2[4] (canal 0 linha 0 col 4): esperado 02, obtido 03
+DIVERGENCIA: img 0 pool2[5] (canal 0 linha 1 col 0): esperado 10, obtido 14
+DIVERGENCIA: img 0 pool2[6] (canal 0 linha 1 col 1): esperado 0b, obtido 0e
+DIVERGENCIA: img 0 pool2[9] (canal 0 linha 1 col 4): esperado 12, obtido 17
+DIVERGENCIA: img 0 pool2[13] (canal 0 linha 2 col 3): esperado 3b, obtido 49
+DIVERGENCIA: img 0 pool2[14] (canal 0 linha 2 col 4): esperado 30, obtido 3c
+DIVERGENCIA: img 0 pool2[18] (canal 0 linha 3 col 3): esperado 3c, obtido 4b
+DIVERGENCIA: img 0 pool2[19] (canal 0 linha 3 col 4): esperado 04, obtido 05
+DIVERGENCIA: img 0 pool2[22] (canal 0 linha 4 col 2): esperado 45, obtido 56
+DIVERGENCIA: img 0 pool2[23] (canal 0 linha 4 col 3): esperado 37, obtido 45
+DIVERGENCIA: img 0 pool2[25] (canal 1 linha 0 col 0): esperado 1f, obtido 27
+DIVERGENCIA: img 0 pool2[26] (canal 1 linha 0 col 1): esperado 4c, obtido 5f
+DIVERGENCIA: img 0 pool2[27] (canal 1 linha 0 col 2): esperado 50, obtido 63
+DIVERGENCIA: img 0 pool2[28] (canal 1 linha 0 col 3): esperado 43, obtido 53
+DIVERGENCIA: img 0 pool2[29] (canal 1 linha 0 col 4): esperado 35, obtido 42
+DIVERGENCIA: img 0 pool2[30] (canal 1 linha 1 col 0): esperado 09, obtido 0c
+DIVERGENCIA: img 0 pool2[35] (canal 1 linha 2 col 0): esperado 06, obtido 07
+DIVERGENCIA: img 0 pool2[36] (canal 1 linha 2 col 1): esperado 0b, obtido 0e
+DIVERGENCIA: img 0 pool2[40] (canal 1 linha 3 col 0): esperado 06, obtido 08
+DIVERGENCIA: img 0 pool2[41] (canal 1 linha 3 col 1): esperado 07, obtido 08
+  imagem 0: 163 de 400 valores do pool2 divergentes
+  imagem 1: 189 de 400 valores do pool2 divergentes
+  imagem 2: 126 de 400 valores do pool2 divergentes
+  imagem 3: 184 de 400 valores do pool2 divergentes
+  imagem 4: 183 de 400 valores do pool2 divergentes
+  imagem 5: 127 de 400 valores do pool2 divergentes
+  imagem 6: 183 de 400 valores do pool2 divergentes
+  imagem 7: 167 de 400 valores do pool2 divergentes
+  imagem 8: 187 de 400 valores do pool2 divergentes
+  imagem 9: 174 de 400 valores do pool2 divergentes
+  imagem 10: 184 de 400 valores do pool2 divergentes
+  imagem 11: 172 de 400 valores do pool2 divergentes
+  imagem 12: 182 de 400 valores do pool2 divergentes
+  imagem 13: 181 de 400 valores do pool2 divergentes
+  imagem 14: 130 de 400 valores do pool2 divergentes
+  imagem 15: 201 de 400 valores do pool2 divergentes
+  imagem 16: 191 de 400 valores do pool2 divergentes
+  imagem 17: 163 de 400 valores do pool2 divergentes
+  imagem 18: 206 de 400 valores do pool2 divergentes
+  imagem 19: 172 de 400 valores do pool2 divergentes
+  imagem 20: 164 de 400 valores do pool2 divergentes
+  imagem 21: 185 de 400 valores do pool2 divergentes
+  imagem 22: 168 de 400 valores do pool2 divergentes
+  imagem 23: 197 de 400 valores do pool2 divergentes
+  imagem 24: 170 de 400 valores do pool2 divergentes
+  imagem 25: 173 de 400 valores do pool2 divergentes
+  imagem 26: 147 de 400 valores do pool2 divergentes
+  imagem 27: 189 de 400 valores do pool2 divergentes
+  imagem 28: 183 de 400 valores do pool2 divergentes
+  imagem 29: 121 de 400 valores do pool2 divergentes
+  imagem 30: 186 de 400 valores do pool2 divergentes
+  imagem 31: 110 de 400 valores do pool2 divergentes
+  imagem 32: 191 de 400 valores do pool2 divergentes
+  imagem 33: 188 de 400 valores do pool2 divergentes
+  imagem 34: 158 de 400 valores do pool2 divergentes
+  imagem 35: 207 de 400 valores do pool2 divergentes
+  imagem 36: 182 de 400 valores do pool2 divergentes
+  imagem 37: 115 de 400 valores do pool2 divergentes
+  imagem 38: 176 de 400 valores do pool2 divergentes
+  imagem 39: 131 de 400 valores do pool2 divergentes
+  imagem 40: 101 de 400 valores do pool2 divergentes
+  imagem 41: 177 de 400 valores do pool2 divergentes
+  imagem 42: 175 de 400 valores do pool2 divergentes
+  imagem 43: 169 de 400 valores do pool2 divergentes
+  imagem 44: 171 de 400 valores do pool2 divergentes
+  imagem 45: 197 de 400 valores do pool2 divergentes
+  imagem 46: 130 de 400 valores do pool2 divergentes
+  imagem 47: 185 de 400 valores do pool2 divergentes
+  imagem 48: 180 de 400 valores do pool2 divergentes
+  imagem 49: 182 de 400 valores do pool2 divergentes
+  imagem 50: 186 de 400 valores do pool2 divergentes
+  imagem 51: 203 de 400 valores do pool2 divergentes
+  imagem 52: 201 de 400 valores do pool2 divergentes
+  imagem 53: 195 de 400 valores do pool2 divergentes
+  imagem 54: 188 de 400 valores do pool2 divergentes
+  imagem 55: 162 de 400 valores do pool2 divergentes
+  imagem 56: 189 de 400 valores do pool2 divergentes
+  imagem 57: 129 de 400 valores do pool2 divergentes
+  imagem 58: 179 de 400 valores do pool2 divergentes
+  imagem 59: 161 de 400 valores do pool2 divergentes
+  imagem 60: 163 de 400 valores do pool2 divergentes
+  imagem 61: 198 de 400 valores do pool2 divergentes
+  imagem 62: 157 de 400 valores do pool2 divergentes
+  imagem 63: 191 de 400 valores do pool2 divergentes
+  imagem 64: 187 de 400 valores do pool2 divergentes
+  imagem 65: 146 de 400 valores do pool2 divergentes
+  imagem 66: 165 de 400 valores do pool2 divergentes
+  imagem 67: 197 de 400 valores do pool2 divergentes
+  imagem 68: 186 de 400 valores do pool2 divergentes
+  imagem 69: 192 de 400 valores do pool2 divergentes
+  imagem 70: 169 de 400 valores do pool2 divergentes
+  imagem 71: 174 de 400 valores do pool2 divergentes
+  imagem 72: 197 de 400 valores do pool2 divergentes
+  imagem 73: 161 de 400 valores do pool2 divergentes
+  imagem 74: 113 de 400 valores do pool2 divergentes
+  imagem 75: 190 de 400 valores do pool2 divergentes
+  imagem 76: 196 de 400 valores do pool2 divergentes
+  imagem 77: 199 de 400 valores do pool2 divergentes
+  imagem 78: 173 de 400 valores do pool2 divergentes
+  imagem 79: 162 de 400 valores do pool2 divergentes
+  imagem 80: 160 de 400 valores do pool2 divergentes
+  imagem 81: 179 de 400 valores do pool2 divergentes
+  imagem 82: 202 de 400 valores do pool2 divergentes
+  imagem 83: 168 de 400 valores do pool2 divergentes
+  imagem 84: 186 de 400 valores do pool2 divergentes
+  imagem 85: 191 de 400 valores do pool2 divergentes
+  imagem 86: 163 de 400 valores do pool2 divergentes
+  imagem 87: 178 de 400 valores do pool2 divergentes
+  imagem 88: 174 de 400 valores do pool2 divergentes
+  imagem 89: 144 de 400 valores do pool2 divergentes
+  imagem 90: 192 de 400 valores do pool2 divergentes
+  imagem 91: 159 de 400 valores do pool2 divergentes
+  imagem 92: 155 de 400 valores do pool2 divergentes
+  imagem 93: 181 de 400 valores do pool2 divergentes
+  imagem 94: 132 de 400 valores do pool2 divergentes
+  imagem 95: 180 de 400 valores do pool2 divergentes
+  imagem 96: 124 de 400 valores do pool2 divergentes
+  imagem 97: 178 de 400 valores do pool2 divergentes
+  imagem 98: 179 de 400 valores do pool2 divergentes
+  imagem 99: 182 de 400 valores do pool2 divergentes
+
+ciclos entre o start e o done, por imagem:
+  minimo: 32408 | maximo: 32408 | media: 32408.00 | soma: 3240800
+  leitura da conv1 + conv2 na ordem adotada: 32400 (8.400 + 24.000)
+  6 canais x 28 linhas x 2 grupos x 25 termos = 8.400
+  16 canais x 10 linhas x 1 grupo x 150 termos = 24.000
+  diferenca: 8 ciclos por imagem = 3 de latencia depois do ultimo
+  pedido (memoria, MAC e requantizacao) mais 5 do escoamento dos
+  ultimos bytes do pool2: 8.400 + 24.000 + 3 + 5 = 32.408
+  ponto de contagem: aceite do start e ciclo em que done sobe
+
+ciclos da conv2 dentro do encadeamento:
+  minimo: 24008 | maximo: 24008 (24.000 de leitura + 3 + 5)
+  a conv1 termina os pedidos em 8.400 ciclos e a conv2 comeca no
+  ciclo seguinte, sem ciclo morto: o ultimo grupo da conv1 e o
+  escoamento do pool1 correm em paralelo aos primeiros pedidos da conv2
+
+ocupacao: busy conferido entre o start e o done; ha divergencias acima,
+          ver as mensagens por imagem nas linhas anteriores
+
+pool2: 40000 valores conferidos (100 imagens x 400 bytes)
+Verificacoes: 40400 | Erros: 17189
+ *** TEST FAILED (17189 erros) ***
+FATAL: tb/tb_conv2.sv:313: testbench detectou divergencia no pool2
+       Time: 67192120000  Scope: tb_conv2
+Código de saída do vvp: 1

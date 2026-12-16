@@ -1,4 +1,4 @@
-Data: 2026-12-15T15:26:39-03:00
+Data: 2026-12-16T10:23:48-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/requant_ok.vvp rtl/requant.sv tb/tb_requant.sv
 Simulação: vvp sim/build/requant_ok.vvp

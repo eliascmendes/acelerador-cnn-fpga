@@ -14,7 +14,8 @@
  * clock_gettime(CLOCK_MONOTONIC) em REPS repeticoes do conjunto.
  *
  * Uso:   lenet5_int8 [dir_mem] [repeticoes] [--exportar-pool1 ARQUIVO]
- *        [--exportar-pool2 ARQUIVO]   (padrao: mem 30)
+ *        [--exportar-pool2 ARQUIVO] [--exportar-fc1 ARQUIVO]
+ *        [--exportar-fc2 ARQUIVO]   (padrao: mem 30)
  *
  * --acuracia ARQ_IMAGENS ARQ_ROTULOS N mede a acuracia INT8 em N imagens
  * (por exemplo, as 10.000 do MNIST convertidas por scripts/mnist_para_mem.py):
@@ -32,6 +33,12 @@
  *   ordem [img][canal][linha][col], 16 x 5 x 5 = 400 valores por imagem,
  *   40.000 no total. Serve de vetor para o testbench da conv2 (tb/tb_conv2.sv).
  *   As duas opcoes de exportacao nao alteram a validacao padrao.
+ *
+ * --exportar-fc1 e --exportar-fc2 gravam as ativacoes das camadas densas no
+ *   mesmo formato $readmemh: ordem [img][neuronio], 120 valores por imagem
+ *   (12.000 no total) na fc1 e 84 por imagem (8.400 no total) na fc2. Servem
+ *   de vetor para o testbench das camadas densas (tb/tb_fc12.sv). As quatro
+ *   opcoes de exportacao nao alteram a saida padrao.
  *
  * Saida: codigo 0 se APROVADO, 1 se REPROVADO, 2 em erro de leitura ou escrita.
  */
@@ -223,9 +230,10 @@ static void fc_layer(const int8_t *x, int nin, const int8_t *w, const int32_t *b
 
 /* Inferencia de uma imagem 28x28 (int8 em [0,127]); devolve logits int32.
  * Se p1_out nao for NULL, recebe o mapa do pool1 em [canal][linha][col];
- * se p2_out nao for NULL, recebe o mapa do pool2 na mesma ordem. */
+ * se p2_out nao for NULL, recebe o mapa do pool2 na mesma ordem; se h1_out
+ * ou h2_out nao forem NULL, recebem as ativacoes da fc1 (120) e da fc2 (84). */
 static void infer(const model_t *m, const int8_t *img, int32_t logits[F3],
-                  int8_t *p1_out, int8_t *p2_out)
+                  int8_t *p1_out, int8_t *p2_out, int8_t *h1_out, int8_t *h2_out)
 {
     int8_t a1[C1][IMG][IMG];
     int8_t p1[C1][P1][P1];
@@ -278,8 +286,10 @@ static void infer(const model_t *m, const int8_t *img, int32_t logits[F3],
 
     fc_layer(p2, F0, m->w3, m->b3, F1, acc);
     for (int i = 0; i < F1; i++) h1[i] = requant_relu(acc[i], m->m0[2], m->shift[2]);
+    if (h1_out) memcpy(h1_out, h1, sizeof h1);
     fc_layer(h1, F1, m->w4, m->b4, F2, acc);
     for (int i = 0; i < F2; i++) h2[i] = requant_relu(acc[i], m->m0[3], m->shift[3]);
+    if (h2_out) memcpy(h2_out, h2, sizeof h2);
     fc_layer(h2, F2, m->w5, m->b5, F3, logits);
 }
 
@@ -303,6 +313,8 @@ int main(int argc, char **argv)
     const char *dir = "mem";
     const char *exportar_pool1 = NULL;
     const char *exportar_pool2 = NULL;
+    const char *exportar_fc1 = NULL;
+    const char *exportar_fc2 = NULL;
     const char *arq_imagens = NULL;
     const char *arq_rotulos = NULL;
     int acuracia_n = 0;
@@ -322,6 +334,18 @@ int main(int argc, char **argv)
                 return 2;
             }
             exportar_pool2 = argv[++i];
+        } else if (strcmp(argv[i], "--exportar-fc1") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "erro: --exportar-fc1 exige o nome do arquivo\n");
+                return 2;
+            }
+            exportar_fc1 = argv[++i];
+        } else if (strcmp(argv[i], "--exportar-fc2") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "erro: --exportar-fc2 exige o nome do arquivo\n");
+                return 2;
+            }
+            exportar_fc2 = argv[++i];
         } else if (strcmp(argv[i], "--acuracia") == 0) {
             if (i + 3 >= argc) {
                 fprintf(stderr, "erro: --acuracia exige ARQ_IMAGENS ARQ_ROTULOS N\n");
@@ -381,7 +405,7 @@ int main(int argc, char **argv)
         int acertos = 0;
         for (int n = 0; n < acuracia_n; n++) {
             int32_t lg[F3];
-            infer(&m, imgs + (size_t)n * IMG * IMG, lg, NULL, NULL);
+            infer(&m, imgs + (size_t)n * IMG * IMG, lg, NULL, NULL, NULL, NULL);
             if (argmax10(lg) == labs[n]) acertos++;
         }
         printf("\nacuracia INT8 no conjunto de imagens de teste:\n");
@@ -403,10 +427,16 @@ int main(int argc, char **argv)
     /* ---------------- exportacao do pool1 e do pool2 (opcional) ---------------- */
     static int8_t p1_buf[C1 * P1 * P1];
     static int8_t p2_buf[F0];
+    static int8_t h1_buf[F1];
+    static int8_t h2_buf[F2];
     FILE *f_pool1 = NULL;
     FILE *f_pool2 = NULL;
+    FILE *f_fc1 = NULL;
+    FILE *f_fc2 = NULL;
     unsigned long pool1_soma = 0;
     unsigned long pool2_soma = 0;
+    unsigned long fc1_soma = 0;
+    unsigned long fc2_soma = 0;
     if (exportar_pool1) {
         f_pool1 = fopen(exportar_pool1, "w");
         if (!f_pool1) {
@@ -429,13 +459,36 @@ int main(int argc, char **argv)
         fprintf(f_pool2, "// ordem [img][canal][linha][col], 8 bits com sinal (complemento de dois), hex\n");
         fprintf(f_pool2, "// gerado por: sw/lenet5_int8 mem 2 --exportar-pool2 %s\n", exportar_pool2);
     }
+    if (exportar_fc1) {
+        f_fc1 = fopen(exportar_fc1, "w");
+        if (!f_fc1) {
+            fprintf(stderr, "erro: nao criou %s\n", exportar_fc1);
+            return 2;
+        }
+        fprintf(f_fc1, "// fc1 da referencia em C, 100 imagens MNIST de teste\n");
+        fprintf(f_fc1, "// 120 neuronios por imagem, 12000 no total\n");
+        fprintf(f_fc1, "// ordem [img][neuronio], 8 bits com sinal (complemento de dois), hex\n");
+        fprintf(f_fc1, "// gerado por: sw/lenet5_int8 mem 2 --exportar-fc1 %s\n", exportar_fc1);
+    }
+    if (exportar_fc2) {
+        f_fc2 = fopen(exportar_fc2, "w");
+        if (!f_fc2) {
+            fprintf(stderr, "erro: nao criou %s\n", exportar_fc2);
+            return 2;
+        }
+        fprintf(f_fc2, "// fc2 da referencia em C, 100 imagens MNIST de teste\n");
+        fprintf(f_fc2, "// 84 neuronios por imagem, 8400 no total\n");
+        fprintf(f_fc2, "// ordem [img][neuronio], 8 bits com sinal (complemento de dois), hex\n");
+        fprintf(f_fc2, "// gerado por: sw/lenet5_int8 mem 2 --exportar-fc2 %s\n", exportar_fc2);
+    }
 
     /* ---------------- validacao bit a bit ---------------- */
     int img_logit_div = 0, logit_div = 0, pred_div = 0, correct = 0;
     for (int n = 0; n < N_IMG; n++) {
         int32_t lg[F3];
         infer(&m, images + (size_t)n * IMG * IMG, lg,
-              f_pool1 ? p1_buf : NULL, f_pool2 ? p2_buf : NULL);
+              f_pool1 ? p1_buf : NULL, f_pool2 ? p2_buf : NULL,
+              f_fc1 ? h1_buf : NULL, f_fc2 ? h2_buf : NULL);
         if (f_pool1) {
             for (int k = 0; k < C1 * P1 * P1; k++) {
                 fprintf(f_pool1, "%02x\n", (unsigned)(uint8_t)p1_buf[k]);
@@ -446,6 +499,18 @@ int main(int argc, char **argv)
             for (int k = 0; k < F0; k++) {
                 fprintf(f_pool2, "%02x\n", (unsigned)(uint8_t)p2_buf[k]);
                 pool2_soma += (unsigned)(uint8_t)p2_buf[k];
+            }
+        }
+        if (f_fc1) {
+            for (int k = 0; k < F1; k++) {
+                fprintf(f_fc1, "%02x\n", (unsigned)(uint8_t)h1_buf[k]);
+                fc1_soma += (unsigned)(uint8_t)h1_buf[k];
+            }
+        }
+        if (f_fc2) {
+            for (int k = 0; k < F2; k++) {
+                fprintf(f_fc2, "%02x\n", (unsigned)(uint8_t)h2_buf[k]);
+                fc2_soma += (unsigned)(uint8_t)h2_buf[k];
             }
         }
         int bad = 0;
@@ -481,6 +546,26 @@ int main(int argc, char **argv)
                N_IMG * F0, N_IMG, C2, P2, P2);
         printf("  soma de controle: %lu\n", pool2_soma);
     }
+    if (f_fc1) {
+        if (fclose(f_fc1) != 0) {
+            fprintf(stderr, "erro: falha ao fechar %s\n", exportar_fc1);
+            return 2;
+        }
+        printf("\nexportacao da fc1 (vetor do testbench das camadas densas):\n");
+        printf("  arquivo: %s\n", exportar_fc1);
+        printf("  valores: %d (%d imagens x %d neuronios)\n", N_IMG * F1, N_IMG, F1);
+        printf("  soma de controle: %lu\n", fc1_soma);
+    }
+    if (f_fc2) {
+        if (fclose(f_fc2) != 0) {
+            fprintf(stderr, "erro: falha ao fechar %s\n", exportar_fc2);
+            return 2;
+        }
+        printf("\nexportacao da fc2 (vetor do testbench das camadas densas):\n");
+        printf("  arquivo: %s\n", exportar_fc2);
+        printf("  valores: %d (%d imagens x %d neuronios)\n", N_IMG * F2, N_IMG, F2);
+        printf("  soma de controle: %lu\n", fc2_soma);
+    }
     if (g_range_error) printf("ATENCAO: algum acumulador excedeu a faixa de 32 bits\n");
     int ok = (img_logit_div == 0 && pred_div == 0 && !g_range_error);
     printf("\nvalidacao contra o golden model (Python):\n");
@@ -495,7 +580,7 @@ int main(int argc, char **argv)
     volatile int checksum = 0;
     int32_t lg[F3];
     for (int n = 0; n < N_IMG; n++) {             /* aquecimento, nao medido */
-        infer(&m, images + (size_t)n * IMG * IMG, lg, NULL, NULL);
+        infer(&m, images + (size_t)n * IMG * IMG, lg, NULL, NULL, NULL, NULL);
         checksum += argmax10(lg);
     }
     double *t_us = malloc((size_t)reps * sizeof *t_us);
@@ -503,7 +588,7 @@ int main(int argc, char **argv)
     for (int r = 0; r < reps; r++) {
         double t0 = now_s();
         for (int n = 0; n < N_IMG; n++) {
-            infer(&m, images + (size_t)n * IMG * IMG, lg, NULL, NULL);
+            infer(&m, images + (size_t)n * IMG * IMG, lg, NULL, NULL, NULL, NULL);
             checksum += argmax10(lg);
         }
         t_us[r] = (now_s() - t0) * 1e6 / N_IMG;

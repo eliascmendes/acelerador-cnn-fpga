@@ -1,0 +1,16 @@
+sementes semente 0 threads 8: FP32 99.01 INT8 99.01 delta +0.00 iguais 99.94% {'conv1': 0.9995, 'conv2': 0.9959, 'fc1': 0.9526, 'fc2': 0.9484, 'fc3': 0.9412} {'conv1': 117, 'conv2': 2042, 'fc1': 41836, 'fc2': 9528, 'fc3': 831}
+sementes semente 1 threads 8: FP32 98.88 INT8 98.87 delta +0.01 iguais 99.93% {} 
+sementes semente 2 threads 8: FP32 98.68 INT8 98.68 delta +0.00 iguais 99.91% {} 
+sementes semente 3 threads 8: FP32 98.79 INT8 98.79 delta +0.00 iguais 99.97% {} 
+sementes semente 4 threads 8: FP32 98.69 INT8 98.71 delta -0.02 iguais 99.93% {} 
+sementes semente 5 threads 8: FP32 98.35 INT8 98.35 delta +0.00 iguais 99.96% {} 
+sementes semente 6 threads 8: FP32 98.74 INT8 98.75 delta -0.01 iguais 99.99% {} 
+sementes semente 7 threads 8: FP32 99.06 INT8 99.06 delta +0.00 iguais 99.98% {} 
+sementes semente 8 threads 8: FP32 98.98 INT8 98.98 delta +0.00 iguais 99.96% {} 
+sementes semente 9 threads 8: FP32 98.95 INT8 98.94 delta +0.01 iguais 99.97% {} 
+arredondamento semente 0 threads 1: FP32 99.02 INT8 99.04 delta -0.02 iguais 99.96% {'conv1': 0.9995, 'conv2': 0.9956, 'fc1': 0.9526, 'fc2': 0.9528, 'fc3': 0.9415} {'conv1': 106, 'conv2': 2003, 'fc1': 39395, 'fc2': 8931, 'fc3': 826}
+arredondamento semente 0 threads 2: FP32 98.85 INT8 98.87 delta -0.02 iguais 99.97% {'conv1': 0.9997, 'conv2': 0.996, 'fc1': 0.9512, 'fc2': 0.9569, 'fc3': 0.9683} {'conv1': 109, 'conv2': 2023, 'fc1': 38800, 'fc2': 7820, 'fc3': 822}
+arredondamento semente 0 threads 4: FP32 98.92 INT8 98.92 delta +0.00 iguais 99.94% {'conv1': 0.9996, 'conv2': 0.9952, 'fc1': 0.942, 'fc2': 0.9456, 'fc3': 0.9692} {'conv1': 117, 'conv2': 2062, 'fc1': 39690, 'fc2': 8165, 'fc3': 789}
+arredondamento semente 0 threads 6: FP32 98.99 INT8 99.00 delta -0.01 iguais 99.93% {'conv1': 0.9995, 'conv2': 0.9948, 'fc1': 0.9379, 'fc2': 0.9408, 'fc3': 0.9651} {'conv1': 98, 'conv2': 2062, 'fc1': 39788, 'fc2': 8211, 'fc3': 737}
+arredondamento semente 0 threads 12: FP32 98.95 INT8 98.94 delta +0.01 iguais 99.93% {'conv1': 0.9995, 'conv2': 0.9954, 'fc1': 0.9457, 'fc2': 0.9448, 'fc3': 0.9582} {'conv1': 111, 'conv2': 2024, 'fc1': 39632, 'fc2': 8183, 'fc3': 716}
+arredondamento semente 0 threads 16: FP32 98.95 INT8 98.93 delta +0.02 iguais 99.95% {'conv1': 0.9996, 'conv2': 0.9959, 'fc1': 0.939, 'fc2': 0.9396, 'fc3': 0.9585} {'conv1': 106, 'conv2': 2049, 'fc1': 40316, 'fc2': 8507, 'fc3': 780}

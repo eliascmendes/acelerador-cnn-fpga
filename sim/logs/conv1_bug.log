@@ -1,7 +1,7 @@
-Data: 2026-12-15T15:36:32-03:00
+Data: 2026-12-16T10:25:22-03:00
 Icarus Verilog version 12.0 (stable) ()
 Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_bug.sv rtl/conv_datapath.sv
-Compilação: iverilog -g2012 -o sim/build/conv1_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv sim/build/conv_datapath_bug.sv tb/tb_conv1.sv
+Compilação: iverilog -g2012 -o sim/build/conv1_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv sim/build/conv_datapath_bug.sv tb/tb_conv1.sv
 Simulação: vvp sim/build/conv1_bug.vvp
 conv1 com 16 MACs, ordem adotada (hipotese 2): 336 grupos x 25 termos
 DIVERGENCIA: img 0 pool1[30] (canal 0 linha 2 col 2): esperado 04, obtido 0d

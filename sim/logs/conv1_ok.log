@@ -1,6 +1,6 @@
-Data: 2026-12-15T15:35:04-03:00
+Data: 2026-12-16T10:23:49-03:00
 Icarus Verilog version 12.0 (stable) ()
-Compilação: iverilog -g2012 -o sim/build/conv1_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv1.sv
+Compilação: iverilog -g2012 -o sim/build/conv1_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv1.sv
 Simulação: vvp sim/build/conv1_ok.vvp
 conv1 com 16 MACs, ordem adotada (hipotese 2): 336 grupos x 25 termos
 

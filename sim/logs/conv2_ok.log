@@ -1,6 +1,6 @@
-Data: 2026-12-15T15:40:10-03:00
+Data: 2026-12-16T10:26:54-03:00
 Icarus Verilog version 12.0 (stable) ()
-Compilação: iverilog -g2012 -o sim/build/conv2_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv2.sv
+Compilação: iverilog -g2012 -o sim/build/conv2_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv2.sv
 Simulação: vvp sim/build/conv2_ok.vvp
 conv1 + conv2 com 16 MACs, ordem adotada (hipotese 2):
   conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
@@ -29,5 +29,5 @@ ocupacao: busy conferido a cada ciclo entre o start e o done,
 pool2: 40000 valores conferidos (100 imagens x 400 bytes)
 Verificacoes: 40400 | Erros: 0
  *** TEST PASSED ***
-tb/tb_conv2.sv:315: $finish called at 67192120000 (1ps)
+tb/tb_conv2.sv:319: $finish called at 67192120000 (1ps)
 Código de saída do vvp: 0

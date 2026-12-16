@@ -25,7 +25,7 @@ mkdir -p sim/build sim/logs
 binario="sim/build/conv1_${modo}.vvp"
 log="sim/logs/conv1_${modo}.log"
 fontes=(rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv
-        rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv1.sv)
+        rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv1.sv)
 preproc="sim/build/conv_datapath_bug.sv"
 compilar=(iverilog -g2012)
 

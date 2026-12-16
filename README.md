@@ -7,7 +7,7 @@ Metas do Plano de Trabalho com resultados neste repositório:
 - **M2.1** (especificação numérica);
 - **M2.2** (unidade MAC INT8 e testbench);
 - **M2.3**, passos 1 a 3 (memória de parâmetros, buffers de ativação e controlador das convoluções, verificados em simulação; síntese não executada);
-- **M2.4**, passos 1 e 2 (conv1 e conv2 no caminho de dados, com pool1 e pool2 bit a bit nas 100 imagens);
+- **M2.4**, passos 1 a 3 (conv1, conv2, fc1 e fc2 no caminho de dados, com pool1, pool2, fc1 e fc2 bit a bit nas 100 imagens);
 - prévia da **M2.5** (síntese da MAC);
 - referência em software em C para a TSW.
 
@@ -26,15 +26,16 @@ Metas do Plano de Trabalho com resultados neste repositório:
 | Memória de parâmetros em RTL (M2.3, passo 1) | verificado em simulação: 61.706 valores conferidos (61.470 pesos + 236 vieses), 0 erros; latência conferida nas 6.790 leituras e retenção nos três bancos; com falha injetada, 2.527 erros e código 1 | `make sim-param` e `make sim-param-bug` ([detalhes](docs/memoria_parametros.md)) |
 | Buffers de ativação em RTL (M2.3, passo 2) | verificado em simulação: 78.400 valores das 100 imagens, 102.400 posições na visão 32 × 32 (24.000 de preenchimento) e os mapas de pool1, pool2, fc1 e fc2 pelas duas portas, 0 erros; latência conferida nas 86.773 leituras habilitadas, com igualdade entre as leituras habilitadas e as conferidas em cada porta; com falha injetada, 16.252 erros e código 1 | `make sim-act` e `make sim-act-bug` ([detalhes](docs/buffers_ativacao.md)) |
 | Controlador das convoluções (M2.3, passo 3) | verificado em simulação: 12 saídas em 13 comparações por ciclo nos 32.400 ciclos (8.400 da conv1 + 24.000 da conv2), endereço do peso conferido também por referência independente, `done` em 0 durante a leitura, habilitações desabilitadas no pulso de fim e cobertura dos 2.550 endereços medida nas saídas observadas, 421.230 verificações, 0 erros; com falha injetada, 4.200 erros e código 1 | `make vetores-ctrl`, `make sim-ctrl` e `make sim-ctrl-bug` ([detalhes](docs/controlador_conv.md)) |
-| Caminho de dados das convoluções (M2.4, passos 1 e 2) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros); com a conv1 e a conv2 encadeadas, pool2 das 100 imagens conferido bit a bit (40.000 valores, 0 erros) em 40.400 verificações, 1.576 bytes gravados (pool1 + pool2), um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done`, alto inclusive no ciclo do `done` (dois pulsos de `start` espúrio por imagem ignorados, nos ciclos 100 e 32.403); 32.408 ciclos por imagem (8.400 + 24.000 de leitura + 3 de latência + 5 de escoamento), dos quais 24.008 da conv2 (24.000 + 3 + 5); requantização conferida em 1.585 casos; com falha injetada no modo encadeado (M0 da conv1 na conv2), 17.189 erros no pool2 (vvp 1), e no passo 1 36.744 erros (vvp 1); na requantização, 216 erros (vvp 1) | `make vetores-pool1`, `make vetores-pool2`, `make sim-conv1`, `make sim-conv2` e os `-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
-| Camadas densas fc1, fc2 e fc3 no caminho de dados (M2.4) | a fazer | |
+| Caminho de dados das convoluções (M2.4, passos 1 e 2) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros); no recorte `CONV1_ONLY = 0` e `DENSE_EN = 0`, com a conv1 e a conv2 encadeadas, pool2 das 100 imagens conferido bit a bit (40.000 valores, 0 erros) em 40.400 verificações, 1.576 bytes gravados (pool1 + pool2), um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done`, alto inclusive no ciclo do `done` (dois pulsos de `start` espúrio por imagem ignorados, nos ciclos 100 e 32.403); 32.408 ciclos por imagem (8.400 + 24.000 de leitura + 3 de latência + 5 de escoamento), dos quais 24.008 da conv2 (24.000 + 3 + 5); requantização conferida em 1.585 casos; com falha injetada no recorte encadeado (M0 da conv1 na conv2), 17.189 erros no pool2 (vvp 1), e no passo 1 36.744 erros (vvp 1); na requantização, 216 erros (vvp 1) | `make vetores-pool1`, `make vetores-pool2`, `make sim-conv1`, `make sim-conv2` e os `-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
+| Caminho de dados completo até a fc2 (M2.4, passo 3) | verificado em simulação: sequência conv1 → conv2 → fc1 → fc2 nas 100 imagens; fc1 com 12.000 valores e fc2 com 8.400 conferidos bit a bit (20.400 no total, 20.800 verificações, 0 erros), 1.780 bytes gravados por imagem (pool1 + pool2 + fc1 + fc2), um pulso de `done` e `busy` sem lacuna, com três pulsos de `start` espúrio ignorados por imagem (ciclo 100, ciclo 32.403 e durante a gravação da fc1); 36.336 ciclos por imagem (32.400 + 3.920 de leitura + 8 do fim da conv2 + 1 de transição entre o pool2 e a fc1 + 7 do fim da fc2, sem ciclo próprio do `done`, que sobe após a última escrita), das densas 3.927 (3.200 da fc1 + 727 da fc2, sendo 720 de leitura + 3 de latência + 4 bytes válidos do último grupo, com o ciclo do `done` excluído dos contadores por convenção); controle de `rd1_off` conferido à parte nas 392.000 leituras densas (offset sem X/Z e igual ao termo); o pool2 foi conferido como diagnóstico (40.000 valores, 0 divergências) nas duas execuções; com falha injetada no M0 das densas, 4.764 erros nas densas e pool2 correto (vvp 1) | `make vetores-fc1`, `make vetores-fc2`, `make sim-fc12` e `make sim-fc12-bug` ([detalhes](docs/caminho_dados.md)) |
+| Camada densa fc3 e *logits* no caminho de dados (M2.4, passo 4) | a fazer | |
 
 Detalhes nos documentos:
 - [docs/especificacao_numeros.md](docs/especificacao_numeros.md): MACs, memória, ciclos e banda por camada;
 - [docs/memoria_parametros.md](docs/memoria_parametros.md): organização da memória de parâmetros, comandos e logs (M2.3, passo 1);
 - [docs/buffers_ativacao.md](docs/buffers_ativacao.md): organização das ativações e ordem das saídas adotada (M2.3, passo 2);
 - [docs/controlador_conv.md](docs/controlador_conv.md): interface, ciclos e verificação do controlador (M2.3, passo 3);
-- [docs/caminho_dados.md](docs/caminho_dados.md): requantização, caminho de dados das convoluções (conv1 e conv2), ciclos e verificação do pool1 e do pool2 (M2.4, passos 1 e 2);
+- [docs/caminho_dados.md](docs/caminho_dados.md): requantização, caminho de dados das convoluções e das camadas densas (conv1, conv2, fc1 e fc2), ciclos e verificação do pool1, do pool2, da fc1 e da fc2 (M2.4, passos 1 a 3);
 - [docs/sintese_mac.md](docs/sintese_mac.md): recursos e Fmax copiados dos relatórios do Quartus;
 - [docs/placa_de10_standard.md](docs/placa_de10_standard.md): o que o manual da placa registra sobre MSEL, gravação, relógios, pinos de teste, pontes HPS-FPGA e console serial.
 
@@ -100,7 +101,8 @@ rtl/param_mem.sv              ROM de parâmetros (pesos INT8 e vieses INT32, M2.
 rtl/act_buf.sv                buffers de ativação INT8 e logits (M2.3 passo 2)
 rtl/ctrl_conv.sv              controlador das convoluções, ordem alinhada à linha (M2.3 passo 3)
 rtl/requant.sv                requantização INT8 (M0 como entrada, SHIFT = 40)
-rtl/conv_datapath.sv          caminho de dados das convoluções conv1 + conv2 (M2.4)
+rtl/conv_datapath.sv          caminho de dados conv1 + conv2 + fc1 + fc2 (M2.4)
+rtl/ctrl_dense.sv             controlador das camadas densas fc1 e fc2 (M2.4, passo 3)
 rtl/init/                     bancos .mem derivados de mem/ por scripts/gerar_init_param.py
 tb/tb_mac_int8.sv             testbench autoverificável (modelo de referência a cada ciclo)
 tb/tb_param_mem.sv            testbench da ROM, lê mem/ e confere todos os endereços
@@ -108,17 +110,21 @@ tb/tb_act_buf.sv              testbench dos buffers, carrega as 100 imagens e co
 tb/tb_ctrl_conv.sv            testbench do controlador, compara os 32.400 ciclos com o rastro
 tb/tb_conv1.sv                testbench do caminho de dados no recorte da conv1 (pool1)
 tb/tb_conv2.sv                testbench do caminho conv1 → pool1 → conv2 → pool2 (pool2)
-Makefile                      alvos sim, sim-param, sim-act, sim-array, sim-ctrl, sim-requant, sim-conv1 e sim-conv2 (com -bug)
+tb/tb_fc12.sv                 testbench do caminho completo conv1 → conv2 → fc1 → fc2 (fc1 e fc2)
+Makefile                      alvos sim, sim-param, sim-act, sim-array, sim-ctrl, sim-requant, sim-conv1, sim-conv2 e sim-fc12 (com -bug)
 sim/run_sim.sh                compila e simula a MAC no Icarus (--bug para a falha injetada)
 sim/run_param_sim.sh          compila e simula a ROM de parâmetros (--bug idem)
 sim/run_act_sim.sh            compila e simula os buffers de ativação (--bug idem)
 sim/run_ctrl_sim.sh           compila e simula o controlador das convoluções (--bug idem)
 sim/run_conv1_sim.sh          compila e simula o caminho de dados da conv1 (--bug idem)
 sim/run_conv2_sim.sh          compila e simula o caminho de dados conv1 + conv2 (--bug idem)
+sim/run_fc12_sim.sh           compila e simula o caminho completo conv1 → conv2 → fc1 → fc2 (--bug idem)
 sim/vetores/ctrl_conv_h2.mem  rastro da hipótese 2, gerado por scripts/cronograma_saidas.py
 sim/vetores/pool1_ref.mem     pool1 das 100 imagens, exportado pela referência em C
 sim/vetores/pool2_ref.mem     pool2 das 100 imagens, exportado pela referência em C
-sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log, ctrl_conv_*.log e conv*_*.log
+sim/vetores/fc1_ref.mem       fc1 das 100 imagens (12.000 valores), exportada pela referência em C
+sim/vetores/fc2_ref.mem       fc2 das 100 imagens (8.400 valores), exportada pela referência em C
+sim/logs/                     sim_*.log, param_mem_*.log, act_buf_*.log, ctrl_conv_*.log, conv*_*.log e fc12_*.log
 docs/especificacao_numeros.md MACs, memória, ciclos e banda por camada (M2.1)
 docs/memoria_parametros.md    organização e verificação da ROM de parâmetros (M2.3)
 docs/buffers_ativacao.md      organização, endereçamento e estimativa de M10K das ativações (M2.3)
@@ -172,6 +178,12 @@ make sim-conv2     # TEST PASSED, 40.400 verificações, vvp retorna 0
 make sim-conv1-bug # TEST FAILED, 36.744 erros, vvp retorna 1
 make sim-conv2-bug # TEST FAILED, 17.189 erros, vvp retorna 1
 
+# 2c. Simular o caminho de dados completo até a fc2
+make vetores-fc1   # grava sim/vetores/fc1_ref.mem pela referência em C
+make vetores-fc2   # grava sim/vetores/fc2_ref.mem pela referência em C
+make sim-fc12      # TEST PASSED, 20.800 verificações (20.400 valores), vvp retorna 0
+make sim-fc12-bug  # TEST FAILED, erros > 0 nas densas, pool2 correto, vvp retorna 1
+
 # 3. Recalcular a estimativa de ciclos e conferir a especificação
 python3 scripts/contagem_ciclos.py --verificar docs/especificacao_numeros.md
 
@@ -201,6 +213,6 @@ bash ./medir_arm.sh
 ## Próximos passos (Plano de Trabalho)
 
 - M2.3: concluída em simulação: memória de parâmetros, buffers de ativação e controlador das convoluções; síntese não executada.
-- M2.4: passos 1 e 2 concluídos em simulação (conv1 e conv2 no caminho de dados, pool1 e pool2 bit a bit nas 100 imagens); faltam as camadas densas fc1, fc2 e fc3 e a equivalência bit a bit de ponta a ponta.
+- M2.4: passos 1 a 3 concluídos em simulação (conv1, conv2, fc1 e fc2 no caminho de dados, pool1, pool2, fc1 e fc2 bit a bit nas 100 imagens); falta a fc3 e a equivalência bit a bit dos *logits* de ponta a ponta.
 - M2.5: síntese do acelerador completo no Quartus Prime e atribuição de pinos da DE10-Standard.
 - M3.2 e M5.2: medir a T_HW pelo contador de ciclos no acelerador e calcular o speedup com a T_SW já medida no ARM Cortex-A9.

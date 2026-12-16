@@ -7,7 +7,7 @@ CFLAGS = -O2 -std=c11 -Wall -Wextra
 ARM_FLAGS = -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=hard -static
 LDLIBS = -lm
 
-.PHONY: pc arm freq-arm validar-pc vetores-pool1 vetores-pool2 acuracia clean
+.PHONY: pc arm freq-arm validar-pc vetores-pool1 vetores-pool2 vetores-fc1 vetores-fc2 acuracia clean
 
 pc: lenet5_int8
 
@@ -62,6 +62,30 @@ vetores-pool2: pc
 	  printf '%s\n' "# Comando: sw/lenet5_int8 mem 2 --exportar-pool2 sim/vetores/pool2_ref.mem (na raiz)"; \
 	  printf '%s\n' "# codigo de saida: $$codigo"; printf '%s\n' "" "$$saida"; \
 	} > sw/logs/sw_pool2_export.log; \
+	exit "$$codigo"
+
+# Vetor da fc2 das 100 imagens (84 neuronios x 100 = 8.400 valores), lido por
+# tb/tb_fc12.sv. Grava em sim/vetores/, fora de mem/, que nunca muda.
+vetores-fc2: pc
+	@set -e; cd ..; mkdir -p sim/vetores sw/logs; \
+	codigo=0; saida=$$(sw/lenet5_int8 mem 2 --exportar-fc2 sim/vetores/fc2_ref.mem 2>&1) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	{ printf '%s\n' '# Exportacao da fc2 para o testbench do caminho de dados'; \
+	  printf '%s\n' "# Comando: sw/lenet5_int8 mem 2 --exportar-fc2 sim/vetores/fc2_ref.mem (na raiz)"; \
+	  printf '%s\n' "# codigo de saida: $$codigo"; printf '%s\n' "" "$$saida"; \
+	} > sw/logs/sw_fc2_export.log; \
+	exit "$$codigo"
+
+# Vetor da fc1 das 100 imagens (120 neuronios x 100 = 12.000 valores), lido por
+# tb/tb_fc12.sv. Grava em sim/vetores/, fora de mem/, que nunca muda.
+vetores-fc1: pc
+	@set -e; cd ..; mkdir -p sim/vetores sw/logs; \
+	codigo=0; saida=$$(sw/lenet5_int8 mem 2 --exportar-fc1 sim/vetores/fc1_ref.mem 2>&1) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	{ printf '%s\n' '# Exportacao da fc1 para o testbench do caminho de dados'; \
+	  printf '%s\n' "# Comando: sw/lenet5_int8 mem 2 --exportar-fc1 sim/vetores/fc1_ref.mem (na raiz)"; \
+	  printf '%s\n' "# codigo de saida: $$codigo"; printf '%s\n' "" "$$saida"; \
+	} > sw/logs/sw_fc1_export.log; \
 	exit "$$codigo"
 
 # Acuracia INT8 nas 10.000 imagens do MNIST. Os arquivos .gz do conjunto de

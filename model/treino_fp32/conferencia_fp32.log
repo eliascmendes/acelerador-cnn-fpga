@@ -1,0 +1,37 @@
+OK   replicas.json: dez sementes, 0 a 9
+OK   conjunto de teste: 10000 imagens e 10000 rotulos
+
+Semente | registrados | recalculados | diferenca
+--------|-------------|--------------|----------
+OK   s0_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      0 |        9901 |         9901 |        +0
+OK   semente 0: FP32 recalculada 9901 = registrada 9901
+OK   s1_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      1 |        9888 |         9888 |        +0
+OK   semente 1: FP32 recalculada 9888 = registrada 9888
+OK   s2_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      2 |        9868 |         9868 |        +0
+OK   semente 2: FP32 recalculada 9868 = registrada 9868
+OK   s3_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      3 |        9879 |         9879 |        +0
+OK   semente 3: FP32 recalculada 9879 = registrada 9879
+OK   s4_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      4 |        9869 |         9869 |        +0
+OK   semente 4: FP32 recalculada 9869 = registrada 9869
+OK   s5_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      5 |        9835 |         9835 |        +0
+OK   semente 5: FP32 recalculada 9835 = registrada 9835
+OK   s6_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      6 |        9874 |         9874 |        +0
+OK   semente 6: FP32 recalculada 9874 = registrada 9874
+OK   s7_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      7 |        9906 |         9906 |        +0
+OK   semente 7: FP32 recalculada 9906 = registrada 9906
+OK   s8_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      8 |        9898 |         9898 |        +0
+OK   semente 8: FP32 recalculada 9898 = registrada 9898
+OK   s9_t8.pt: ordem dos nomes em data.pkl (conv1, conv2, fc1, fc2, fc3, peso e vies)
+      9 |        9895 |         9895 |        +0
+OK   semente 9: FP32 recalculada 9895 = registrada 9895
+
+RESULTADO: APROVADO, 0 erros, 10 de 10 sementes conferidas

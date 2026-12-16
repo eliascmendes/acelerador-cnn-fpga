@@ -5,8 +5,9 @@
 # logs de evidência.
 .PHONY: sim sim-bug sim-param sim-param-bug sim-act sim-act-bug sim-array \
         sim-array-bug sim-ctrl sim-ctrl-bug sim-conv1 sim-conv1-bug \
-        sim-conv2 sim-conv2-bug \
+        sim-conv2 sim-conv2-bug sim-fc12 sim-fc12-bug \
         sim-requant sim-requant-bug vetores-pool1 vetores-pool2 \
+        vetores-fc1 vetores-fc2 \
         vetores-requant conferir-pool1 cronograma vetores-ctrl init clean
 
 sim:
@@ -76,6 +77,17 @@ sim-conv2-bug:
 	printf '%s\n' "$$saida"; \
 	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
 
+# Caminho de dados completo (M2.4, passo 3): conv1, conv2, fc1 e fc2
+# encadeadas, com os 20.400 valores das densas conferidos bit a bit contra
+# sim/vetores/fc1_ref.mem e sim/vetores/fc2_ref.mem.
+sim-fc12:
+	./sim/run_fc12_sim.sh
+
+sim-fc12-bug:
+	@codigo=0; saida=$$(./sim/run_fc12_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
+
 # Requantização isolada (M2.4, passo 1), contra vetores gerados fora do RTL.
 sim-requant:
 	./sim/run_requant_sim.sh
@@ -96,6 +108,14 @@ vetores-pool1:
 # Vetor do pool2 das 100 imagens, exportado pela referência em C.
 vetores-pool2:
 	$(MAKE) -C sw vetores-pool2
+
+# Vetor da fc1 das 100 imagens (12.000 valores), exportado pela referência em C.
+vetores-fc1:
+	$(MAKE) -C sw vetores-fc1
+
+# Vetor da fc2 das 100 imagens (8.400 valores), exportado pela referência em C.
+vetores-fc2:
+	$(MAKE) -C sw vetores-fc2
 
 # Confere o vetor do pool1 contra um recálculo direto de mem/, sem o código do C.
 conferir-pool1:
@@ -120,4 +140,6 @@ clean:
 	      sim/build/ctrl_ok.vvp sim/build/ctrl_bug.vvp \
 	      sim/build/conv1_ok.vvp sim/build/conv1_bug.vvp \
 	      sim/build/conv2_ok.vvp sim/build/conv2_bug.vvp \
+	      sim/build/fc12_ok.vvp sim/build/fc12_bug.vvp \
+	      sim/build/conv_datapath_fc12_bug.sv \
 	      sim/build/requant_ok.vvp sim/build/requant_bug.vvp

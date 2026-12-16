@@ -1,0 +1,122 @@
+# Conferencia das evidencias do treino em FP32
+# Comando: /usr/bin/python3 scripts/conferir_treino_fp32.py
+# Executado em 2026-12-16T09:47:42-03:00 em /home/eliasmendes/dev/TCC
+
+## (a) sha256sum -c dos dez modelos
+OK   arquivos conferidos: esperado 10, obtido 10
+OK   arquivos OK: esperado 10, obtido 10
+OK   codigo de saida do sha256sum: esperado 0, obtido 0
+
+## (b) acuracias e delta A em replicas.json, replicas.log e README
+OK   linhas de sementes: esperado 10, obtido 10
+OK   linhas de threads configuradas: esperado 6, obtido 6
+OK   sementes 0 a 9: esperado [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], obtido [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+OK   threads configuradas: esperado [1, 2, 4, 6, 12, 16], obtido [1, 2, 4, 6, 12, 16]
+OK   linhas de replicas.log: esperado 16, obtido 16
+OK   delta_pp registrado sementes s0 t8: esperado 0.0, obtido 0.0
+OK   replicas.log sementes s0 t8 (FP32 99.01, INT8 99.01, delta +0.00): esperado FP32 99.01 INT8 99.01 delta +0.00, obtido FP32 99.01 INT8 99.01 delta +0.00
+OK   delta_pp registrado sementes s1 t8: esperado 0.01, obtido 0.01
+OK   replicas.log sementes s1 t8 (FP32 98.88, INT8 98.87, delta +0.01): esperado FP32 98.88 INT8 98.87 delta +0.01, obtido FP32 98.88 INT8 98.87 delta +0.01
+OK   delta_pp registrado sementes s2 t8: esperado 0.0, obtido 0.0
+OK   replicas.log sementes s2 t8 (FP32 98.68, INT8 98.68, delta +0.00): esperado FP32 98.68 INT8 98.68 delta +0.00, obtido FP32 98.68 INT8 98.68 delta +0.00
+OK   delta_pp registrado sementes s3 t8: esperado 0.0, obtido 0.0
+OK   replicas.log sementes s3 t8 (FP32 98.79, INT8 98.79, delta +0.00): esperado FP32 98.79 INT8 98.79 delta +0.00, obtido FP32 98.79 INT8 98.79 delta +0.00
+OK   delta_pp registrado sementes s4 t8: esperado -0.02, obtido -0.02
+OK   replicas.log sementes s4 t8 (FP32 98.69, INT8 98.71, delta -0.02): esperado FP32 98.69 INT8 98.71 delta -0.02, obtido FP32 98.69 INT8 98.71 delta -0.02
+OK   delta_pp registrado sementes s5 t8: esperado 0.0, obtido 0.0
+OK   replicas.log sementes s5 t8 (FP32 98.35, INT8 98.35, delta +0.00): esperado FP32 98.35 INT8 98.35 delta +0.00, obtido FP32 98.35 INT8 98.35 delta +0.00
+OK   delta_pp registrado sementes s6 t8: esperado -0.01, obtido -0.01
+OK   replicas.log sementes s6 t8 (FP32 98.74, INT8 98.75, delta -0.01): esperado FP32 98.74 INT8 98.75 delta -0.01, obtido FP32 98.74 INT8 98.75 delta -0.01
+OK   delta_pp registrado sementes s7 t8: esperado 0.0, obtido 0.0
+OK   replicas.log sementes s7 t8 (FP32 99.06, INT8 99.06, delta +0.00): esperado FP32 99.06 INT8 99.06 delta +0.00, obtido FP32 99.06 INT8 99.06 delta +0.00
+OK   delta_pp registrado sementes s8 t8: esperado 0.0, obtido 0.0
+OK   replicas.log sementes s8 t8 (FP32 98.98, INT8 98.98, delta +0.00): esperado FP32 98.98 INT8 98.98 delta +0.00, obtido FP32 98.98 INT8 98.98 delta +0.00
+OK   delta_pp registrado sementes s9 t8: esperado 0.01, obtido 0.01
+OK   replicas.log sementes s9 t8 (FP32 98.95, INT8 98.94, delta +0.01): esperado FP32 98.95 INT8 98.94 delta +0.01, obtido FP32 98.95 INT8 98.94 delta +0.01
+OK   delta_pp registrado arredondamento s0 t1: esperado -0.02, obtido -0.02
+OK   replicas.log arredondamento s0 t1 (FP32 99.02, INT8 99.04, delta -0.02): esperado FP32 99.02 INT8 99.04 delta -0.02, obtido FP32 99.02 INT8 99.04 delta -0.02
+OK   delta_pp registrado arredondamento s0 t2: esperado -0.02, obtido -0.02
+OK   replicas.log arredondamento s0 t2 (FP32 98.85, INT8 98.87, delta -0.02): esperado FP32 98.85 INT8 98.87 delta -0.02, obtido FP32 98.85 INT8 98.87 delta -0.02
+OK   delta_pp registrado arredondamento s0 t4: esperado 0.0, obtido 0.0
+OK   replicas.log arredondamento s0 t4 (FP32 98.92, INT8 98.92, delta +0.00): esperado FP32 98.92 INT8 98.92 delta +0.00, obtido FP32 98.92 INT8 98.92 delta +0.00
+OK   delta_pp registrado arredondamento s0 t6: esperado -0.01, obtido -0.01
+OK   replicas.log arredondamento s0 t6 (FP32 98.99, INT8 99.00, delta -0.01): esperado FP32 98.99 INT8 99.00 delta -0.01, obtido FP32 98.99 INT8 99.00 delta -0.01
+OK   delta_pp registrado arredondamento s0 t12: esperado 0.01, obtido 0.01
+OK   replicas.log arredondamento s0 t12 (FP32 98.95, INT8 98.94, delta +0.01): esperado FP32 98.95 INT8 98.94 delta +0.01, obtido FP32 98.95 INT8 98.94 delta +0.01
+OK   delta_pp registrado arredondamento s0 t16: esperado 0.02, obtido 0.02
+OK   replicas.log arredondamento s0 t16 (FP32 98.95, INT8 98.93, delta +0.02): esperado FP32 98.95 INT8 98.93 delta +0.02, obtido FP32 98.95 INT8 98.93 delta +0.02
+OK   tabela do README (sementes): linhas: esperado 10, obtido 10
+OK   README (sementes), semente 0: linha completa: esperado | 0 | 99,01 | 99,01 | 0,00 |, obtido | 0 | 99,01 | 99,01 | 0,00 |
+OK   README (sementes), semente 1: linha completa: esperado | 1 | 98,88 | 98,87 | +0,01 |, obtido | 1 | 98,88 | 98,87 | +0,01 |
+OK   README (sementes), semente 2: linha completa: esperado | 2 | 98,68 | 98,68 | 0,00 |, obtido | 2 | 98,68 | 98,68 | 0,00 |
+OK   README (sementes), semente 3: linha completa: esperado | 3 | 98,79 | 98,79 | 0,00 |, obtido | 3 | 98,79 | 98,79 | 0,00 |
+OK   README (sementes), semente 4: linha completa: esperado | 4 | 98,69 | 98,71 | −0,02 |, obtido | 4 | 98,69 | 98,71 | −0,02 |
+OK   README (sementes), semente 5: linha completa: esperado | 5 | 98,35 | 98,35 | 0,00 |, obtido | 5 | 98,35 | 98,35 | 0,00 |
+OK   README (sementes), semente 6: linha completa: esperado | 6 | 98,74 | 98,75 | −0,01 |, obtido | 6 | 98,74 | 98,75 | −0,01 |
+OK   README (sementes), semente 7: linha completa: esperado | 7 | 99,06 | 99,06 | 0,00 |, obtido | 7 | 99,06 | 99,06 | 0,00 |
+OK   README (sementes), semente 8: linha completa: esperado | 8 | 98,98 | 98,98 | 0,00 |, obtido | 8 | 98,98 | 98,98 | 0,00 |
+OK   README (sementes), semente 9: linha completa: esperado | 9 | 98,95 | 98,94 | +0,01 |, obtido | 9 | 98,95 | 98,94 | +0,01 |
+OK   tabela do README (ensaios de threads): linhas: esperado 6, obtido 6
+OK   README (ensaios de threads), threads 1: linha completa: esperado | 1 | 99,02 | 99,04 | −0,02 |, obtido | 1 | 99,02 | 99,04 | −0,02 |
+OK   README (ensaios de threads), threads 2: linha completa: esperado | 2 | 98,85 | 98,87 | −0,02 |, obtido | 2 | 98,85 | 98,87 | −0,02 |
+OK   README (ensaios de threads), threads 4: linha completa: esperado | 4 | 98,92 | 98,92 | 0,00 |, obtido | 4 | 98,92 | 98,92 | 0,00 |
+OK   README (ensaios de threads), threads 6: linha completa: esperado | 6 | 98,99 | 99,00 | −0,01 |, obtido | 6 | 98,99 | 99,00 | −0,01 |
+OK   README (ensaios de threads), threads 12: linha completa: esperado | 12 | 98,95 | 98,94 | +0,01 |, obtido | 12 | 98,95 | 98,94 | +0,01 |
+OK   README (ensaios de threads), threads 16: linha completa: esperado | 16 | 98,95 | 98,93 | +0,02 |, obtido | 16 | 98,95 | 98,93 | +0,02 |
+OK   sementes: fp32 minimo: esperado 98.35, obtido 98.35
+OK   sementes: fp32 maximo: esperado 99.06, obtido 99.06
+OK   sementes: fp32 medio: esperado 98.81, obtido 98.81
+OK   sementes: int8 minimo: esperado 98.35, obtido 98.35
+OK   sementes: int8 maximo: esperado 99.06, obtido 99.06
+OK   sementes: int8 medio: esperado 98.81, obtido 98.81
+OK   sementes: delta minimo: esperado -0.02, obtido -0.02
+OK   sementes: delta maximo: esperado 0.01, obtido 0.01
+OK   sementes: delta medio: esperado -0.001, obtido -0.001
+OK   ensaios de threads: fp32 minimo: esperado 98.85, obtido 98.85
+OK   ensaios de threads: fp32 maximo: esperado 99.02, obtido 99.02
+OK   ensaios de threads: fp32 medio: esperado 98.95, obtido 98.95
+OK   ensaios de threads: int8 minimo: esperado 98.87, obtido 98.87
+OK   ensaios de threads: int8 maximo: esperado 99.04, obtido 99.04
+OK   ensaios de threads: int8 medio: esperado 98.95, obtido 98.95
+OK   ensaios de threads: delta minimo: esperado -0.02, obtido -0.02
+OK   ensaios de threads: delta maximo: esperado 0.02, obtido 0.02
+OK   ensaios de threads: delta medio: esperado -0.003, obtido -0.003
+OK   README com os resumos de sementes: esperado presente, obtido presente
+OK   README com os resumos de ensaios de threads: esperado presente, obtido presente
+
+## (c) conjectura de delta A da rede do circuito
+OK   100 - 99,05 (p.p.): esperado 0.95, obtido 0.95
+
+## (d) grade.log
+OK   combinacoes em grade.log: esperado 77, obtido 77
+OK   menor distancia absoluta (valor): esperado 5.97e-06, obtido 5.97e-06
+OK   linha de menor distancia: esperado 0.28479996508161226, obtido 0.28479996508161226
+OK   cbwr da menor distancia: esperado cbwr=COMPATIBLE, obtido cbwr=COMPATIBLE
+OK   thr da menor distancia: esperado 4, obtido 4
+OK   README com a menor distancia corrigida: esperado presente, obtido presente
+
+## (e) correlacoes de inicial.log e de replicas.json
+OK   sementes em inicial.log: esperado 8, obtido 8
+OK   semente 0: menor correlacao: esperado 0.406, obtido 0.406
+OK   semente 0: maior correlacao: esperado 0.833, obtido 0.833
+OK   outras 7 sementes: maior modulo: esperado 0.099, obtido 0.099
+OK   outras 7 sementes: maior modulo <= 0,10: esperado True, obtido True
+OK   README com as correlacoes iniciais: esperado presente, obtido presente
+OK   semente 0 treinada: menor correlacao: esperado 0.9412, obtido 0.9412
+OK   semente 0 treinada: maior correlacao: esperado 0.9995, obtido 0.9995
+OK   pesos INT8 diferentes na conv1: esperado 117, obtido 117
+OK   pesos INT8 diferentes na conv2: esperado 2042, obtido 2042
+OK   pesos INT8 diferentes na fc1: esperado 41836, obtido 41836
+OK   pesos INT8 diferentes na fc2: esperado 9528, obtido 9528
+OK   pesos INT8 diferentes na fc3: esperado 831, obtido 831
+OK   README com correlacao e diferencas de pesos: esperado presente, obtido presente
+OK   valida.log: acertos INT8: esperado 9905, obtido 9905
+OK   valida.log: logits divergentes: esperado 0, obtido 0
+
+## (f) acuracia INT8 da rede do circuito pela referencia em C
+OK   codigo de saida da referencia em C: esperado 0, obtido 0
+OK   acertos INT8 nas 10000 imagens: esperado 9905, obtido 9905
+OK   linha de acuracia: esperado 99.05% (9905 de 10000), obtido presente
+OK   log salvo sw/logs/acuracia_int8_10000.log: esperado acertos: 9905, obtido presente
+
+RESULTADO: APROVADO, 0 erros

@@ -1,8 +1,8 @@
-# Caminho de dados das convoluções (M2.4, passos 1 e 2)
+# Caminho de dados das convoluções e das camadas densas (M2.4, passos 1 a 3)
 
-O caminho de dados liga o controlador das convoluções, a memória de parâmetros, os buffers de ativação, as 16 MACs, a requantização e o *pooling* 2 × 2 fundido. No passo 2 ele encadeia, para cada imagem, a conv1 e a conv2: lê a imagem de 28 × 28 do buffer, grava o pool1 (6 × 14 × 14), lê o pool1 do buffer e grava o pool2 (16 × 5 × 5), os dois mapas bit a bit iguais à referência em C, que por sua vez coincide bit a bit com o *golden model* em Python. Os módulos são `rtl/requant.sv` e `rtl/conv_datapath.sv`, os bancos de testes são `tb/tb_requant.sv`, `tb/tb_conv1.sv` e `tb/tb_conv2.sv` e a verificação roda no Icarus Verilog 12 com `make sim-requant`, `make sim-requant-bug`, `make sim-conv1`, `make sim-conv1-bug`, `make sim-conv2` e `make sim-conv2-bug`.
+O caminho de dados liga o controlador das convoluções, o controlador das camadas densas, a memória de parâmetros, os buffers de ativação, as 16 MACs, a requantização e o *pooling* 2 × 2 fundido. No passo 3 ele encadeia, para cada imagem, a conv1, a conv2, a fc1 e a fc2: lê a imagem de 28 × 28 do buffer, grava o pool1 (6 × 14 × 14), lê o pool1 do buffer e grava o pool2 (16 × 5 × 5), lê o pool2 do buffer e grava a fc1 (120 neurônios) e lê a fc1 do buffer e grava a fc2 (84 neurônios). Os mapas de pool1, pool2, fc1 e fc2 são bit a bit iguais à referência em C, que por sua vez coincide bit a bit com o *golden model* em Python. Os módulos são `rtl/requant.sv`, `rtl/conv_datapath.sv` e `rtl/ctrl_dense.sv`, os bancos de testes são `tb/tb_requant.sv`, `tb/tb_conv1.sv`, `tb/tb_conv2.sv` e `tb/tb_fc12.sv` e a verificação roda no Icarus Verilog 12 com `make sim-requant`, `make sim-requant-bug`, `make sim-conv1`, `make sim-conv1-bug`, `make sim-conv2`, `make sim-conv2-bug`, `make sim-fc12` e `make sim-fc12-bug`. O banco confere ainda, fora das 20.800 verificações, o controle de `rd1_off` nas 3.920 leituras densas de cada imagem (392.000 no total).
 
-O passo 1 cobriu a conv1 isolada (`CONV1_ONLY = 1` no caminho de dados). O passo 2 acrescenta a conv2 no modo padrão (`CONV1_ONLY = 0`), com as duas camadas encadeadas por imagem; as camadas densas fc1, fc2 e fc3 ficam para o passo seguinte da M2.4. O controlador já era o mesmo `ctrl_conv`, cujo parâmetro `CONV1_ONLY` tem valor padrão 0 e emite a sequência completa de 8.400 + 24.000 = 32.400 ciclos.
+O passo 1 cobriu a conv1 isolada (`CONV1_ONLY = 1` no caminho de dados). O passo 2 acrescentou a conv2 no recorte do passo 2 (`CONV1_ONLY = 0`, `DENSE_EN = 0`), com as duas camadas encadeadas por imagem. O passo 3 acrescenta a fc1 e a fc2 (`DENSE_EN = 1` no modo padrão); a fc3 e os *logits* ficam para o passo seguinte da M2.4. O parâmetro `CONV1_ONLY` preserva o recorte do passo 1; o parâmetro `DENSE_EN` desliga as densas e preserva o recorte do passo 2. O controlador das convoluções já era o mesmo `ctrl_conv`, cujo parâmetro `CONV1_ONLY` tem valor padrão 0 e emite a sequência completa de 8.400 + 24.000 = 32.400 ciclos. No modo padrão (`CONV1_ONLY = 0`, `DENSE_EN = 1`) o caminho termina na fc2 e mede 36.336 ciclos por imagem; o recorte de 32.408 ciclos, encerrado no pool2, exige `CONV1_ONLY = 0` e `DENSE_EN = 0`.
 
 ## Requantização
 
@@ -12,13 +12,13 @@ A conta, igual à da [especificação numérica](especificacao_numeros.md) e à 
 y = limitar( ((acc + bias) * M0 + 2^(SHIFT-1)) >>> SHIFT , 0 , 127 )
 ```
 
-`acc` é o acumulador do MAC (int32 com sinal, sem o viés), `bias` é o viés int32 com sinal do canal e `m0` é o multiplicador da camada, com 31 bits de magnitude em porta de 32 bits com sinal, lido de `mem/quant_params.json` (conv1: 1.640.912.633; conv2: 1.323.818.692). `SHIFT` é parâmetro do módulo (R = 40 nas quatro camadas requantizadas), sem número mágico no corpo.
+`acc` é o acumulador do MAC (int32 com sinal, sem o viés), `bias` é o viés int32 com sinal do canal (convoluções) ou do neurônio (camadas densas) e `m0` é o multiplicador da camada, com 31 bits de magnitude em porta de 32 bits com sinal, lido de `mem/quant_params.json` (conv1: 1.640.912.633; conv2: 1.323.818.692; fc1: 2.045.994.442; fc2: 1.810.515.054). `SHIFT` é parâmetro do módulo (R = 40 nas quatro camadas requantizadas), sem número mágico no corpo.
 
-A interface do `requant` mudou no passo 2: `M0` deixou de ser parâmetro e passou a ser a entrada `m0` (32 bits com sinal), para que o mesmo multiplicador de 64 bits seja reutilizado pela conv1 e pela conv2. O caminho de dados escolhe o M0 pelo `layer` do grupo, registrado no contexto do estágio 2; o `tb/tb_requant.sv` continua injetando o M0 da conv1 na entrada e confere os mesmos 1.585 casos.
+A interface do `requant` mudou no passo 2: `M0` deixou de ser parâmetro e passou a ser a entrada `m0` (32 bits com sinal), para que o mesmo multiplicador de 64 bits seja reutilizado pelas camadas. O caminho de dados escolhe o M0 pelo `layer` do grupo, registrado no contexto do estágio 2 (conv1, conv2, fc1 ou fc2); o `tb/tb_requant.sv` continua injetando o M0 da conv1 na entrada e confere os mesmos 1.585 casos. O passo 3 não alterou o módulo `requant`: só acrescentou os dois valores de M0 das densas e o viés por neurônio na entrada de cada pista.
 
-A aritmética é feita em 64 bits com sinal, com extensão de sinal explícita nos três operandos (`acc64`, `bias64`, `m064`). A largura do produto inclui o viés: |acc| ≤ N × 127 × 127 e |bias| ≤ o maior viés da camada em `mem/`. O caso mais largo é a fc1, com (400 × 127 × 127 + 481) × 2.045.994.442 = 13.200.921.865.333.802, que ocupa 54 bits de magnitude e 55 bits na representação com sinal; na conv1, (403.225 + 6.426) × 1.640.912.633 = 672.201.501.021.083, 50 bits de magnitude. M0 < 2^31, isto é, 31 bits de magnitude em porta de 32 bits com sinal; os valores da conv1 e da conv2, 1.640.912.633 e 1.323.818.692, estão abaixo de 2^31 = 2.147.483.648. Os 64 bits implementados comportam as quatro camadas requantizadas com folga. O deslocamento é aritmético (`>>>`), que para valores negativos equivale ao piso da divisão por 2^40, o mesmo `floor_shift` da referência. A soma de 2^39 antes do deslocamento arredonda para o inteiro mais próximo; o limite inferior em 0 aplica a ReLU e o superior em 127 satura a faixa INT8.
+A aritmética é feita em 64 bits com sinal, com extensão de sinal explícita nos três operandos (`acc64`, `bias64`, `m064`). A largura do produto inclui o viés: |acc| ≤ N × 127 × 127 e |bias| ≤ o maior viés da camada em `mem/`. O caso mais largo é a fc1, com (400 × 127 × 127 + 481) × 2.045.994.442 = 13.200.921.865.333.802, que ocupa 54 bits de magnitude e 55 bits na representação com sinal; na conv1, (403.225 + 6.426) × 1.640.912.633 = 672.201.501.021.083, 50 bits de magnitude. M0 < 2^31, isto é, 31 bits de magnitude em porta de 32 bits com sinal; os valores das quatro camadas, 1.640.912.633, 1.323.818.692, 2.045.994.442 e 1.810.515.054, estão abaixo de 2^31 = 2.147.483.648. Os 64 bits implementados comportam as quatro camadas requantizadas com folga. O deslocamento é aritmético (`>>>`), que para valores negativos equivale ao piso da divisão por 2^40, o mesmo `floor_shift` da referência. A soma de 2^39 antes do deslocamento arredonda para o inteiro mais próximo; o limite inferior em 0 aplica a ReLU e o superior em 127 satura a faixa INT8.
 
-A saída é registrada: `valid_out` acompanha `valid_in` um ciclo depois, o que deixa a requantização em um estágio próprio do caminho de dados. O módulo é parametrizável em `ACC_W` e `SHIFT` e já é usado tal como está pela conv2; será reutilizado pela fc1 e pela fc2 nos passos seguintes, cada uma fornecendo o seu `m0`.
+A saída é registrada: `valid_out` acompanha `valid_in` um ciclo depois, o que deixa a requantização em um estágio próprio do caminho de dados. O módulo é parametrizável em `ACC_W` e `SHIFT` e é usado tal como está pelas quatro camadas requantizadas; nas convoluções o viés é um só por grupo (o canal), e nas densas cada pista recebe o viés do seu neurônio.
 
 O viés entra aqui, e não no acumulador, para que o acumulador do MAC comece em zero e o produto escalar fique inteiro dentro da MAC.
 
@@ -54,11 +54,11 @@ O *pooling* usa `s3_layer`: na conv1, o último termo do grupo é 24 e o escoame
 
 A linha do pool1 tem 14 bytes e a do pool2 tem 5 bytes, e o `act_buf` tem uma única porta de escrita de 1 byte por ciclo. Quando a linha ímpar fecha, na conv1 os bytes são escoados nos ciclos seguintes (8 do grupo 0, 6 do grupo 1); na conv2 são 5 bytes. O escoamento não custa ciclos de leitura: corre em paralelo ao grupo seguinte. Os bytes ficam em registradores (`pmax`, `prow`), e não em blocos M10K; a inferência de M10K para o `act_buf` é assunto da síntese (M2.5).
 
-`done` sai quando o último grupo da última camada da sequência chega ao estágio de *pooling* e o escoamento termina, isto é, com o pool completo no `act_buf`: no modo `CONV1_ONLY = 1`, no último grupo da conv1 (canal 5, linha 27, grupo 1); no modo padrão, no último grupo da conv2 (canal 15, linha 9, grupo 0). `busy` sobe no aceite do `start` e fica alto em todos os ciclos seguintes, inclusive no ciclo em que `done` sobe; só desce no ciclo seguinte, sem lacuna: cobre a leitura, os três ciclos em que o último grupo ainda atravessa a memória, a MAC e a requantização depois do último pedido, e o escoamento. Um pulso de `start` com `busy = 1` (ou, de forma equivalente, com o registro de execução `run` em 1) é ignorado por inteiro: não chega ao controlador, não zera `drain_left`, não zera `pool_writes` e não encurta o escoamento; a mesma condição de aceite (`start` com `run = 0`) vale para o controlador, para o registro de execução, para o escoamento e para o contador de bytes. A porta da imagem fica fechada enquanto `busy = 1`. A imagem é escrita pela porta de 1 byte antes do `start`; no sistema completo será a carga da M3.1.
+`done` sai quando o último grupo da última camada da sequência terminou de ser gravado no `act_buf`. Nos recortes das convoluções (`CONV1_ONLY = 1` ou `DENSE_EN = 0`) o fim vem do caminho do *pooling*: `end_seen` sobe quando o último grupo da última camada chega ao estágio de *pooling* (`ultimo_grupo`) e o `done` é `conv_end = end_seen & ~drain_we`, depois do escoamento do pool; no modo `CONV1_ONLY = 1`, no último grupo da conv1 (canal 5, linha 27, grupo 1), e no recorte `CONV1_ONLY = 0` e `DENSE_EN = 0`, no último grupo da conv2 (canal 15, linha 9, grupo 0). No modo padrão (`CONV1_ONLY = 0`, `DENSE_EN = 1`), o `done` vem do caminho das densas: a fc2 não passa pelo *pooling*; o último grupo da fc2 vai da requantização ao registrador `d_res`, sem `s3_end`, e escoa um byte por ciclo pelo `d_drain_we`; `d_end_seen` sobe em `d_s3_end` no último termo do último grupo da fc2 (`layer = 3`, `grp = G_D2 - 1`) e o `done` é `d_final_done = d_end_seen & ~d_drain_we`, depois dos 4 bytes válidos do último grupo. No modo padrão o `conv_end` continua existindo, mas marca apenas o fim do pool2 (a sua última escrita) e é o que arma o controlador denso; na imagem 0, na borda 36.332, `d_s3_end = 1` e `s3_end = 0`, seguidos das quatro escritas do último grupo da fc2. O pulso sobe logo após a última escrita, sem ciclo próprio de pulso. O registro de execução `run` é armado no aceite do `start` (`start` com `run = 0`) e só cai depois do `done`; `busy = run | start`, de modo que `busy` já vale 1 no próprio ciclo do pulso `start` aceito, quando `run` ainda é 0, e permanece em 1 até o ciclo do `done`, sem lacuna, descendo no ciclo seguinte. O sinal cobre a leitura, os três ciclos em que o último grupo ainda atravessa a memória, a MAC e a requantização depois do último pedido, e o escoamento. Um pulso de `start` com `run = 1` é ignorado por inteiro: não chega ao controlador, não zera `drain_left`, não zera `pool_writes` e não encurta o escoamento; a condição de aceite (`start` com `run = 0`) vale para o controlador, para o registro de execução, para o escoamento e para o contador de bytes. A porta da imagem fica fechada enquanto `busy = 1`. A imagem é escrita pela porta de 1 byte antes do `start`; no sistema completo será a carga da M3.1.
 
 ### Encadeamento da conv1 e da conv2
 
-No modo padrão (`CONV1_ONLY = 0`), o controlador passa dos 8.400 pedidos da conv1 para os 24.000 da conv2 sem ciclo morto: a `layer` muda de 0 para 1 no ciclo seguinte ao último pedido da conv1. O último grupo da conv1 e o escoamento do pool1 atravessam o caminho em paralelo aos primeiros pedidos da conv2, de modo que o total entre o `start` e o `done` é 8.400 + 24.000 + 3 + 5 = 32.408 ciclos. A conv2 lê o `pool1` que a conv1 acabou de gravar no `act_buf` e grava o `pool2` no mesmo buffer; não há cópia intermediária.
+No recorte `CONV1_ONLY = 0` e `DENSE_EN = 0` (passo 2), o controlador passa dos 8.400 pedidos da conv1 para os 24.000 da conv2 sem ciclo morto: a `layer` muda de 0 para 1 no ciclo seguinte ao último pedido da conv1. O último grupo da conv1 e o escoamento do pool1 atravessam o caminho em paralelo aos primeiros pedidos da conv2, de modo que o total entre o `start` e o `done` é 8.400 + 24.000 + 3 + 5 = 32.408 ciclos, só até o pool2. No modo padrão (`DENSE_EN = 1`), a fc1 e a fc2 são emendadas depois do pool2 e o total é 36.336 ciclos, como a seção de ciclos do encadeamento completo mostra. A conv2 lê o `pool1` que a conv1 acabou de gravar no `act_buf` e grava o `pool2` no mesmo buffer; não há cópia intermediária.
 
 ### Contagem de ciclos
 
@@ -69,9 +69,44 @@ A ordem adotada (hipótese 2) gasta 8.400 ciclos de leitura na conv1 (6 canais �
 | leitura da conv1 e da conv2 na ordem adotada (8.400 + 24.000) | 32.400 |
 | latência depois do último pedido: memória, MAC e requantização | 3 |
 | escoamento dos 5 bytes da última linha do pool2 | 5 |
-| medido entre o `start` e o `done`, mínimo e máximo nas 100 imagens | 32.400 + 3 + 5 = 32.408 |
+| medido entre o `start` e o `done` no recorte `DENSE_EN = 0`, mínimo e máximo nas 100 imagens | 32.400 + 3 + 5 = 32.408 |
 
-A diferença de 8 ciclos é a mesma nas 100 imagens (mínimo = máximo = 32.408) e não é leitura a mais. O ponto de contagem é explícito: o intervalo começa no aceite do `start` e termina no ciclo em que `done` sobe. Dentro do encadeamento, os ciclos com `layer = 1` (a parte da conv2, sem o ciclo do pulso `done`) somam 24.008 = 24.000 + 3 + 5 em todas as 100 imagens. Os 24.000 ciclos de leitura da conv2 são a estimativa analítica da ordem adotada (160 grupos × 150 termos); os 8 ciclos a mais são os 3 de latência depois do último pedido e os 5 do escoamento das 5 colunas da última linha do pool2. A conv1 isolada (`CONV1_ONLY = 1`) tinha 8.409 = 8.400 + 3 + 6, com 6 bytes de escoamento do pool1; no encadeamento esse escoamento da conv1 corre em paralelo à conv2 e não soma ao total. O banco imprime as parcelas lado a lado e reprova se o número medido passar de 32.400 + 64.
+A diferença de 8 ciclos é a mesma nas 100 imagens (mínimo = máximo = 32.408) e não é leitura a mais. O ponto de contagem é explícito: o intervalo começa no aceite do `start` e termina no ciclo em que `done` sobe. Dentro do encadeamento, os ciclos com `layer = 1` (a parte da conv2, sem o ciclo do pulso `done`) somam 24.008 = 24.000 + 3 + 5 em todas as 100 imagens. Os 24.000 ciclos de leitura da conv2 são a estimativa analítica da ordem adotada (160 grupos × 150 termos); os 8 ciclos a mais são os 3 de latência depois do último pedido e os 5 do escoamento das 5 colunas da última linha do pool2. A conv1 isolada (`CONV1_ONLY = 1`) tinha 8.409 = 8.400 + 3 + 6, com 6 bytes de escoamento do pool1; no encadeamento esse escoamento da conv1 corre em paralelo à conv2 e não soma ao total. O banco imprime as parcelas lado a lado e reprova se o número medido passar de 32.400 + 64. No modo padrão (`DENSE_EN = 1`), o mesmo par de convoluções é seguido da fc1 e da fc2 e o total entre o `start` e o `done` sobe para 36.336 ciclos.
+
+## Camadas densas fc1 e fc2
+
+O passo 3 acrescenta o controlador `rtl/ctrl_dense.sv`, que emite, para cada imagem, a sequência da fc1 seguida da fc2. São 8 grupos de 16 neurônios na fc1 (⌈120/16⌉ = 8), cada grupo com K = 400 termos (400 entradas), e 6 grupos na fc2 (⌈84/16⌉ = 6), cada grupo com K = 120 termos (120 entradas). A leitura é 3.200 + 720 = 3.920 ciclos, sem ciclo morto entre as duas camadas. Cada ciclo pede a palavra de 16 pesos em `param_mem` (`addr_w = grupo × K + termo`, `layer = 2` na fc1 e `3` na fc2), uma ativação pela porta `rd1` (`rd1_map = 2` POOL2 na fc1 e `3` FC1 na fc2, `rd1_off = termo`) e, nos termos k < 16 em que o neurônio 16 × grupo + k existe, um viés por ciclo (`addr_b = grupo × 16 + termo`, `re_b = 1`; nas pistas sem neurônio do último grupo, `re_b = 0`). O caminho de dados registra o comando um ciclo (`d_s1`), como nas convoluções, e os dados de `param_mem` e `act_buf` chegam alinhados no ciclo seguinte.
+
+Os três pontos que o passo 3 precisou resolver:
+
+1. **Os 16 vieses do grupo.** `param_mem` tem uma única porta de viés, com um viés por ciclo. A porta é usada nos termos 0 a 15 do grupo e cada viés é guardado no registrador da sua pista (`bias_d[0..15]`); no último termo do grupo (399 na fc1, 119 na fc2), muito depois dos 16 primeiros, os 16 vieses já estão prontos para os 16 módulos `requant`, cada um recebendo o viés do seu neurônio. O endereço de viés só é pedido para neurônios válidos: no último grupo da fc1 há 8 neurônios (112 a 119, 8 pistas sem neurônio) e no último grupo da fc2 há 4 (80 a 83, 12 pistas sem neurônio); `re_b` fica em 0 para as pistas inexistentes e a leitura não entra no viés da camada seguinte.
+2. **A porta `rd1` compartilhada.** Até o passo 2 a porta `rd1` do `act_buf` era a porta de conferência do testbench (`chk_en`, `chk_map`, `chk_off`). No passo 3 ela é do controlador denso enquanto `d_busy = 1` (a leitura das ativações de entrada) e volta a ser a porta de conferência quando o caminho está ocioso (`chk_en` é habilitado apenas com `run = 0`). A saída `rd1_data` é a mesma para os dois usos; o testbench lê os mapas depois do `done`, quando `d_busy` já caiu.
+3. **Pistas sem neurônio e momento da leitura.** O último grupo da fc1 tem 8 pistas válidas (`lane_mask = 00ff`) e o da fc2 tem 4 (`lane_mask = 000f`); as pistas desabilitadas não acumulam (`en` mascarado), não recebem `valid_in` na requantização e não entram na contagem de bytes a escoar, de modo que não gravam. A fc1 só começa depois que o pool2 está completo no `act_buf`: ela é armada no ciclo de fim da conv2, que só ocorre depois do escoamento dos 5 bytes da última linha do pool2. A fc2 começa no ciclo seguinte ao último pedido da fc1; os valores de fc1 que ela pede estão gravados porque cada grupo da fc1 é escoado logo depois do seu último termo, e a fc2 só chega aos neurônios 112 a 119 depois de 112 ciclos de leitura, quando os 8 bytes do último grupo da fc1 já foram gravados (8 bytes em 8 ciclos, dentro de 112 ciclos).
+
+### Fluxo de um grupo denso
+
+| Ciclo | O que acontece |
+|---|---|
+| n | o controlador denso pede a palavra de 16 pesos, a ativação k (`rd1`) e, se k < 16 e o neurônio 16 × grupo + k existe, o viés desse neurônio; emite `mac_clr`, `mac_en`, `lane_mask` e o contexto (`layer`, `grp`, `term`) |
+| n+1 | chegam pesos, ativação e viés; o viés é guardado em `bias_d[term]`; a MAC acumula no ciclo seguinte com a ativação compartilhada e o peso da pista |
+| n+2 | no último termo do grupo (399 na fc1, 119 na fc2) sobe `valid_in` das requantizações nas pistas da máscara, com `M0` da camada (2.045.994.442 na fc1, 1.810.515.054 na fc2) e o viés da pista |
+| n+3 | a requantização devolve `y` (0 a 127); os bytes válidos são guardados em `d_res` e escoados ao `act_buf`, um por ciclo, no mapa FC1 (base 2.360) ou FC2 (base 2.480) |
+
+O escoamento de cada grupo ocupa no máximo 16 ciclos, muito menos que os K = 120 ou 400 ciclos até o resultado do grupo seguinte; por isso não atrasa a leitura. O último grupo da fc2 tem 4 bytes válidos e o `done` sobe depois deles.
+
+### Ciclos do encadeamento completo
+
+A leitura das quatro camadas soma 32.400 (convoluções) + 3.200 (fc1) + 720 (fc2) = 36.320 ciclos. O banco `tb/tb_fc12.sv` mede, entre o aceite do `start` e o ciclo em que `done` sobe:
+
+| Medida | Ciclos |
+|---|---:|
+| leitura da conv1, conv2, fc1 e fc2 | 32.400 + 3.200 + 720 = 36.320 |
+| fim da conv2: latência da memória, MAC e requantização, mais escoamento do pool2 | 3 + 5 = 8 |
+| transição entre o pool2 e a fc1: `conv_end` arma o controlador denso (`d_start`), com `d_busy = 0` e sem leitura | 1 |
+| fim da fc2: latência depois do último pedido, mais os 4 bytes válidos do último grupo | 3 + 4 = 7 |
+| **medido entre o `start` e o `done` (mínimo = máximo nas 100 imagens)** | **36.336** |
+
+Tomando o aceite do `start` como borda 0, a última escrita do pool2 ocorre em 32.408, o controlador denso parte sem leitura em 32.409 e a primeira leitura da fc1 sai em 32.410. Esse é o único ciclo de transição entre o pool2 e a fc1: nele `conv_end` vale 1 e arma `ctrl_dense` (`d_start`), mas `d_busy` ainda é 0, de modo que nenhum pedido é emitido. A última leitura da fc2 ocorre em 36.329; depois dela vêm 3 ciclos de latência e 4 escritas, e a última escrita ocorre em 36.336. O pulso `done` sobe logo após essa mesma borda, sem ciclo próprio. Os contadores por camada excluem o ciclo do `done` por convenção (só somam com `done = 0`), e por isso as densas dentro do encadeamento somam 3.927 ciclos medidos (`layer = 2` e `layer = 3`): a fc1 tem 3.200 ciclos de leitura e a fc2 tem 727 = 720 + 3 + 4. A diferença de 7 ciclos em relação aos 3.920 estimados é a latência de 3 ciclos depois do último pedido da fc2 e o escoamento dos 4 bytes válidos do último grupo da fc2 (84 = 5 × 16 + 4, 12 pistas sem neurônio). O último grupo da fc2 tem 4 bytes, não 16. A fc1 não acrescenta ciclos depois dos seus 3.200 pedidos porque o seu escoamento final (8 bytes) corre em paralelo aos primeiros pedidos da fc2. A diferença total de 16 ciclos em relação aos 36.320 é 8 (fim da conv2) + 1 (transição para a fc1) + 7 (fim da fc2). Os três pulsos de `start` espúrio aplicados por imagem (ciclo 100 na conv1, ciclo 32.403 no escoamento do pool2 e o 4º byte da fc1, durante a gravação das densas) foram ignorados; `busy` ficou alto sem lacuna do `start` ao `done` e `done` saiu uma vez por imagem.
 
 ## Formato dos vetores
 
@@ -89,20 +124,30 @@ A diferença de 8 ciclos é a mesma nas 100 imagens (mínimo = máximo = 32.408)
 - cabeçalho com a ordem e o comando que gerou o arquivo;
 - a soma de controle impressa pela exportação é 385.722.
 
-A opção `--exportar-pool2` foi acrescentada à referência em C no passo 2, ao lado de `--exportar-pool1`, e não altera a saída padrão (`sw/lenet5_int8 mem 30`: 0 de 1.000 logits divergentes, APROVADO, checksum das predições 13454).
+A opção `--exportar-pool2` foi acrescentada à referência em C no passo 2, ao lado de `--exportar-pool1`, e não altera a saída padrão (`sw/lenet5_int8 mem 30`: 0 de 1.000 logits divergentes, APROVADO, checksum das predições 13.454).
+
+`sim/vetores/fc1_ref.mem` e `sim/vetores/fc2_ref.mem`, gravados pela referência em C (`make vetores-fc1` e `make vetores-fc2`), no mesmo formato `$readmemh`:
+
+- `fc1_ref.mem`: 12.000 valores, um por linha, dois dígitos hexadecimais, 8 bits com sinal em complemento de dois; ordem `[img][neuronio]`, 120 valores por imagem (100 × 120 = 12.000); soma de controle 112.795;
+- `fc2_ref.mem`: 8.400 valores no mesmo formato; ordem `[img][neuronio]`, 84 valores por imagem (100 × 84 = 8.400); soma de controle 72.592;
+- cabeçalho com a ordem e o comando que gerou cada arquivo.
+
+As opções `--exportar-fc1` e `--exportar-fc2` foram acrescentadas à referência em C no passo 3 e não alteram a saída padrão nem os vetores do pool1 e do pool2: `sw/lenet5_int8 mem 30` continua com 0 de 1.000 logits divergentes, APROVADO e checksum 13.454.
 
 `sim/vetores/requant_conv1.mem`, gravado por `scripts/gerar_vetores_requant.py` a partir de `mem/quant_params.json`:
 
 - uma palavra de 72 bits por linha, em 18 dígitos hexadecimais: `acc[71:40]`, `bias[39:8]`, `y[7:0]`;
 - 1.585 casos com semente fixa (20261211), cobrindo toda a faixa do acumulador, a saturação nos dois extremos, a borda da ReLU e casos em que arredondar e truncar diferem.
 
-Os três arquivos ficam em `sim/vetores/`, fora de `mem/`, que não é alterado. Outro caminho confere o vetor do pool1 sem usar o código do C: `scripts/conferir_pool1.py` recalcula o pool1 das 100 imagens direto de `mem/`, valor a valor.
+Os cinco arquivos de vetores (pool1, pool2, fc1, fc2 e requant) ficam em `sim/vetores/`, fora de `mem/`, que não é alterado. Outro caminho confere o vetor do pool1 sem usar o código do C: `scripts/conferir_pool1.py` recalcula o pool1 das 100 imagens direto de `mem/`, valor a valor.
 
 ## Verificação
 
 ```bash
 make vetores-pool1      # grava sim/vetores/pool1_ref.mem pela referência em C
 make vetores-pool2      # grava sim/vetores/pool2_ref.mem pela referência em C
+make vetores-fc1        # grava sim/vetores/fc1_ref.mem pela referência em C
+make vetores-fc2        # grava sim/vetores/fc2_ref.mem pela referência em C
 make vetores-requant    # grava sim/vetores/requant_conv1.mem
 make conferir-pool1     # recalcula o pool1 direto de mem/ e compara com o vetor
 make sim-requant        # RTL correto: TEST PASSED, 3172 verificações, 0 erros, vvp 0
@@ -111,6 +156,8 @@ make sim-conv1          # RTL correto: TEST PASSED, 118000 verificações, 0 err
 make sim-conv1-bug      # falha injetada só em conv_datapath.sv: TEST FAILED, 36744 erros, vvp 1
 make sim-conv2          # RTL correto: TEST PASSED, 40400 verificações, 0 erros, vvp 0
 make sim-conv2-bug      # falha injetada só em conv_datapath.sv: TEST FAILED, 17189 erros, vvp 1
+make sim-fc12           # RTL correto: TEST PASSED, 20800 verificações, 0 erros, vvp 0
+make sim-fc12-bug       # falha injetada só em conv_datapath.sv: TEST FAILED, 4764 erros, vvp 1
 ```
 
 Confirmação independente do vetor do pool1:
@@ -187,7 +234,7 @@ FATAL: tb/tb_conv1.sv:287: testbench detectou divergencia no pool1
 Código de saída do vvp: 1
 ```
 
-Log do RTL correto do caminho de dados completo das convoluções, `sim/logs/conv2_ok.log` (conv1 e conv2 encadeadas, `CONV1_ONLY = 0`):
+Log do RTL correto do caminho de dados completo das convoluções, `sim/logs/conv2_ok.log` (recorte `CONV1_ONLY = 0` e `DENSE_EN = 0`, conv1 e conv2 encadeadas até o pool2):
 
 ```text
 conv1 + conv2 com 16 MACs, ordem adotada (hipotese 2):
@@ -216,7 +263,7 @@ Código de saída do vvp: 0
 
 O log traz também a linha de `ocupacao` (busy conferido a cada ciclo entre o start e o done, sem lacuna, e start espúrio ignorado em cada imagem, com os dois pulsos aplicados no ciclo 100 e no ciclo 32.403, dentro do escoamento do pool2) e as contas de cada camada, `6 canais x 28 linhas x 2 grupos x 25 termos = 8.400` e `16 canais x 10 linhas x 1 grupo x 150 termos = 24.000`.
 
-Log da falha injetada no caminho de dados da conv2, `sim/logs/conv2_bug.log` (modo encadeado; a conv2 requantiza com o M0 da conv1, macro aplicada só a `rtl/conv_datapath.sv`):
+Log da falha injetada no caminho de dados da conv2, `sim/logs/conv2_bug.log` (recorte `CONV1_ONLY = 0` e `DENSE_EN = 0`; a conv2 requantiza com o M0 da conv1, macro aplicada só a `rtl/conv_datapath.sv`):
 
 ```text
 DIVERGENCIA: img 0 pool2[4] (canal 0 linha 0 col 4): esperado 02, obtido 03
@@ -233,13 +280,80 @@ ocupacao: busy conferido entre o start e o done; ha divergencias acima,
 pool2: 40000 valores conferidos (100 imagens x 400 bytes)
 Verificacoes: 40400 | Erros: 17189
  *** TEST FAILED (17189 erros) ***
-FATAL: tb/tb_conv2.sv:313: testbench detectou divergencia no pool2
+FATAL: tb/tb_conv2.sv:317: testbench detectou divergencia no pool2
 Código de saída do vvp: 1
 ```
 
 As 40.400 verificações do banco da conv2 são 40.000 valores do pool2 (100 × 400, um a um) mais 4 por imagem: os 1.576 bytes gravados no total (1.176 do pool1 + 400 do pool2), o pulso único de `done`, o limite de ciclos e a ocupação (`busy` sem lacuna do `start` ao `done`). Em cada imagem são aplicados dois pulsos de `start` com o caminho ocupado, um estável por um ciclo no ciclo 100 e outro no ciclo 32.403 (durante o escoamento do pool2); os dois tem de ser ignorados, sem apagar a contagem de bytes nem antecipar o `done`. O mesmo vale para o banco da conv1, que aplica um pulso no ciclo 100. A linha de resumo sobre os pulsos só afirma que foram ignorados quando o teste termina com 0 erros; havendo divergência, o resumo apenas aponta as mensagens por imagem das linhas anteriores, sem atribuir a falha ao teste de `start` espúrio (na falha injetada, os resultados na imagem 0 são idênticos com e sem os pulsos, e a soma das divergências dos mapas explica o total de erros). As 118.000 verificações do passo 1 são 117.600 valores do pool1 (100 × 1.176, um a um) mais 4 por imagem: os 1.176 bytes gravados, o pulso único de `done`, o limite de ciclos e a ocupação. As 3.172 da requantização são 1.585 casos com `y` e `valid_out` conferidos cada, mais 2 de retenção no fim.
 
-São dois códigos de saída por alvo, e o critério de pronto usa os dois: o do `vvp` (0 no RTL correto, 1 na falha injetada, gravado no log) e o do `make` (0 quando o alvo reproduz o resultado esperado, inclusive a reprovação no `-bug`; diferente de 0 se o teste divergir do esperado). O alvo `sim-conv1-bug` confere ainda que a linha `*** TEST FAILED (N erros) ***` aparece com N > 0, de modo que uma falha injetada que passasse também reprovaria o `make`. A contagem de 36.744 erros é só da falha do *pooling* da conv1: com a macro aplicada aos seis módulos RTL, o mesmo comando contava 81.062 erros, somando as falhas dos outros módulos, o que não demonstra nada sobre o *pooling*. No modo encadeado (`CONV1_ONLY = 0`), a macro em `rtl/conv_datapath.sv` injeta outra falha: a conv2 usa o M0 da conv1 (1.640.912.633 no lugar de 1.323.818.692). A conv1 e o pool1 não são tocados por essa escolha, e o erro aparece só no pool2; os 17.189 erros ficam nos 40.000 valores do pool2 comparados no log `conv2_bug.log`. A contagem de erros do `sim-conv2` (0) e a do `sim-conv2-bug` (17.189) são as do `vvp`, como nos demais alvos.
+Log do RTL correto do caminho completo até a fc2, `sim/logs/fc12_ok.log`:
+
+```text
+conv1 + conv2 + fc1 + fc2 com 16 MACs:
+  conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
+  conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
+  fc1:   8 grupos x 400 termos = 3.200 ciclos de leitura
+  fc2:   6 grupos x 120 termos = 720 ciclos de leitura
+
+ciclos entre o start e o done, por imagem:
+  minimo: 36336 | maximo: 36336 | media: 36336.00 | soma: 3633600
+  leitura das quatro camadas: 36320 (32.400 + 3.200 + 720)
+  diferenca total: 16 ciclos por imagem
+  8 no fim da conv2 (3 de latencia + 5 de escoamento do pool2)
+  1 de transicao entre o pool2 e a fc1: conv_end arma ctrl_dense
+  sem leitura; a primeira leitura da fc1 sai no ciclo seguinte
+  7 no fim da fc2 (3 de latencia + 4 bytes validos do ultimo grupo:
+  a fc2 tem 84 neuronios, 4 no ultimo grupo e 12 pistas sem neuronio)
+  sem ciclo proprio do done: ele sobe apos a ultima escrita em 36.336
+  32.400 + 3 + 5 + 1 + 3.200 + 720 + 3 + 4 = 36.336
+  ponto de contagem: aceite do start e ciclo em que done sobe
+  contadores por camada so somam com done = 0 (done excluido por convencao)
+
+ciclos das densas dentro do encadeamento (layer = 2 e 3):
+  fc1: minimo 3200 | maximo 3200 | media 3200.00 (estimativa 3.200)
+  fc2: minimo 727 | maximo 727 | media 727.00 (estimativa 720)
+  fc1 + fc2: minimo 3927 | maximo 3927 | media 3927.00 (estimativa 3.920)
+
+ocupacao: busy conferido a cada ciclo entre o start e o done,
+          sem lacuna, e start espurio ignorado em cada imagem
+          (pulsos no ciclo 100, no ciclo 32403 e durante a
+          gravacao da fc1, no 4o byte gravado)
+
+fc1: 12000 valores conferidos (100 imagens x 120 neuronios)
+fc2: 8400 valores conferidos (100 imagens x 84 neuronios)
+controle de rd1_off (fora das 20800): 392000 leituras observadas (100 imagens x 3920) | erros de controle: 0 | offset conhecido e igual ao termo
+pool2 (diagnostico da falha injetada): 40000 valores conferidos (100 imagens x 400 bytes)
+Verificacoes: 20800 | Erros: 0
+ *** TEST PASSED ***
+Código de saída do vvp: 0
+```
+
+Log da falha injetada nas densas, `sim/logs/fc12_bug.log` (a fc1 usa o M0 da fc2 e a fc2 usa o M0 da fc1; macro aplicada só a `rtl/conv_datapath.sv`):
+
+```text
+DIVERGENCIA: img 0 fc1[0]: esperado 20, obtido 1c
+DIVERGENCIA: img 0 fc1[2]: esperado 1a, obtido 17
+DIVERGENCIA: img 0 fc1[5]: esperado 0e, obtido 0d
+...
+  imagem 0: 37 de 120 valores da fc1 divergentes
+  imagem 0: 6 de 84 valores da fc2 divergentes
+...
+  imagem 99: 37 de 120 valores da fc1 divergentes
+  imagem 99: 6 de 84 valores da fc2 divergentes
+...
+fc1: 12000 valores conferidos (100 imagens x 120 neuronios)
+fc2: 8400 valores conferidos (100 imagens x 84 neuronios)
+controle de rd1_off (fora das 20800): 392000 leituras observadas (100 imagens x 3920) | erros de controle: 0 | offset conhecido e igual ao termo
+pool2 (diagnostico da falha injetada): 40000 valores conferidos (100 imagens x 400 bytes)
+Verificacoes: 20800 | Erros: 4764
+ *** TEST FAILED (4764 erros) ***
+FATAL: tb/tb_fc12.sv:451: testbench detectou divergencia nas camadas densas
+Código de saída do vvp: 1
+```
+
+As 20.800 verificações do banco do caminho completo são 12.000 valores da fc1 mais 8.400 da fc2 (100 × 120 e 100 × 84, um a um) mais 4 por imagem: os 1.780 bytes gravados no total (1.176 do pool1 + 400 do pool2 + 120 da fc1 + 84 da fc2), o pulso único de `done`, o limite de ciclos e a ocupação (`busy` sem lacuna do `start` ao `done`). À parte, fora dessas 20.800, o banco confere a porta `rd1` nas 3.920 leituras densas de cada imagem (100 × 3.920 = 392.000, 3.200 da fc1 e 720 da fc2): em todas, `rd1_en = 1`, `rd1_off` sem X/Z e igual ao termo esperado (0 a 399 na fc1, 0 a 119 na fc2), com mapa e camada da vez; a comparação é feita no valor entregue ao `act_buf`, antes da conversão para `int` que transformaria os X em zero. Com o `ctrl_dense` anterior, que levava `term_r[10:0]` de um sinal de 9 bits, o mesmo banco reprova com 392.000 erros de `rd1_off` com X/Z (`xx000000000` na primeira leitura) e o resumo do controle registra `392000 leituras observadas ... | erros de controle: 392000 | controle nao passou`, sem declarar o deslocamento conhecido; corrigido o endereço, os 392.000 controles passam nas execuções sem falha e com falha injetada, com `erros de controle: 0` e `offset conhecido e igual ao termo`. Os 40.000 valores do pool2 são conferidos à parte, como diagnóstico, em `sim/vetores/pool2_ref.mem`; eles ficam fora da contagem principal das densas e mostram que a falha injetada nas densas não toca as convoluções (no log `fc12_bug.log`, 0 divergências no pool2, e os 4.764 erros se dividem em 4.242 na fc1 e 522 na fc2). Em cada imagem são aplicados três pulsos de `start` com o caminho ocupado: um no ciclo 100 (conv1), um no ciclo 32.403 (escoamento do pool2) e um durante a gravação da fc1 (quando o 4º byte da fc1 já foi gravado, `pool_writes = 1.580`); os três tem de ser ignorados, sem apagar a contagem de bytes nem antecipar o `done`.
+
+São dois códigos de saída por alvo, e o critério de pronto usa os dois: o do `vvp` (0 no RTL correto, 1 na falha injetada, gravado no log) e o do `make` (0 quando o alvo reproduz o resultado esperado, inclusive a reprovação no `-bug`; diferente de 0 se o teste divergir do esperado). O alvo `sim-conv1-bug` confere ainda que a linha `*** TEST FAILED (N erros) ***` aparece com N > 0, de modo que uma falha injetada que passasse também reprovaria o `make`. A contagem de 36.744 erros é só da falha do *pooling* da conv1: com a macro aplicada aos seis módulos RTL, o mesmo comando contava 81.062 erros, somando as falhas dos outros módulos, o que não demonstra nada sobre o *pooling*. No recorte encadeado das convoluções (`CONV1_ONLY = 0` e `DENSE_EN = 0`), a macro em `rtl/conv_datapath.sv` injeta outra falha: a conv2 usa o M0 da conv1 (1.640.912.633 no lugar de 1.323.818.692); no modo padrão (`DENSE_EN = 1`), a macro troca o M0 das densas e a falha é a do banco `tb_fc12`. A conv1 e o pool1 não são tocados por essa escolha, e o erro aparece só no pool2; os 17.189 erros ficam nos 40.000 valores do pool2 comparados no log `conv2_bug.log`. A contagem de erros do `sim-conv2` (0) e a do `sim-conv2-bug` (17.189) são as do `vvp`, como nos demais alvos.
 
 Como conferência da correção de ocupação, o mesmo banco foi recompilado com a expressão de `busy` anterior (`c_busy | drain_we | end_seen`, sem o registro de execução): reprovou nas 100 imagens com `busy caiu em 3 ciclos entre o start e o done`, exatamente a lacuna que liberava a porta da imagem antes do fim do escoamento.
 
@@ -249,12 +363,12 @@ Não houve síntese desta etapa. Nenhum projeto Quartus inclui `conv_datapath.sv
 
 ## O que fica de fora
 
-- as camadas densas fc1, fc2 e fc3: a fc1 e a fc2 reutilizam `requant` com os seus `m0`; a fc3 não é requantizada, entrega os dez logits em int32 e a classe é o maior valor. Juntas, cobrem os 4.004 ciclos restantes da sequência de leitura.
+- a camada densa fc3 e os *logits*: a fc3 não é requantizada, entrega os dez logits em int32 e a classe é o maior valor; os 84 ciclos dela fecham os 4.004 ciclos das densas na sequência de leitura.
 - argmax e saída da inferência.
 - Síntese, Fmax, ocupação em M10K e medição na placa.
 - A carga da imagem pelo mecanismo de memória (M3.1): aqui o testbench escreve os 784 bytes pela porta de escrita.
 
 ## O que isto permite descrever no TCC
 
-- Capítulo 3, seção de arquitetura do acelerador: a organização do caminho de dados das convoluções (conv1 e conv2 encadeadas), com o registro do comando alinhado à latência de 1 ciclo das memórias, a requantização em ponto fixo com o `m0` escolhido pelo `layer`, o *pooling* 2 × 2 fundido e os 32.408 ciclos medidos do par de convoluções, descritos como **implementados e verificados em simulação**.
-- Capítulo 4, seção de implementação e verificação funcional: as duas convoluções completas, com 117.600 valores do pool1 e 40.000 valores do pool2 conferidos bit a bit nas 100 imagens e as falhas injetadas demonstrando que os bancos reprovam. A comporta da seção continua fechada porque exige a rede inteira e a equivalência bit a bit de ponta a ponta (camadas densas ainda fora do caminho de dados).
+- Capítulo 3, seção de arquitetura do acelerador: a organização do caminho de dados das convoluções e das camadas densas (conv1, conv2, fc1 e fc2 encadeadas), com o registro do comando alinhado à latência de 1 ciclo das memórias, a requantização em ponto fixo com o `m0` escolhido pelo `layer` e o viés por canal ou por neurônio, o *pooling* 2 × 2 fundido, o escoamento das densas um byte por ciclo, os 32.408 ciclos do par de convoluções no recorte `DENSE_EN = 0` e os 36.336 ciclos medidos das quatro camadas no modo padrão, descritos como **implementados e verificados em simulação**.
+- Capítulo 4, seção de implementação e verificação funcional: as duas convoluções completas, com 117.600 valores do pool1 e 40.000 valores do pool2 conferidos bit a bit nas 100 imagens, e as camadas densas fc1 e fc2, com 12.000 e 8.400 valores conferidos bit a bit (20.400 no total) e as falhas injetadas demonstrando que os bancos reprovam. A comporta da seção continua fechada porque exige a rede inteira e a equivalência bit a bit dos *logits* de ponta a ponta (a fc3 ainda está fora do caminho de dados).

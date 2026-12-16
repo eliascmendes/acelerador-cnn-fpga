@@ -1,0 +1,42 @@
+Data: 2026-12-16T13:56:45-03:00
+Icarus Verilog version 12.0 (stable) ()
+Compilação: iverilog -g2012 -o sim/build/fc12_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_fc12.sv
+Simulação: vvp sim/build/fc12_ok.vvp
+conv1 + conv2 + fc1 + fc2 com 16 MACs:
+  conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
+  conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
+  fc1:   8 grupos x 400 termos = 3.200 ciclos de leitura
+  fc2:   6 grupos x 120 termos = 720 ciclos de leitura
+
+ciclos entre o start e o done, por imagem:
+  minimo: 36336 | maximo: 36336 | media: 36336.00 | soma: 3633600
+  leitura das quatro camadas: 36320 (32.400 + 3.200 + 720)
+  diferenca total: 16 ciclos por imagem
+  8 no fim da conv2 (3 de latencia + 5 de escoamento do pool2)
+  1 de transicao entre o pool2 e a fc1: conv_end arma ctrl_dense
+  sem leitura; a primeira leitura da fc1 sai no ciclo seguinte
+  7 no fim da fc2 (3 de latencia + 4 bytes validos do ultimo grupo:
+  a fc2 tem 84 neuronios, 4 no ultimo grupo e 12 pistas sem neuronio)
+  sem ciclo proprio do done: ele sobe apos a ultima escrita em 36.336
+  32.400 + 3 + 5 + 1 + 3.200 + 720 + 3 + 4 = 36.336
+  ponto de contagem: aceite do start e ciclo em que done sobe
+  contadores por camada so somam com done = 0 (done excluido por convencao)
+
+ciclos das densas dentro do encadeamento (layer = 2 e 3):
+  fc1: minimo 3200 | maximo 3200 | media 3200.00 (estimativa 3.200)
+  fc2: minimo 727 | maximo 727 | media 727.00 (estimativa 720)
+  fc1 + fc2: minimo 3927 | maximo 3927 | media 3927.00 (estimativa 3.920)
+
+ocupacao: busy conferido a cada ciclo entre o start e o done,
+          sem lacuna, e start espurio ignorado em cada imagem
+          (pulsos no ciclo 100, no ciclo 32403 e durante a
+          gravacao da fc1, no 4o byte gravado)
+
+fc1: 12000 valores conferidos (100 imagens x 120 neuronios)
+fc2: 8400 valores conferidos (100 imagens x 84 neuronios)
+controle de rd1_off (fora das 20800): 392000 leituras observadas (100 imagens x 3920) | erros de controle: 0 | offset conhecido e igual ao termo
+pool2 (diagnostico da falha injetada): 40000 valores conferidos (100 imagens x 400 bytes)
+Verificacoes: 20800 | Erros: 0
+ *** TEST PASSED ***
+tb/tb_fc12.sv:453: $finish called at 75460120000 (1ps)
+Código de saída do vvp: 0

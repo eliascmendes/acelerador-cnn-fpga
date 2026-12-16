@@ -113,6 +113,18 @@ busybox --list | grep -x -e rx -e rz
 
 Se a área de trabalho já tiver montado o cartão, o bloco reconhece a montagem pelo `MOUNTPOINT` do `lsblk` e trabalha nela sem montar de novo. Nesse caso a cópia ainda pode exigir `sudo`, porque o dono dos arquivos no cartão é o root.
 
+### Arquivos do serviço de inicialização no cartão
+
+Os três arquivos de `sw/placa/` são os preservados do cartão de 11/12/2026, sem alteração de conteúdo. A cópia de `rodar-na-inicializacao.sh` corresponde à versão compatível com a 4ª execução; o conteúdo exato do script nas execuções 1 a 3 não está comprovado, e os logs de serviço dessas execuções mostram apenas o serviço esperando 60 s, executando `medir_arm.sh` e copiando o resultado para `sw_arm-N.log`, sem coleta de relógio:
+
+- `sw/placa/tcc-medicao.service`: unidade systemd (`Type=oneshot`, `RemainAfterExit=yes`, `WantedBy=multi-user.target`) que dispara a medição uma vez por inicialização, instalada desde a preparação inicial do cartão. No cartão vai para `/etc/systemd/system/tcc-medicao.service`, com o link para `multi-user.target.wants/` para ser habilitada. Executa `/bin/sh /tcc-medicao/rodar-na-inicializacao.sh`.
+- `sw/placa/rodar-na-inicializacao.sh`: script chamado pelo serviço, copiado para `/tcc-medicao/rodar-na-inicializacao.sh`. Espera 60 s depois da inicialização, grava o próprio registro em `execucao-N.log`, guarda o `sw_arm.log` anterior e executa `sh ./medir_arm.sh`; copia o resultado para `sw_arm-N.log`, chama `coletar-clock.sh` e sinaliza o fim pelo LED do HPS (aceso fixo se o código de saída foi 0; piscando rápido se não foi). O roteiro atual chama a coleta incondicionalmente e imprime `# clock coletado` mesmo se o script de coleta estiver ausente; a cópia preservada corresponde à 4ª execução, em que `coletar-clock.sh` e `freq_arm` já tinham sido acrescentados ao cartão.
+- `sw/placa/coletar-clock.sh`: script chamado por `rodar-na-inicializacao.sh`, copiado para `/tcc-medicao/coletar-clock.sh`. Grava `clock-N.log` com `clk_summary`, `cpufreq`, `dmesg` filtrado, `/proc/cpuinfo` e a saída de `freq_arm`. Foi acrescentado ao cartão, junto com o binário `freq_arm` (compilado de `sw/freq_arm.c` e copiado para `/tcc-medicao/freq_arm`), antes da 4ª execução. Na preparação inicial, descrita no passo 2, esses dois arquivos não foram copiados. Só o log de serviço da execução 4 (`sw/logs/sw_arm_servico_exec4.log`) contém `# clock coletado`, e a coleta gerou o `clock-1.log`, copiado para `sw/logs/hps_clock.log`.
+
+Para a coleta direta funcionar, é preciso também o binário `freq_arm` em `/tcc-medicao/freq_arm`; sem ele, o `coletar-clock.sh` registra o erro de execução nessa seção do `clock-N.log`. O `sw/freq_arm` não existe no repositório nem na cópia descrita no passo 2; a fonte é `sw/freq_arm.c`.
+
+A cópia desses três arquivos para o cartão acompanha a dos demais: `tcc-medicao.service` para `/etc/systemd/system/`, com o link em `/etc/systemd/system/multi-user.target.wants/`, e os dois scripts para `/tcc-medicao/`, com permissão de execução. O `coletar-clock.sh` e o `freq_arm` entram só quando for feita a coleta de frequência.
+
 ### 3. Abrir o console serial
 
 O console da HPS sai pela USB mini-B (J4), ligada ao conversor FT232R da placa, com 115200 baud, 8 bits de dados, sem paridade, 1 bit de parada e sem controle de fluxo (TERASIC, 2018, seções 3.7.3 e 9.2). O login é `root`, sem senha.

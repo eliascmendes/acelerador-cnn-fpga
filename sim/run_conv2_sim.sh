@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Simula o caminho de dados das convolucoes da conv1 e da conv2 (M2.4, passo 2)
-# no Icarus. O modo padrao roda as duas camadas encadeadas por imagem e confere
+# no Icarus. O recorte do banco (CONV1_ONLY = 0 e DENSE_EN = 0) roda as duas camadas encadeadas por imagem e confere
 # os 40.000 valores do pool2 contra sim/vetores/pool2_ref.mem (gerado por
 # make vetores-pool2). A opcao --bug ativa a falha injetada so em
-# rtl/conv_datapath.sv: no modo encadeado, a conv2 requantiza com o M0 da
+# rtl/conv_datapath.sv: no recorte CONV1_ONLY = 0 e DENSE_EN = 0, a conv2 requantiza com o M0 da
 # conv1, o pool1 continua correto e o pool2 diverge. Os demais modulos sao
 # compilados sem a macro, para que a contagem de erros seja a da falha
 # injetada e nao a de todas as falhas do projeto somadas.
@@ -24,7 +24,7 @@ mkdir -p sim/build sim/logs
 binario="sim/build/conv2_${modo}.vvp"
 log="sim/logs/conv2_${modo}.log"
 fontes=(rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv
-        rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv2.sv)
+        rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv tb/tb_conv2.sv)
 preproc="sim/build/conv_datapath_bug.sv"
 compilar=(iverilog -g2012)
 

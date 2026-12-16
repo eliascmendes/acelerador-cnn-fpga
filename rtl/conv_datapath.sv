@@ -1,16 +1,18 @@
 // ============================================================================
-// conv_datapath.sv - Caminho de dados das convolucoes (conv1 e conv2), com
-// requantizacao e pooling 2 x 2 fundido
-// TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 2)
+// conv_datapath.sv - Caminho de dados das convolucoes (conv1 e conv2), das
+// camadas densas (fc1 e fc2), com requantizacao e pooling 2 x 2 fundido
+// TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 3)
 //
-//   Liga o controlador das convolucoes (ctrl_conv), a memoria de parametros
-//   (param_mem), o buffer de ativacoes (act_buf), as 16 MACs (mac_int8), a
-//   requantizacao (requant) e o max pooling 2 x 2 fundido. No modo padrao
-//   (CONV1_ONLY = 0) encadeia, para cada imagem, a conv1 e a conv2: le a
-//   imagem de 28 x 28 no act_buf, grava o pool1 (6 x 14 x 14), le o pool1 do
-//   act_buf e grava o pool2 (16 x 5 x 5), ambos bit a bit iguais a referencia
-//   em C (sw/lenet5_int8.c). Com CONV1_ONLY = 1 encerra no fim da conv1, como
-//   no passo 1 (tb/tb_conv1.sv).
+//   Liga os controladores das convolucoes (ctrl_conv) e das densas
+//   (ctrl_dense), a memoria de parametros (param_mem), o buffer de ativacoes
+//   (act_buf), as 16 MACs (mac_int8), a requantizacao (requant) e o max
+//   pooling 2 x 2 fundido. No modo padrao (CONV1_ONLY = 0, DENSE_EN = 1)
+//   encadeia, para cada imagem, conv1, conv2, fc1 e fc2: le a imagem de 28 x
+//   28 no act_buf, grava o pool1 (6 x 14 x 14), le o pool1 e grava o pool2
+//   (16 x 5 x 5), le o pool2 e grava a fc1 (120), le a fc1 e grava a fc2 (84),
+//   todos bit a bit iguais a referencia em C (sw/lenet5_int8.c). Com
+//   CONV1_ONLY = 1 encerra no fim da conv1 (tb/tb_conv1.sv); com DENSE_EN = 0
+//   encerra no fim do pool2 (tb/tb_conv2.sv).
 //
 //   Fluxo de um grupo de 16 saidas (ordem da hipotese 2, grupos alinhados a
 //   linha), com 1 leitura por ciclo e latencia de 1 ciclo nas duas memorias:
@@ -35,6 +37,30 @@
 //   grava o pool. O mapa de saida da conv1 (6 x 28 x 28) e o da conv2
 //   (16 x 10 x 10) nunca sao gravados, como docs/buffers_ativacao.md preve.
 //
+//   As camadas densas seguem o mesmo esquema de estagios, com 1 ativacao
+//   (rd1) e 16 pesos (w_dense, palavra de 128 bits) por ciclo, um grupo de 16
+//   neuronios por vez:
+//     ciclo n    o controlador denso pede a palavra de pesos (addr_w), a
+//                ativacao k (rd1) e, nos 16 primeiros termos do grupo, um
+//                vies por ciclo (addr_b); emite o comando das MACs (mac_clr,
+//                mac_en, lane_mask) e o contexto (layer, grp, term)
+//     ciclo n+1  chegam os pesos, a ativacao e o vies; o vies e guardado no
+//                registrador da pista do termo (bias_d); a MAC acumula no
+//                ciclo seguinte, com a ativacao compartilhada e o peso da pista
+//     ciclo n+2  no ultimo termo do grupo (399 na fc1, 119 na fc2) sobe
+//                valid_in das requantizacoes nas pistas habilitadas, com o M0
+//                da camada (M0_FC1 ou M0_FC2)
+//     ciclo n+3  a requantizacao devolve y (0..127) e os bytes validos sao
+//                guardados para escoar ao act_buf, um por ciclo, no mapa FC1
+//                ou FC2; as pistas sem neuronio no ultimo grupo (8 de 16 na
+//                fc1, 12 de 16 na fc2) nao entram na mascara e nao gravam
+//   A fc1 so comeca quando o pool2 esta completo no act_buf (fim do escoamento
+//   da conv2); a fc2 comeca no ciclo seguinte ao ultimo pedido da fc1, quando
+//   os valores que ela pede do mapa FC1 ja foram gravados (a fc1 grava cada
+//   grupo ao fim do seu ultimo termo, inclusive o ultimo grupo com 8
+//   neuronios, e a fc2 so chega aos neuronios 112..119 depois de 112 ciclos
+//   de leitura, quando os 8 bytes ja estao gravados).
+//
 //   Mapa das pistas: a pista i das 16 MACs calcula a coluna grp*16 + i da
 //   linha row. A coluna pc do pool recebe as pistas 2*(pc - grp*8) e
 //   2*(pc - grp*8) + 1:
@@ -47,52 +73,74 @@
 //   As duas camadas sao encadeadas sem ciclo morto: os 8.400 pedidos da conv1
 //   sao seguidos imediatamente pelos 24.000 da conv2 (32.400 pedidos no
 //   total). O escoamento do pool1 e o ultimo grupo da conv1 atravessam o
-//   caminho em paralelo com os primeiros pedidos da conv2, de modo que o
-//   total entre o start e o done e 8.400 + 24.000 + 3 + 5 = 32.408 ciclos.
+//   caminho em paralelo com os primeiros pedidos da conv2, de modo que, no
+//   recorte das convolucoes (CONV1_ONLY = 0 e DENSE_EN = 0), o total entre o
+//   start e o done e 8.400 + 24.000 + 3 + 5 = 32.408 ciclos. No modo padrao
+//   (DENSE_EN = 1), a fc1 e a fc2 sao emendadas depois do pool2: ha 1 ciclo
+//   de transicao entre a ultima escrita do pool2 e a primeira leitura da fc1
+//   (o ciclo em que conv_end arma o controlador denso, com d_busy = 0 e sem
+//   leitura), e o total e 32.400 + 3.920 + 3 + 5 + 1 + 3 + 4 = 36.336
+//   ciclos; o pulso done sobe logo apos a ultima escrita da fc2, sem ciclo
+//   proprio.
 //
 // Interface:
 //   start         pulso de 1 ciclo que inicia a sequencia de uma imagem (no
-//                 modo padrao, conv1 seguida da conv2); so e aceito com
-//                 busy = 0 (enquanto ocupado o pulso e ignorado)
-//   busy          1 desde o aceite do start ate o fim da ultima escrita do
-//                 pool, sem lacuna: cobre tambem os tres ciclos em que o
-//                 ultimo grupo ainda atravessa memoria, MAC e requantizacao,
-//                 depois de o controlador ja ter emitido o ultimo pedido
-//   done          pulso de 1 ciclo quando o pool da ultima camada da
-//                 sequencia esta completo no act_buf (inclui o escoamento)
+//                 modo padrao, conv1, conv2, fc1 e fc2); so e aceito com
+//                 run = 0 (o pulso com run = 1 e ignorado; busy = run | start)
+//   run           registro de execucao: sobe no aceite do start e so cai
+//                 depois do done
+//   busy          run | start: vale 1 ja no ciclo do pulso start aceito e
+//                 fica em 1 ate o ciclo do done, sem lacuna: cobre tambem os
+//                 tres ciclos em que o ultimo grupo ainda atravessa memoria,
+//                 MAC e requantizacao depois de o controlador ja ter emitido
+//                 o ultimo pedido, e o escoamento
+//   done          pulso de 1 ciclo quando a ultima camada da sequencia esta
+//                 completa no act_buf (inclui o escoamento): no modo padrao
+//                 (DENSE_EN = 1), a fc2; com DENSE_EN = 0, o pool2; com
+//                 CONV1_ONLY = 1, o pool1. Sobe logo apos a ultima escrita,
+//                 sem ciclo proprio de pulso
 //   conv_done     pulso de 1 ciclo do controlador (fim dos pedidos da ultima
 //                 camada), sem esperar o escoamento; serve para separar as
 //                 duas parcelas na contagem de ciclos
-//   layer         3 bits, copia de layer do controlador: 0 conv1, 1 conv2
-//                 (acrescimo do passo 2 para o testbench separar os ciclos)
-//   img_we/img_addr/img_data  escrita da imagem 28 x 28 (784 B) no act_buf,
-//                 permitida apenas com busy = 0 (o testbench escreve antes
-//                 do start; no sistema completo sera a carga da M3.1)
+//   layer         3 bits, camada do trabalho corrente: 0 conv1, 1 conv2,
+//                 2 fc1, 3 fc2 (acrescimo do passo 3 para o testbench separar
+//                 os ciclos das densas)
 //   chk_en/chk_map/chk_off/chk_data  porta de leitura de 1 byte do act_buf,
-//                 usada para conferir o pool1 (mapa 1) e o pool2 (mapa 2)
-//   pool_writes   numero de bytes gravados nos mapas de pool desde o ultimo
-//                 start (no modo padrao, 1.176 do pool1 + 400 do pool2 =
-//                 1.576; no modo CONV1_ONLY, 1.176)
+//                 usada para conferir o pool1 (mapa 1), o pool2 (mapa 2), a
+//                 fc1 (mapa 3) e a fc2 (mapa 4); a porta rd1 e compartilhada:
+//                 com o caminho ocupado ela e do controlador denso, e ocioso
+//                 ela e a porta de conferencia (chk_en so le com run = 0)
+//   pool_writes   numero de bytes gravados nos mapas de ativacao desde o
+//                 ultimo start (no modo padrao, 1.176 do pool1 + 400 do pool2
+//                 + 120 da fc1 + 84 da fc2 = 1.780; com DENSE_EN = 0, 1.576;
+//                 no modo CONV1_ONLY, 1.176)
 //
 // Premissas:
 //   - 16 MACs em paralelo, output-stationary, 50 MHz e INT8 com sinal: a
 //     arquitetura nao muda aqui.
-//   - CONV1_ONLY = 0 (padrao): conv1 e conv2 encadeadas. CONV1_ONLY = 1
-//     preserva o recorte da conv1 verificado no passo 1.
-//   - A interface de requant mudou neste passo: M0 passou de parametro para
-//     entrada de 32 bits (m0), para que o mesmo multiplicador seja usado
-//     pela conv1 e pela conv2, que tem M0 diferente. O caminho de dados
-//     escolhe o M0 pelo layer do grupo na requantizacao (M0_CONV1 ou
-//     M0_CONV2, lidos de mem/quant_params.json, sem numero magico no corpo).
-//   - pmax, prow e o registrador de linha do pool sao registradores, e nao
-//     blocos M10K. A inferencia de M10K para o act_buf e assunto da sintese
-//     (M2.5); aqui a simulacao prova o comportamento.
+//   - CONV1_ONLY = 0 e DENSE_EN = 1 (padrao): conv1, conv2, fc1 e fc2
+//     encadeadas, 36.336 ciclos entre o start e o done. CONV1_ONLY = 0 e
+//     DENSE_EN = 0 preserva o recorte da conv2 verificado no passo 2
+//     (32.408 ciclos, so ate o pool2); CONV1_ONLY = 1 preserva o recorte da
+//     conv1 verificado no passo 1.
+//   - A interface de requant nao mudou no passo 3: M0 continua entrada de 32
+//     bits (m0), agora escolhido entre os quatro valores (M0_CONV1, M0_CONV2,
+//     M0_FC1 e M0_FC2, lidos de mem/quant_params.json, sem numero magico no
+//     corpo). O vies das convolucoes e um por canal (bias_r); o das densas e
+//     um por neuronio, carregado em 16 registradores (bias_d) nos 16
+//     primeiros termos de cada grupo, pela unica porta de vies de param_mem.
+//   - pmax, prow, d_res, bias_d e os registradores de linha do pool sao
+//     registradores, e nao blocos M10K. A inferencia de M10K para o act_buf e
+//     assunto da sintese (M2.5); aqui a simulacao prova o comportamento.
 //   - Injecao de falha (somente para demonstrar o testbench):
 //       CONV1_ONLY = 1, -DINJECT_BUG desloca a janela do pooling da conv1 em
 //       1 pista (2j+1, 2j+2), o mesmo erro do passo 1;
-//       CONV1_ONLY = 0, -DINJECT_BUG faz a conv2 requantizar com o M0 da
-//       conv1 (s2_layer = 1 usa M0_CONV1). O pool1 continua certo e o pool2
-//       diverge: falha especifica da conv2, detectada pelo tb_conv2.
+//       CONV1_ONLY = 0 e DENSE_EN = 0, -DINJECT_BUG faz a conv2 requantizar
+//       com o M0 da conv1 (s2_layer = 1 usa M0_CONV1): o pool1 continua certo
+//       e o pool2 diverge, falha especifica do tb_conv2;
+//       CONV1_ONLY = 0 e DENSE_EN = 1, -DINJECT_BUG troca o M0 das densas: a
+//       fc1 usa M0_FC2 e a fc2 usa M0_FC1. As convolucoes e o pool2 ficam
+//       corretos e as camadas densas divergem, falha especifica do tb_fc12.
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -109,8 +157,11 @@ module conv_datapath #(
     parameter int P2_W     = 5,
     parameter int M0_CONV1 = 1640912633,
     parameter int M0_CONV2 = 1323818692,
+    parameter int M0_FC1   = 2045994442,
+    parameter int M0_FC2   = 1810515054,
     parameter int SHIFT    = 40,
-    parameter bit CONV1_ONLY = 1'b0
+    parameter bit CONV1_ONLY = 1'b0,
+    parameter bit DENSE_EN   = 1'b1
 ) (
     input  logic                  clk,
     input  logic                  rst_n,
@@ -140,12 +191,23 @@ module conv_datapath #(
     localparam int P2_BASE  = 1960;                   // base do pool2 no act_buf
     localparam int P2_ROW   = P2_W;                   // 5 bytes por linha
     localparam int P2_CH    = P2_W * P2_W;            // 25 bytes por canal
+    localparam int FC1_IN   = 400;                    // 16 x 5 x 5
+    localparam int FC1_OUT  = 120;
+    localparam int FC2_IN   = 120;
+    localparam int FC2_OUT  = 84;
+    localparam int FC1_BASE = 2360;                   // base da fc1 no act_buf
+    localparam int FC2_BASE = 2480;                   // base da fc2 no act_buf
+    localparam int G_D1     = (FC1_OUT + N_LANES - 1) / N_LANES;  // 8 grupos
+    localparam int G_D2     = (FC2_OUT + N_LANES - 1) / N_LANES;  // 6 grupos
     localparam int N_PAIRS  = N_LANES / 2;            // 8 pares por grupo
     localparam int G1       = (W1 + N_LANES - 1) / N_LANES;  // 2 grupos/linha
     localparam int G2       = (W2 + N_LANES - 1) / N_LANES;  // 1 grupo/linha
 
     localparam logic signed [31:0] M0_C1 = M0_CONV1;
     localparam logic signed [31:0] M0_C2 = M0_CONV2;
+    localparam logic signed [31:0] M0_F1 = M0_FC1;
+    localparam logic signed [31:0] M0_F2 = M0_FC2;
+    localparam bit DENSE_ACT = DENSE_EN && !CONV1_ONLY;
 
     // ---------------- controlador das convolucoes ----------------
     // run cobre o caminho de dados inteiro: e armado no aceite do start e so
@@ -165,11 +227,29 @@ module conv_datapath #(
     logic  [6:0]   c_rd16_row, c_rd16_col;
     logic  [15:0]  c_lane_mask;
     logic          c_mac_clr, c_mac_en;
-    logic  [4:0]   c_ch, c_row;
+    logic [4:0]   c_ch, c_row;
     logic          c_grp;
-    logic  [7:0]   c_term;
+    logic [7:0]   c_term;
+
+    // ---------------- controlador das camadas densas ----------------
+    logic          conv_end;            // fim da sequencia de convolucoes (com escoamento)
+    logic          d_start;
+    logic          d_busy, d_done;
+    logic  [2:0]   d_layer;
+    logic  [11:0]  d_addr_w;
+    logic          d_re_w;
+    logic  [7:0]   d_addr_b;
+    logic          d_re_b;
+    logic          d_rd1_en;
+    logic  [2:0]   d_rd1_map;
+    logic  [10:0]  d_rd1_off;
+    logic  [15:0]  d_lane_mask;
+    logic  [3:0]   d_grp;
+    logic  [8:0]   d_term;
+    logic          d_mac_clr, d_mac_en;
 
     assign start_ok = start & ~run;
+    assign d_start  = conv_end & DENSE_ACT;
 
     ctrl_conv #(
         .N_LANES   (N_LANES),
@@ -203,31 +283,84 @@ module conv_datapath #(
         .mac_en   (c_mac_en)
     );
 
+    ctrl_dense #(
+        .N_LANES (N_LANES),
+        .FC1_IN  (FC1_IN),
+        .FC1_OUT (FC1_OUT),
+        .FC2_IN  (FC2_IN),
+        .FC2_OUT (FC2_OUT)
+    ) u_dense (
+        .clk      (clk),
+        .rst_n    (rst_n),
+        .start    (d_start),
+        .busy     (d_busy),
+        .done     (d_done),
+        .layer    (d_layer),
+        .addr_w   (d_addr_w),
+        .re_w     (d_re_w),
+        .addr_b   (d_addr_b),
+        .re_b     (d_re_b),
+        .rd1_en   (d_rd1_en),
+        .rd1_map  (d_rd1_map),
+        .rd1_off  (d_rd1_off),
+        .lane_mask(d_lane_mask),
+        .grp      (d_grp),
+        .term     (d_term),
+        .mac_clr  (d_mac_clr),
+        .mac_en   (d_mac_en)
+    );
+
     assign conv_done = c_done;
-    assign layer     = c_layer;
 
     // ---------------- memoria de parametros ----------------
     logic signed [7:0]   pm_w_conv;
+    logic signed [127:0] pm_w_dense;
     logic signed [31:0]  pm_bias;
+
+    // Durante a leitura densa os enderecos e habilitacoes vem do controlador
+    // denso; nas convolucoes, do controlador das convolucoes. As duas fases
+    // nao se sobrepoem (a fc1 so comeca depois do escoamento do pool2).
+    logic [2:0]  pm_layer_i;
+    logic [11:0] pm_addr_w_i;
+    logic [7:0]  pm_addr_b_i;
+    logic        pm_re_w_i, pm_re_b_i;
+
+    assign pm_layer_i  = d_busy ? d_layer  : c_layer;
+    assign pm_addr_w_i = d_busy ? d_addr_w : c_addr_w;
+    assign pm_addr_b_i = d_busy ? d_addr_b : {3'b000, c_ch};
+    assign pm_re_w_i   = d_busy ? d_re_w   : c_re_w;
+    assign pm_re_b_i   = d_busy ? d_re_b   : c_busy;
 
     param_mem u_param (
         .clk     (clk),
         .rst_n   (rst_n),
-        .layer   (c_layer),
-        .addr_w  (c_addr_w),
-        .addr_b  ({3'b000, c_ch}),
-        .re_w    (c_re_w),
-        .re_b    (c_busy),
+        .layer   (pm_layer_i),
+        .addr_w  (pm_addr_w_i),
+        .addr_b  (pm_addr_b_i),
+        .re_w    (pm_re_w_i),
+        .re_b    (pm_re_b_i),
         .w_conv  (pm_w_conv),
-        .w_dense (),
+        .w_dense (pm_w_dense),
         .bias    (pm_bias)
     );
 
     // ---------------- buffers de ativacao ----------------
     logic signed [127:0] ab_rd16;
+    logic signed [7:0]   ab_rd1;
     logic                ab_wr_en;
     logic [11:0]         ab_wr_addr;
     logic [7:0]          ab_wr_data;
+
+    // A porta rd1 e compartilhada: durante a leitura densa (d_busy) ela e do
+    // controlador denso; com o caminho ocioso ela e a porta de conferencia do
+    // testbench (chk_en so e aceito com run = 0).
+    logic        rd1_en_i;
+    logic [2:0]  rd1_map_i;
+    logic [10:0] rd1_off_i;
+
+    assign rd1_en_i  = d_busy ? d_rd1_en  : (chk_en & ~run);
+    assign rd1_map_i = d_busy ? d_rd1_map : chk_map;
+    assign rd1_off_i = d_busy ? d_rd1_off : chk_off;
 
     act_buf u_act (
         .clk      (clk),
@@ -235,10 +368,10 @@ module conv_datapath #(
         .wr_en    (ab_wr_en),
         .wr_addr  (ab_wr_addr),
         .wr_data  (ab_wr_data),
-        .rd1_en   (chk_en),
-        .rd1_map  (chk_map),
-        .rd1_off  (chk_off),
-        .rd1_data (chk_data),
+        .rd1_en   (rd1_en_i),
+        .rd1_map  (rd1_map_i),
+        .rd1_off  (rd1_off_i),
+        .rd1_data (ab_rd1),
         .rd16_en  (c_rd16_en),
         .rd16_map (c_rd16_map),
         .rd16_row (c_rd16_row),
@@ -250,6 +383,7 @@ module conv_datapath #(
         .lg_wdata (32'sd0),
         .lg_data  ()
     );
+    assign chk_data = ab_rd1;
 
     // ---------------- estagio 1: comando alinhado com as memorias ---------
     logic        s1_v, s1_clr, s1_en;
@@ -283,21 +417,67 @@ module conv_datapath #(
         end
     end
 
+    // ---------------- estagio 1 das camadas densas ----------------------
+    logic        d_s1_v, d_s1_clr, d_s1_en;
+    logic [15:0] d_s1_mask;
+    logic [3:0]  d_s1_grp;
+    logic [8:0]  d_s1_term;
+    logic [2:0]  d_s1_layer;                        // 2 fc1, 3 fc2
+
+    // Vies por neuronio do grupo denso: a unica porta de vies de param_mem
+    // entrega um vies por ciclo; nos 16 primeiros termos do grupo os 16 vieses
+    // sao guardados aqui e ficam prontos muito antes do ultimo termo (399 na
+    // fc1, 119 na fc2), quando a requantizacao os usa.
+    logic signed [31:0] bias_d [0:N_LANES-1];
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            d_s1_v     <= 1'b0;
+            d_s1_clr   <= 1'b0;
+            d_s1_en    <= 1'b0;
+            d_s1_mask  <= '0;
+            d_s1_grp   <= 4'd0;
+            d_s1_term  <= 9'd0;
+            d_s1_layer <= 3'd0;
+        end else begin
+            d_s1_v     <= d_re_w;
+            d_s1_clr   <= d_mac_clr;
+            d_s1_en    <= d_mac_en;
+            d_s1_mask  <= d_lane_mask;
+            d_s1_grp   <= d_grp;
+            d_s1_term  <= d_term;
+            d_s1_layer <= d_layer;
+        end
+    end
+
+    always_ff @(posedge clk) begin
+        if (d_s1_v && (d_s1_term < 9'd16))
+            bias_d[d_s1_term[3:0]] <= pm_bias;
+    end
+
     // ---------------- 16 MACs ----------------
+    // Nas convolucoes cada pista recebe uma ativacao da porta de 16 e o peso
+    // compartilhado; nas densas, a mesma ativacao da porta rd1 e o peso da
+    // pista na palavra de 128 bits. As duas fases nao se sobrepoem.
     logic signed [31:0] acc [0:N_LANES-1];
 
     genvar gi;
     generate
         for (gi = 0; gi < N_LANES; gi = gi + 1) begin : macs
-            logic signed [7:0] mac_a;
-            assign mac_a = $signed(ab_rd16[8*gi +: 8]);
+            logic signed [7:0] mac_a, mac_b;
+            logic              mac_en, mac_clr;
+            assign mac_a   = d_s1_v ? ab_rd1 : $signed(ab_rd16[8*gi +: 8]);
+            assign mac_b   = d_s1_v ? $signed(pm_w_dense[8*gi +: 8]) : pm_w_conv;
+            assign mac_en  = d_s1_v ? (d_s1_en & d_s1_mask[gi])
+                                    : (s1_en & s1_mask[gi]);
+            assign mac_clr = d_s1_v ? d_s1_clr : s1_clr;
             mac_int8 #(.ACC_W(32)) u_mac (
                 .clk  (clk),
                 .rst_n(rst_n),
-                .en   (s1_en & s1_mask[gi]),
-                .clr  (s1_clr),
+                .en   (mac_en),
+                .clr  (mac_clr),
                 .a    (mac_a),
-                .b    (pm_w_conv),
+                .b    (mac_b),
                 .acc  (acc[gi])
             );
         end
@@ -339,34 +519,72 @@ module conv_datapath #(
         end
     end
 
+    // ---------------- estagio 2 das camadas densas ---------------------
+    logic        d_s2_end;
+    logic [15:0] d_s2_mask;
+    logic [3:0]  d_s2_grp;
+    logic [2:0]  d_s2_layer;
+    logic        d_s1_last;
+
+    assign d_s1_last = d_s1_term == ((d_s1_layer == 3'd3) ? 9'(FC2_IN - 1)
+                                                         : 9'(FC1_IN - 1));
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            d_s2_end   <= 1'b0;
+            d_s2_mask  <= '0;
+            d_s2_grp   <= 4'd0;
+            d_s2_layer <= 3'd0;
+        end else begin
+            d_s2_end   <= d_s1_v & d_s1_last;
+            d_s2_mask  <= d_s1_mask;
+            d_s2_grp   <= d_s1_grp;
+            d_s2_layer <= d_s1_layer;
+        end
+    end
+
     // ---------------- requantizacao, 16 vias ----------------
     logic signed [7:0] rq_y [0:N_LANES-1];
     logic [15:0]       rq_v;
     logic signed [31:0] rq_m0;
 
 `ifdef INJECT_BUG
-    // FALHA PROPOSITAL no modo encadeado (CONV1_ONLY = 0): a conv2 usa o M0
-    // da conv1. O pool1 continua correto e o pool2 diverge; falha so da conv2.
-    // No modo CONV1_ONLY o M0 da conv1 e o unico usado e a falha injetada e a
-    // janela do pooling, abaixo.
-    assign rq_m0 = (s2_layer && !CONV1_ONLY) ? M0_C1
-                 : (s2_layer ? M0_C2 : M0_C1);
+    // FALHA PROPOSITAL no modo encadeado (CONV1_ONLY = 0 e DENSE_EN = 0): a
+    // conv2 usa o M0 da conv1. O pool1 continua correto e o pool2 diverge;
+    // falha so da conv2, detectada por tb_conv2. Com DENSE_EN = 1 a falha
+    // injetada e nas densas (abaixo), e as convolucoes ficam corretas.
+    assign rq_m0 = (DENSE_ACT) ? (s2_layer ? M0_C2 : M0_C1)
+                 : ((s2_layer && !CONV1_ONLY) ? M0_C1
+                    : (s2_layer ? M0_C2 : M0_C1));
+    logic signed [31:0] rq_m0_d;
+    assign rq_m0_d = (DENSE_ACT) ? ((d_s2_layer == 3'd2) ? M0_F2 : M0_F1)
+                                 : ((d_s2_layer == 3'd3) ? M0_F2 : M0_F1);
 `else
     assign rq_m0 = s2_layer ? M0_C2 : M0_C1;
+    logic signed [31:0] rq_m0_d;
+    assign rq_m0_d = (d_s2_layer == 3'd3) ? M0_F2 : M0_F1;
 `endif
+
+    logic                rq_sel_d;
+    logic signed [31:0]  rq_m0_i;
+
+    assign rq_sel_d  = d_s2_end;
+    assign rq_m0_i   = rq_sel_d ? rq_m0_d : rq_m0;
 
     generate
         for (gi = 0; gi < N_LANES; gi = gi + 1) begin : requants
+            logic signed [31:0] rq_bias_l;
+            assign rq_bias_l = rq_sel_d ? bias_d[gi] : bias_r;
             requant #(
                 .ACC_W(32),
                 .SHIFT(SHIFT)
             ) u_rq (
                 .clk      (clk),
                 .rst_n    (rst_n),
-                .valid_in (s2_end & s2_mask[gi]),
+                .valid_in (rq_sel_d ? d_s2_mask[gi] : (s2_end & s2_mask[gi])),
                 .acc      (acc[gi]),
-                .bias     (bias_r),
-                .m0       (rq_m0),
+                .bias     (rq_bias_l),
+                .m0       (rq_m0_i),
                 .y        (rq_y[gi]),
                 .valid_out(rq_v[gi])
             );
@@ -395,6 +613,26 @@ module conv_datapath #(
             s3_row   <= s2_row;
             s3_grp   <= s2_grp;
             s3_layer <= s2_layer;
+        end
+    end
+
+    // ---------------- estagio 3 das camadas densas ----------------------
+    logic        d_s3_end;
+    logic [15:0] d_s3_mask;
+    logic [3:0]  d_s3_grp;
+    logic [2:0]  d_s3_layer;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            d_s3_end   <= 1'b0;
+            d_s3_mask  <= '0;
+            d_s3_grp   <= 4'd0;
+            d_s3_layer <= 3'd0;
+        end else begin
+            d_s3_end   <= d_s2_end;
+            d_s3_mask  <= d_s2_mask;
+            d_s3_grp   <= d_s2_grp;
+            d_s3_layer <= d_s2_layer;
         end
     end
 
@@ -490,19 +728,78 @@ module conv_datapath #(
 
     assign pool_waddr = pool_waddr_i[11:0];
 
-    // uma unica porta de escrita: o escoamento do pool tem prioridade; a
-    // imagem so e escrita com o caminho de dados ocioso (busy = 0)
-    assign ab_wr_en   = drain_we | (img_we & idle);
-    assign ab_wr_addr = drain_we ? pool_waddr : {1'b0, img_addr};
-    assign ab_wr_data = drain_we ? prow[drain_pc] : img_data;
+    // ---------------- escoamento das densas (1 byte por ciclo) -----------
+    // Cada grupo denso deixa ate 16 bytes requantizados em d_res; os bytes das
+    // pistas validas sao escoados ao mapa FC1 ou FC2, um por ciclo, enquanto o
+    // grupo seguinte ja acumula (o proximo resultado so chega K = 120 ou 400
+    // ciclos depois). As pistas sem neuronio no ultimo grupo nao entram na
+    // mascara d_s3_mask e, portanto, nao sao gravadas.
+    logic [7:0]  d_res [0:N_LANES-1];
+    logic [4:0]  d_drain_left;
+    logic [3:0]  d_drain_idx;
+    logic [11:0] d_drain_base;
+    logic        d_drain_we;
+    logic [11:0] d_waddr;
+    logic [4:0]  d_count;
+    logic        d_end_seen;
 
-    // ---------------- contagem de bytes dos pools -------------------------
+    integer kd;
+    always_comb begin : conta_pistas_d
+        d_count = 5'd0;
+        for (kd = 0; kd < N_LANES; kd = kd + 1)
+            if (d_s3_mask[kd]) d_count = d_count + 5'd1;
+    end
+
+    assign d_drain_we = (d_drain_left != 5'd0);
+    assign d_waddr    = d_drain_base + {8'd0, d_drain_idx};
+
+    integer kr;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            d_drain_left <= 5'd0;
+            d_drain_idx  <= 4'd0;
+            d_drain_base <= 12'd0;
+        end else if (start_ok) begin
+            d_drain_left <= 5'd0;
+        end else if (d_s3_end) begin
+            for (kr = 0; kr < N_LANES; kr = kr + 1)
+                if (d_s3_mask[kr]) d_res[kr] <= rq_y[kr];
+            d_drain_base <= 12'((d_s3_layer == 3'd3) ? FC2_BASE : FC1_BASE)
+                          + 12'(int'(d_s3_grp) * N_LANES);
+            d_drain_left <= d_count;
+            d_drain_idx  <= 4'd0;
+        end else if (d_drain_we) begin
+            d_drain_idx  <= d_drain_idx + 4'd1;
+            d_drain_left <= d_drain_left - 5'd1;
+        end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            d_end_seen <= 1'b0;
+        else if (start_ok || (d_end_seen && !d_drain_we))
+            d_end_seen <= 1'b0;
+        else if (d_s3_end && (d_s3_layer == 3'd3) && (d_s3_grp == 4'(G_D2-1)))
+            d_end_seen <= 1'b1;
+    end
+
+    // uma unica porta de escrita: o escoamento do pool tem prioridade, depois
+    // o escoamento das densas; a imagem so e escrita com o caminho ocioso
+    logic any_drain_we;
+    assign any_drain_we = drain_we | d_drain_we;
+    assign ab_wr_en   = any_drain_we | (img_we & idle);
+    assign ab_wr_addr = drain_we   ? pool_waddr :
+                        d_drain_we ? d_waddr    : {1'b0, img_addr};
+    assign ab_wr_data = drain_we   ? prow[drain_pc] :
+                        d_drain_we ? d_res[d_drain_idx] : img_data;
+
+    // ---------------- contagem de bytes gravados nos mapas ---------------
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             pool_writes <= 32'd0;
         else if (start_ok)
             pool_writes <= 32'd0;
-        else if (drain_we)
+        else if (any_drain_we)
             pool_writes <= pool_writes + 32'd1;
     end
 
@@ -526,18 +823,44 @@ module conv_datapath #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             end_seen <= 1'b0;
-        else if (done)
+        else if (conv_end)
             end_seen <= 1'b0;
         else if (ultimo_grupo)
             end_seen <= 1'b1;
     end
 
-    assign done = end_seen & ~drain_we;
+    assign conv_end = end_seen & ~drain_we;
+
+    // fim da sequencia completa: com DENSE_EN = 1, depois do escoamento da fc2;
+    // nos recortes dos passos anteriores, depois do pool da ultima convolucao
+    logic d_final_done;
+    assign d_final_done = d_end_seen & ~d_drain_we;
+    assign done = DENSE_ACT ? d_final_done : conv_end;
+
+    // camada do trabalho corrente: 0 conv1, 1 conv2, 2 fc1, 3 fc2. Durante a
+    // fase densa (do inicio dela ate o done) layer acompanha a ultima camada
+    // densa, inclusive nos ciclos de escoamento depois do ultimo pedido.
+    logic       d_phase;
+    logic [2:0] d_layer_hold;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            d_phase      <= 1'b0;
+            d_layer_hold <= 3'd0;
+        end else begin
+            if (d_start) d_phase <= 1'b1;
+            else if (done) d_phase <= 1'b0;
+            if (d_busy) d_layer_hold <= d_layer;
+        end
+    end
+
+    assign layer = d_busy ? d_layer
+                 : (d_phase ? d_layer_hold : c_layer);
 
     // Ocupacao: busy sobe no ciclo do start aceito e so desce depois do done.
     // Enquanto ocupado, o start nao chega ao controlador e a porta da imagem
-    // fica fechada, de modo que uma imagem nova nao sobrescreve o pool que
-    // ainda esta sendo escoado.
+    // fica fechada, de modo que uma imagem nova nao sobrescreve o pool ou as
+    // ativacoes que ainda estao sendo escoadas.
     assign busy = run | start;
     assign idle = ~busy;
 

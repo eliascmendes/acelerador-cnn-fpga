@@ -3,8 +3,10 @@
 // TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 2)
 //
 //   Roda cada uma das 100 imagens de mem/test_images.mem pelo caminho
-//   encadeado conv1 -> pool1 -> conv2 -> pool2, no modo padrao do
-//   conv_datapath (CONV1_ONLY = 0), com o controlador ctrl_conv na ordem
+//   encadeado conv1 -> pool1 -> conv2 -> pool2, no recorte das convolucoes do
+//   conv_datapath (CONV1_ONLY = 0 e DENSE_EN = 0; no modo padrao, com
+//   DENSE_EN = 1, o caminho segue ate a fc2 e mede 36.336 ciclos), com o
+//   controlador ctrl_conv na ordem
 //   adotada (hipotese 2, grupos alinhados a linha):
 //     1. escreve a imagem 28 x 28 no act_buf (784 bytes, um por ciclo);
 //     2. pulsa start e conta os ciclos de relogio ate o pulso done, separando
@@ -37,9 +39,11 @@
 //   soma 24.008 = 24.000 + 3 + 5. O ponto de contagem e o aceite do start e
 //   o ciclo em que done sobe, como o resumo imprime.
 //
-//   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG, no
-//   modo CONV1_ONLY = 0, faz a conv2 requantizar com o M0 da conv1. O pool1
-//   continua correto e o pool2 tem de divergir; o teste reprova com codigo 1.
+//   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG, em
+//   CONV1_ONLY = 0 e DENSE_EN = 0, faz a conv2 requantizar com o M0 da conv1.
+//   O pool1 continua correto e o pool2 tem de divergir; o teste reprova com
+//   codigo 1. Com DENSE_EN = 1 a macro troca o M0 das densas e a falha e a
+//   do banco tb_fc12.
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -73,7 +77,7 @@ module tb_conv2;
     logic signed [7:0] chk_data;
     logic [31:0]       pool_writes;
 
-    conv_datapath #(.CONV1_ONLY(1'b0)) dut (
+    conv_datapath #(.CONV1_ONLY(1'b0), .DENSE_EN(1'b0)) dut (
         .clk        (clk),
         .rst_n      (rst_n),
         .start      (start),

@@ -1,0 +1,78 @@
+cbwr=                         0.28461890721817812 dif -1.75e-04 acc 97.51  thr=1
+cbwr=                         0.28431265629231928 dif -4.81e-04 acc 97.53  thr=1 mkldnn=0
+cbwr=                         0.28461890721817812 dif -1.75e-04 acc 97.51  thr=1 norm=tdiv
+cbwr=                         0.28489736024141310 dif +1.03e-04 acc 97.51  thr=2
+cbwr=                         0.28488341410458090 dif +8.94e-05 acc 97.66  thr=2 mkldnn=0
+cbwr=                         0.28489736024141310 dif +1.03e-04 acc 97.51  thr=2 norm=tdiv
+cbwr=                         0.28496905476450918 dif +1.75e-04 acc 97.59  thr=4
+cbwr=                         0.28511630508899688 dif +3.22e-04 acc 97.63  thr=4 mkldnn=0
+cbwr=                         0.28496905476450918 dif +1.75e-04 acc 97.59  thr=4 norm=tdiv
+cbwr=                         0.28484311884641650 dif +4.91e-05 acc 97.57  thr=6
+cbwr=                         0.28475483871201673 dif -3.92e-05 acc 97.67  thr=6 mkldnn=0
+cbwr=                         0.28484311884641650 dif +4.91e-05 acc 97.57  thr=6 norm=tdiv
+cbwr=                         0.28507029552459717 dif +2.76e-04 acc 97.52  thr=8
+cbwr=                         0.28441359498401481 dif -3.80e-04 acc 97.59  thr=8 mkldnn=0
+cbwr=                         0.28507029552459717 dif +2.76e-04 acc 97.52  thr=8 norm=tdiv
+cbwr=                         0.28462766266365847 dif -1.66e-04 acc 97.43  thr=12
+cbwr=                         0.28441359498401481 dif -3.80e-04 acc 97.59  thr=12 mkldnn=0
+cbwr=                         0.28462766266365847 dif -1.66e-04 acc 97.43  thr=12 norm=tdiv
+cbwr=                         0.28483937797347703 dif +4.54e-05 acc 97.57  thr=16
+cbwr=                         0.28475483871201673 dif -3.92e-05 acc 97.67  thr=16 mkldnn=0
+cbwr=                         0.28483937797347703 dif +4.54e-05 acc 97.57  thr=16 norm=tdiv
+cbwr=AVX2                     0.28461890721817812 dif -1.75e-04 acc 97.51  thr=1
+cbwr=AVX2                     0.28431265629231928 dif -4.81e-04 acc 97.53  thr=1 mkldnn=0
+cbwr=AVX2                     0.28478542095124720 dif -8.57e-06 acc 97.56  thr=2
+cbwr=AVX2                     0.28431265629231928 dif -4.81e-04 acc 97.53  thr=2 mkldnn=0
+cbwr=AVX2                     0.28496905476450918 dif +1.75e-04 acc 97.59  thr=4
+cbwr=AVX2                     0.28490363520185152 dif +1.10e-04 acc 97.58  thr=4 mkldnn=0
+cbwr=AVX2                     0.28473670910100141 dif -5.73e-05 acc 97.39  thr=6
+cbwr=AVX2                     0.28441359585126241 dif -3.80e-04 acc 97.59  thr=6 mkldnn=0
+cbwr=AVX2                     0.28445677219827969 dif -3.37e-04 acc 97.57  thr=8
+cbwr=AVX2                     0.28485980954468249 dif +6.58e-05 acc 97.52  thr=8 mkldnn=0
+cbwr=AVX2                     0.28444018717805547 dif -3.54e-04 acc 97.46  thr=12
+cbwr=AVX2                     0.28449436596532662 dif -3.00e-04 acc 97.56  thr=12 mkldnn=0
+cbwr=AVX2                     0.28505879977246124 dif +2.65e-04 acc 97.61  thr=16
+cbwr=AVX2                     0.28485403331120807 dif +6.00e-05 acc 97.66  thr=16 mkldnn=0
+cbwr=AVX                      0.28461890721817812 dif -1.75e-04 acc 97.51  thr=1
+cbwr=AVX                      0.28431265629231928 dif -4.81e-04 acc 97.53  thr=1 mkldnn=0
+cbwr=AVX                      0.28478542095124720 dif -8.57e-06 acc 97.56  thr=2
+cbwr=AVX                      0.28431265629231928 dif -4.81e-04 acc 97.53  thr=2 mkldnn=0
+cbwr=AVX                      0.28496905476450918 dif +1.75e-04 acc 97.59  thr=4
+cbwr=AVX                      0.28490363520185152 dif +1.10e-04 acc 97.58  thr=4 mkldnn=0
+cbwr=AVX                      0.28473670910100141 dif -5.73e-05 acc 97.39  thr=6
+cbwr=AVX                      0.28441359585126241 dif -3.80e-04 acc 97.59  thr=6 mkldnn=0
+cbwr=AVX                      0.28445677219827969 dif -3.37e-04 acc 97.57  thr=8
+cbwr=AVX                      0.28485980954468249 dif +6.58e-05 acc 97.52  thr=8 mkldnn=0
+cbwr=AVX                      0.28444018717805547 dif -3.54e-04 acc 97.46  thr=12
+cbwr=AVX                      0.28449436596532662 dif -3.00e-04 acc 97.56  thr=12 mkldnn=0
+cbwr=AVX                      0.28505879977246124 dif +2.65e-04 acc 97.61  thr=16
+cbwr=AVX                      0.28485403331120807 dif +6.00e-05 acc 97.66  thr=16 mkldnn=0
+cbwr=COMPATIBLE               0.28490612838069596 dif +1.12e-04 acc 97.54  thr=1
+cbwr=COMPATIBLE               0.28447669686377047 dif -3.17e-04 acc 97.43  thr=1 mkldnn=0
+cbwr=COMPATIBLE               0.28500201725065710 dif +2.08e-04 acc 97.5  thr=2
+cbwr=COMPATIBLE               0.28502063190340998 dif +2.27e-04 acc 97.71  thr=2 mkldnn=0
+cbwr=COMPATIBLE               0.28479996508161226 dif +5.97e-06 acc 97.57  thr=4
+cbwr=COMPATIBLE               0.28448751341700557 dif -3.06e-04 acc 97.54  thr=4 mkldnn=0
+cbwr=COMPATIBLE               0.28502879103720186 dif +2.35e-04 acc 97.52  thr=6
+cbwr=COMPATIBLE               0.28431265927155813 dif -4.81e-04 acc 97.53  thr=6 mkldnn=0
+cbwr=COMPATIBLE               0.28498354133069514 dif +1.90e-04 acc 97.62  thr=8
+cbwr=COMPATIBLE               0.28445964628259340 dif -3.34e-04 acc 97.51  thr=8 mkldnn=0
+cbwr=COMPATIBLE               0.28498354435761769 dif +1.90e-04 acc 97.62  thr=12
+cbwr=COMPATIBLE               0.28449849466383459 dif -2.95e-04 acc 97.51  thr=12 mkldnn=0
+cbwr=COMPATIBLE               0.28456291372875375 dif -2.31e-04 acc 97.52  thr=16
+cbwr=COMPATIBLE               0.28449341478745144 dif -3.01e-04 acc 97.63  thr=16 mkldnn=0
+cbwr=SSE4_2                   0.28461890721817812 dif -1.75e-04 acc 97.51  thr=1
+cbwr=SSE4_2                   0.28431265629231928 dif -4.81e-04 acc 97.53  thr=1 mkldnn=0
+cbwr=SSE4_2                   0.28478542095124720 dif -8.57e-06 acc 97.56  thr=2
+cbwr=SSE4_2                   0.28431265629231928 dif -4.81e-04 acc 97.53  thr=2 mkldnn=0
+cbwr=SSE4_2                   0.28496905476450918 dif +1.75e-04 acc 97.59  thr=4
+cbwr=SSE4_2                   0.28490363520185152 dif +1.10e-04 acc 97.58  thr=4 mkldnn=0
+cbwr=SSE4_2                   0.28473670910100141 dif -5.73e-05 acc 97.39  thr=6
+cbwr=SSE4_2                   0.28441359585126241 dif -3.80e-04 acc 97.59  thr=6 mkldnn=0
+cbwr=SSE4_2                   0.28445677219827969 dif -3.37e-04 acc 97.57  thr=8
+cbwr=SSE4_2                   0.28485980954468249 dif +6.58e-05 acc 97.52  thr=8 mkldnn=0
+cbwr=SSE4_2                   0.28444018717805547 dif -3.54e-04 acc 97.46  thr=12
+cbwr=SSE4_2                   0.28449436596532662 dif -3.00e-04 acc 97.56  thr=12 mkldnn=0
+cbwr=SSE4_2                   0.28505879977246124 dif +2.65e-04 acc 97.61  thr=16
+cbwr=SSE4_2                   0.28485403331120807 dif +6.00e-05 acc 97.66  thr=16 mkldnn=0
+FIM

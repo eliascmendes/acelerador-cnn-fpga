@@ -1,0 +1,26 @@
+# Exportacao da fc2 para o testbench do caminho de dados
+# Comando: sw/lenet5_int8 mem 2 --exportar-fc2 sim/vetores/fc2_ref.mem (na raiz)
+# codigo de saida: 0
+
+lenet5_int8: referencia em C da inferencia INT8 (so inteiros)
+arquitetura do binario: x86_64 | compilador: 15.2.0
+requantizacao: M0/shift = conv1 1640912633/40, conv2 1323818692/40, fc1 2045994442/40, fc2 1810515054/40
+
+exportacao da fc2 (vetor do testbench das camadas densas):
+  arquivo: sim/vetores/fc2_ref.mem
+  valores: 8400 (100 imagens x 84 neuronios)
+  soma de controle: 72592
+
+validacao contra o golden model (Python):
+  imagens: 100
+  imagens com logits divergentes: 0 (logits divergentes: 0 de 1000)
+  predicoes divergentes: 0
+  acertos contra o rotulo verdadeiro: 100 de 100
+  resultado: APROVADO
+
+latencia por inferencia (2 repeticoes de 100 imagens, CLOCK_MONOTONIC):
+  media:         296.27 us
+  desvio padrao: 1.22 us (amostral, n-1)
+  minimo:        295.41 us
+  maximo:        297.13 us
+  checksum das predicoes: 1302

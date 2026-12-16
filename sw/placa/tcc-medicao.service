@@ -1,0 +1,11 @@
+[Unit]
+Description=Medicao de T_SW (roda uma vez a cada inicializacao)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /tcc-medicao/rodar-na-inicializacao.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

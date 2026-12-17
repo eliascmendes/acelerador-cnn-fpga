@@ -1,11 +1,12 @@
 # Verificação da MAC INT8 (M2.2), da memória de parâmetros (M2.3), dos buffers
-# de ativação (M2.3) e do arranjo de 16 MACs da estimativa (M2.5) no Linux com
-# Icarus Verilog. Os alvos sem -bug executam o RTL correto; os com -bug exigem a
-# reprovação pelo testbench. clean remove os binários de simulação e preserva os
-# logs de evidência.
+# de ativação (M2.3), do arranjo de 16 MACs da estimativa (M2.5) e do caminho
+# de dados (M2.4, passos 1 a 4: conv1, conv2, fc1, fc2, fc3 e rede completa) no
+# Linux com Icarus Verilog. Os alvos sem -bug executam o RTL correto; os com
+# -bug exigem a reprovação pelo testbench. clean remove os binários de
+# simulação e preserva os logs de evidência.
 .PHONY: sim sim-bug sim-param sim-param-bug sim-act sim-act-bug sim-array \
         sim-array-bug sim-ctrl sim-ctrl-bug sim-conv1 sim-conv1-bug \
-        sim-conv2 sim-conv2-bug sim-fc12 sim-fc12-bug \
+        sim-conv2 sim-conv2-bug sim-fc12 sim-fc12-bug sim-rede sim-rede-bug \
         sim-requant sim-requant-bug vetores-pool1 vetores-pool2 \
         vetores-fc1 vetores-fc2 \
         vetores-requant conferir-pool1 cronograma vetores-ctrl init clean
@@ -88,6 +89,17 @@ sim-fc12-bug:
 	printf '%s\n' "$$saida"; \
 	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
 
+# Rede completa (M2.4, passo 4): conv1, conv2, fc1, fc2 e fc3 encadeadas,
+# com os 1.000 logits int32 e as 100 classes conferidos bit a bit contra
+# mem/test_logits_int8.mem e mem/test_pred_int8.mem.
+sim-rede:
+	./sim/run_rede_sim.sh
+
+sim-rede-bug:
+	@codigo=0; saida=$$(./sim/run_rede_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
+
 # Requantização isolada (M2.4, passo 1), contra vetores gerados fora do RTL.
 sim-requant:
 	./sim/run_requant_sim.sh
@@ -141,5 +153,7 @@ clean:
 	      sim/build/conv1_ok.vvp sim/build/conv1_bug.vvp \
 	      sim/build/conv2_ok.vvp sim/build/conv2_bug.vvp \
 	      sim/build/fc12_ok.vvp sim/build/fc12_bug.vvp \
+	      sim/build/rede_ok.vvp sim/build/rede_bug.vvp \
 	      sim/build/conv_datapath_fc12_bug.sv \
+	      sim/build/conv_datapath_rede_bug.sv \
 	      sim/build/requant_ok.vvp sim/build/requant_bug.vvp

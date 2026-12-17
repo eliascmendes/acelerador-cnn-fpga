@@ -4,8 +4,9 @@
 //
 //   Roda cada uma das 100 imagens de mem/test_images.mem pelo caminho
 //   encadeado conv1 -> pool1 -> conv2 -> pool2, no recorte das convolucoes do
-//   conv_datapath (CONV1_ONLY = 0 e DENSE_EN = 0; no modo padrao, com
-//   DENSE_EN = 1, o caminho segue ate a fc2 e mede 36.336 ciclos), com o
+//   conv_datapath (CONV1_ONLY = 0 e DENSE_EN = 0; com DENSE_EN = 1 e
+//   FC3_EN = 0 o caminho segue ate a fc2 e mede 36.336 ciclos; no padrao,
+//   com FC3_EN = 1, segue ate a fc3 e mede 36.425 ciclos), com o
 //   controlador ctrl_conv na ordem
 //   adotada (hipotese 2, grupos alinhados a linha):
 //     1. escreve a imagem 28 x 28 no act_buf (784 bytes, um por ciclo);
@@ -42,8 +43,9 @@
 //   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG, em
 //   CONV1_ONLY = 0 e DENSE_EN = 0, faz a conv2 requantizar com o M0 da conv1.
 //   O pool1 continua correto e o pool2 tem de divergir; o teste reprova com
-//   codigo 1. Com DENSE_EN = 1 a macro troca o M0 das densas e a falha e a
-//   do banco tb_fc12.
+//   codigo 1. Com DENSE_EN = 1 e FC3_EN = 0 a macro troca o M0 das densas e a
+//   falha e a do banco tb_fc12; com FC3_EN = 1 a falha e a do vies da fc3
+//   (tb_rede). As entradas lg_chk_en e lg_chk_addr ficam em 0 neste recorte.
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -92,7 +94,11 @@ module tb_conv2;
         .chk_map    (chk_map),
         .chk_off    (chk_off),
         .chk_data   (chk_data),
-        .pool_writes(pool_writes)
+        .pool_writes(pool_writes),
+        .pred_class (),
+        .lg_chk_en  (1'b0),
+        .lg_chk_addr(4'd0),
+        .lg_chk_data()
     );
 
     always #10 clk = ~clk;                           // 50 MHz

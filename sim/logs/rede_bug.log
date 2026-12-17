@@ -1,0 +1,177 @@
+Data: 2026-12-17T08:47:31-03:00
+Icarus Verilog version 12.0 (stable) ()
+Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_rede_bug.sv rtl/conv_datapath.sv
+Compilação: iverilog -g2012 -o sim/build/rede_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv sim/build/conv_datapath_rede_bug.sv tb/tb_rede.sv
+Simulação: vvp sim/build/rede_bug.vvp
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+conv1 + conv2 + fc1 + fc2 + fc3 com 16 MACs (rede completa):
+  conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
+  conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
+  fc1:   8 grupos x 400 termos = 3.200 ciclos de leitura
+  fc2:   6 grupos x 120 termos = 720 ciclos de leitura
+  fc3:   1 grupo x 84 termos = 84 ciclos de leitura (sem requantizacao)
+DIVERGENCIA: img 0 logit[0]: esperado ffffddf8, obtido 0000ddf8
+DIVERGENCIA: img 0 logit[1]: esperado fffffcac, obtido 0000fcac
+DIVERGENCIA: img 0 logit[4]: esperado ffffdd4b, obtido 0000dd4b
+DIVERGENCIA: img 0 logit[6]: esperado ffff7f4b, obtido 00007f4b
+  imagem 0: 4 de 10 logits divergentes
+DIVERGENCIA: img 0 classe prevista: esperado 7, obtido 1
+DIVERGENCIA: img 1 logit[0]: esperado ffffdb4a, obtido 0000db4a
+DIVERGENCIA: img 1 logit[1]: esperado 000008c4, obtido 000108c4
+DIVERGENCIA: img 1 logit[4]: esperado ffffccee, obtido 0000ccee
+DIVERGENCIA: img 1 logit[6]: esperado ffffdec6, obtido 0000dec6
+  imagem 1: 4 de 10 logits divergentes
+DIVERGENCIA: img 1 classe prevista: esperado 2, obtido 1
+DIVERGENCIA: img 2 logit[0]: esperado ffffe6d4, obtido 0000e6d4
+DIVERGENCIA: img 2 logit[1]: esperado 00004caf, obtido 00014caf
+DIVERGENCIA: img 2 logit[4]: esperado 00000b94, obtido 00010b94
+DIVERGENCIA: img 2 logit[6]: esperado fffff03a, obtido 0000f03a
+  imagem 2: 4 de 10 logits divergentes
+DIVERGENCIA: img 3 logit[0]: esperado 00004964, obtido 00014964
+DIVERGENCIA: img 3 logit[1]: esperado ffffb039, obtido 0000b039
+DIVERGENCIA: img 3 logit[4]: esperado ffffd8bc, obtido 0000d8bc
+DIVERGENCIA: img 3 logit[6]: esperado 000017a1, obtido 000117a1
+  imagem 3: 4 de 10 logits divergentes
+DIVERGENCIA: img 4 logit[0]: esperado ffffcbce, obtido 0000cbce
+DIVERGENCIA: img 4 logit[1]: esperado 00000013, obtido 00010013
+  imagem 4: 4 de 10 logits divergentes
+  imagem 5: 4 de 10 logits divergentes
+  imagem 6: 4 de 10 logits divergentes
+  imagem 7: 4 de 10 logits divergentes
+  imagem 8: 4 de 10 logits divergentes
+  imagem 9: 4 de 10 logits divergentes
+  imagem 10: 4 de 10 logits divergentes
+  imagem 11: 4 de 10 logits divergentes
+  imagem 12: 4 de 10 logits divergentes
+  imagem 13: 4 de 10 logits divergentes
+  imagem 14: 4 de 10 logits divergentes
+  imagem 15: 4 de 10 logits divergentes
+  imagem 16: 4 de 10 logits divergentes
+  imagem 17: 4 de 10 logits divergentes
+  imagem 18: 4 de 10 logits divergentes
+  imagem 19: 4 de 10 logits divergentes
+  imagem 20: 4 de 10 logits divergentes
+  imagem 21: 4 de 10 logits divergentes
+  imagem 22: 4 de 10 logits divergentes
+  imagem 23: 4 de 10 logits divergentes
+  imagem 24: 4 de 10 logits divergentes
+  imagem 25: 4 de 10 logits divergentes
+  imagem 26: 4 de 10 logits divergentes
+  imagem 27: 4 de 10 logits divergentes
+  imagem 28: 4 de 10 logits divergentes
+  imagem 29: 4 de 10 logits divergentes
+  imagem 30: 4 de 10 logits divergentes
+  imagem 31: 4 de 10 logits divergentes
+  imagem 32: 4 de 10 logits divergentes
+  imagem 33: 4 de 10 logits divergentes
+  imagem 34: 4 de 10 logits divergentes
+  imagem 35: 4 de 10 logits divergentes
+  imagem 36: 4 de 10 logits divergentes
+  imagem 37: 4 de 10 logits divergentes
+  imagem 38: 4 de 10 logits divergentes
+  imagem 39: 4 de 10 logits divergentes
+  imagem 40: 4 de 10 logits divergentes
+  imagem 41: 4 de 10 logits divergentes
+  imagem 42: 4 de 10 logits divergentes
+  imagem 43: 4 de 10 logits divergentes
+  imagem 44: 4 de 10 logits divergentes
+  imagem 45: 4 de 10 logits divergentes
+  imagem 46: 4 de 10 logits divergentes
+  imagem 47: 4 de 10 logits divergentes
+  imagem 48: 4 de 10 logits divergentes
+  imagem 49: 4 de 10 logits divergentes
+  imagem 50: 4 de 10 logits divergentes
+  imagem 51: 4 de 10 logits divergentes
+  imagem 52: 4 de 10 logits divergentes
+  imagem 53: 4 de 10 logits divergentes
+  imagem 54: 4 de 10 logits divergentes
+  imagem 55: 4 de 10 logits divergentes
+  imagem 56: 4 de 10 logits divergentes
+  imagem 57: 4 de 10 logits divergentes
+  imagem 58: 4 de 10 logits divergentes
+  imagem 59: 4 de 10 logits divergentes
+  imagem 60: 4 de 10 logits divergentes
+  imagem 61: 4 de 10 logits divergentes
+  imagem 62: 4 de 10 logits divergentes
+  imagem 63: 4 de 10 logits divergentes
+  imagem 64: 4 de 10 logits divergentes
+  imagem 65: 4 de 10 logits divergentes
+  imagem 66: 4 de 10 logits divergentes
+  imagem 67: 4 de 10 logits divergentes
+  imagem 68: 4 de 10 logits divergentes
+  imagem 69: 4 de 10 logits divergentes
+  imagem 70: 4 de 10 logits divergentes
+  imagem 71: 4 de 10 logits divergentes
+  imagem 72: 4 de 10 logits divergentes
+  imagem 73: 4 de 10 logits divergentes
+  imagem 74: 4 de 10 logits divergentes
+  imagem 75: 4 de 10 logits divergentes
+  imagem 76: 4 de 10 logits divergentes
+  imagem 77: 4 de 10 logits divergentes
+  imagem 78: 4 de 10 logits divergentes
+  imagem 79: 4 de 10 logits divergentes
+  imagem 80: 4 de 10 logits divergentes
+  imagem 81: 4 de 10 logits divergentes
+  imagem 82: 4 de 10 logits divergentes
+  imagem 83: 4 de 10 logits divergentes
+  imagem 84: 4 de 10 logits divergentes
+  imagem 85: 4 de 10 logits divergentes
+  imagem 86: 4 de 10 logits divergentes
+  imagem 87: 4 de 10 logits divergentes
+  imagem 88: 4 de 10 logits divergentes
+  imagem 89: 4 de 10 logits divergentes
+  imagem 90: 4 de 10 logits divergentes
+  imagem 91: 4 de 10 logits divergentes
+  imagem 92: 4 de 10 logits divergentes
+  imagem 93: 4 de 10 logits divergentes
+  imagem 94: 4 de 10 logits divergentes
+  imagem 95: 4 de 10 logits divergentes
+  imagem 96: 4 de 10 logits divergentes
+  imagem 97: 4 de 10 logits divergentes
+  imagem 98: 4 de 10 logits divergentes
+  imagem 99: 4 de 10 logits divergentes
+
+ciclos entre o start e o done, por imagem:
+  minimo: 36425 | maximo: 36425 | media: 36425.00 | soma: 3642500
+  leitura das cinco camadas: 36404 (32.400 + 3.200 + 720 + 84)
+  diferenca total: 21 ciclos por imagem
+  8 no fim da conv2 (3 de latencia + 5 de escoamento do pool2)
+  1 de transicao entre o pool2 e a fc1: conv_end arma ctrl_dense
+  sem leitura; a primeira leitura da fc1 sai no ciclo seguinte
+  12 no fim da fc3: 2 de latencia (memoria e MAC, sem requantizacao)
+  mais 10 da gravacao dos 10 logits no banco de logits
+  32.400 + 3 + 5 + 1 + 3.200 + 720 + 84 + 2 + 10 = 36.425
+  ponto de contagem: aceite do start e ciclo em que done sobe
+  contadores por camada so somam com done = 0 (done excluido por convencao)
+
+ciclos das densas dentro do encadeamento (layer = 2, 3 e 4):
+  fc1: minimo 3200 | maximo 3200 | media 3200.00 (estimativa 3.200)
+  fc2: minimo 720 | maximo 720 | media 720.00 (estimativa 720)
+  fc3: minimo 96 | maximo 96 | media 96.00 (estimativa 84 + 2 + 10 = 96)
+
+ocupacao: busy conferido entre o start e o done; ha divergencias acima,
+          ver as mensagens por imagem nas linhas anteriores
+
+logits: 1000 valores conferidos (100 imagens x 10 classes)
+classe prevista: 100 valores conferidos (100 imagens) | erros: 54
+controle de rd1_off (fora das 1500): 400400 leituras observadas (100 imagens x 4004) | erros de controle: 0 | offset conhecido e igual ao termo
+Verificacoes: 1500 | Erros: 454
+ *** TEST FAILED (454 erros) ***
+FATAL: tb/tb_rede.sv:428: testbench detectou divergencia na rede (logits ou classe)
+       Time: 74446120000  Scope: tb_rede
+Código de saída do vvp: 1

@@ -36,7 +36,8 @@
 //   a janela de pooling deslocada em 1 pista e o teste tem de reprovar. O
 //   testbench instancia o caminho de dados com CONV1_ONLY = 1, que preserva o
 //   recorte da conv1; o modo padrao (0) encadeia conv1 e conv2 e e verificado
-//   por tb/tb_conv2.sv.
+//   por tb/tb_conv2.sv. As entradas lg_chk_en e lg_chk_addr ficam em 0 e a
+//   fc3 nao participa deste recorte (FC3_EN = 1 no padrao, mas DENSE_ACT = 0).
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -81,7 +82,11 @@ module tb_conv1;
         .chk_map    (chk_map),
         .chk_off    (chk_off),
         .chk_data   (chk_data),
-        .pool_writes(pool_writes)
+        .pool_writes(pool_writes),
+        .pred_class (),
+        .lg_chk_en  (1'b0),
+        .lg_chk_addr(4'd0),
+        .lg_chk_data()
     );
 
     always #10 clk = ~clk;                           // 50 MHz

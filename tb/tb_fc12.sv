@@ -4,7 +4,9 @@
 // TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 3)
 //
 //   Roda cada uma das 100 imagens de mem/test_images.mem pela sequencia
-//   completa do conv_datapath no modo padrao (CONV1_ONLY = 0, DENSE_EN = 1):
+//   completa do conv_datapath no recorte do passo 3 (CONV1_ONLY = 0,
+//   DENSE_EN = 1, FC3_EN = 0; o recorte sem a fc3 preserva os 36.336 ciclos
+//   e as 20.800 verificacoes deste banco):
 //     1. escreve a imagem 28 x 28 no act_buf (784 bytes, um por ciclo);
 //     2. pulsa start e conta os ciclos de relogio ate o pulso done, separando
 //        os ciclos com layer = 2 (fc1) e layer = 3 (fc2);
@@ -60,9 +62,10 @@
 //   ciclos; a fc1 soma 3.200 e a fc2 727 = 720 + 3 + 4.
 //
 //   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG, no
-//   modo padrao, troca o M0 das densas (fc1 usa M0_FC2 e fc2 usa M0_FC1).
-//   As convolucoes e o pool2 ficam corretos e fc1 e fc2 divergem; o teste
-//   reprova com codigo 1.
+//   recorte FC3_EN = 0, troca o M0 das densas (fc1 usa M0_FC2 e fc2 usa
+//   M0_FC1). As convolucoes e o pool2 ficam corretos e fc1 e fc2 divergem; o
+//   teste reprova com codigo 1. No modo padrao (FC3_EN = 1) a falha e o vies
+//   da fc3, verificada por tb/tb_rede.sv.
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -103,7 +106,7 @@ module tb_fc12;
     logic signed [7:0] chk_data;
     logic [31:0]       pool_writes;
 
-    conv_datapath dut (
+    conv_datapath #(.FC3_EN(1'b0)) dut (
         .clk        (clk),
         .rst_n      (rst_n),
         .start      (start),
@@ -118,7 +121,11 @@ module tb_fc12;
         .chk_map    (chk_map),
         .chk_off    (chk_off),
         .chk_data   (chk_data),
-        .pool_writes(pool_writes)
+        .pool_writes(pool_writes),
+        .pred_class (),
+        .lg_chk_en  (1'b0),
+        .lg_chk_addr(4'd0),
+        .lg_chk_data()
     );
 
     always #10 clk = ~clk;                           // 50 MHz

@@ -142,5 +142,5 @@ Os erros de conteúdo ficam todos nas convoluções (150 de 150 em conv1 e 2.376
 ## O que isto permite descrever no TCC
 
 - Capítulo 3, seção de arquitetura do acelerador: a organização da memória de parâmetros, com larguras, profundidades, endereçamento por camada, empacotamento de 16 pesos por palavra e justificativa da banda de 128 bits, agora descrita como **implementada e verificada em simulação**.
-- Capítulo 4, seção de implementação e verificação funcional: a parte da memória com 61.706 valores conferidos contra `mem/`. A comporta da seção continua fechada porque exige também o controlador e o caminho de dados (M2.3 e M2.4).
+- Capítulo 4, seção de implementação e verificação funcional: a parte da memória com 61.706 valores conferidos contra `mem/`. Na etapa deste documento a comporta ainda estava fechada, porque exigia também o controlador e o caminho de dados (M2.3 e M2.4); com a rede completa e a equivalência bit a bit nas 100 imagens documentadas em `docs/caminho_dados.md`, a seção está liberada.
 - A contagem de M10K permanece como estimativa até a síntese ser executada.

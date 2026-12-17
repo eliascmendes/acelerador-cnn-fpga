@@ -2,7 +2,7 @@
 
 O controlador gera, ciclo a ciclo, a sequência de leitura dos pesos e das ativações da conv1 e da conv2 na ordem adotada em 09/12/2026: **hipótese 2, grupos de 16 saídas alinhados à linha**. Ele não calcula nada: entrega os endereços e as habilitações das duas memórias já implementadas e os sinais de controle das 16 MACs. O módulo é `rtl/ctrl_conv.sv`, o banco de testes é `tb/tb_ctrl_conv.sv` e a verificação roda no Icarus Verilog 12 com `make sim-ctrl` e `make sim-ctrl-bug`.
 
-O passo 3 cobre apenas o controle das convoluções. O caminho de dados, a requantização, o *pooling* e o controle das camadas densas são a M2.4.
+O passo 3 cobre apenas o controle das convoluções. O caminho de dados, a requantização, o *pooling* e o controle das camadas densas são a M2.4, descritos em `docs/caminho_dados.md` (passos 1 a 4).
 
 ## Ordem adotada e contagem de ciclos
 
@@ -62,11 +62,11 @@ As duas memórias respondem um ciclo depois do pedido, como `docs/memoria_parame
 - o pedido: `layer`, `addr_w`, `re_w`, `rd16_map`, `rd16_row`, `rd16_col`, `rd16_en`;
 - o comando das MACs: `lane_mask`, `mac_clr`, `mac_en`.
 
-O que a simulação demonstra aqui é a sequência dos 32.400 pedidos e a posição do pulso de fim. **`mac_clr`, `mac_en` e `lane_mask` são emitidos no ciclo do pedido**, e o pulso do ciclo n + 1 não é um pedido. O registro do comando pelo caminho de dados, para que a MAC acumule no ciclo n + 1 com o peso e as ativações do pedido n, é requisito da M2.4 e ainda não existe; a última acumulação da conv2, no ciclo do pulso `done`, depende desse mesmo registro e fica fora da contagem dos 32.400 ciclos, como a especificação numérica (`docs/especificacao_numeros.md`) já trata a latência de 1 ciclo por grupo separadamente.
+O que a simulação demonstra aqui é a sequência dos 32.400 pedidos e a posição do pulso de fim. **`mac_clr`, `mac_en` e `lane_mask` são emitidos no ciclo do pedido**, e o pulso do ciclo n + 1 não é um pedido. O registro do comando pelo caminho de dados, para que a MAC acumule no ciclo n + 1 com o peso e as ativações do pedido n, é requisito da M2.4 e está implementado em `rtl/conv_datapath.sv` (estágio `s1`), descrito em `docs/caminho_dados.md`; a última acumulação da conv2, no ciclo do pulso `done`, depende desse mesmo registro e fica fora da contagem dos 32.400 ciclos, como a especificação numérica (`docs/especificacao_numeros.md`) já trata a latência de 1 ciclo por grupo separadamente.
 
 O pulso `done` ocupa exatamente um ciclo e sai no ciclo imediatamente seguinte ao último pedido, com `busy` já em 0; não há ciclo intermediário com os dois sinais em zero. O banco confere essa posição, a duração de um ciclo, a volta de `busy` a zero e as duas leituras desabilitadas no próprio pulso.
 
-O que fica para a M2.4 é o outro lado desse alinhamento: o caminho de dados terá de registrar `mac_clr`, `mac_en` e `lane_mask` junto com o peso e as ativações que as memórias devolvem um ciclo depois, para que a acumulação de cada termo use o comando do pedido correspondente. Esse registro é a condição para que o controlador aqui verificado funcione sem ciclo de enchimento por grupo, e ainda não existe.
+O que fica para a M2.4 é o outro lado desse alinhamento: o caminho de dados registra `mac_clr`, `mac_en` e `lane_mask` junto com o peso e as ativações que as memórias devolvem um ciclo depois, para que a acumulação de cada termo use o comando do pedido correspondente. Esse registro é a condição para que o controlador aqui verificado funcione sem ciclo de enchimento por grupo, e está implementado em `rtl/conv_datapath.sv` (estágio `s1`, descrito em `docs/caminho_dados.md`).
 
 ## Rastro de referência
 
@@ -191,4 +191,4 @@ Sobre a posição do fim, medida com o estímulo do próprio banco e amostragem 
 ## O que isto permite descrever no TCC
 
 - Capítulo 3, seção de arquitetura do acelerador: a ordem das saídas adotada e o controlador que a gera, com a contagem de 8.400 + 24.000 = 32.400 ciclos, agora descritos como **implementados e verificados em simulação**.
-- Capítulo 4, seção de implementação e verificação funcional: a parte do controle das convoluções, com as 12 saídas conferidas nos 32.400 ciclos em 13 comparações (o endereço do peso é conferido contra o rastro e contra a referência independente) e a cobertura dos 2.550 endereços medida nas saídas observadas. A comporta da seção continua fechada porque exige também o caminho de dados e a equivalência bit a bit nas 100 imagens (M2.4).
+- Capítulo 4, seção de implementação e verificação funcional: a parte do controle das convoluções, com as 12 saídas conferidas nos 32.400 ciclos em 13 comparações (o endereço do peso é conferido contra o rastro e contra a referência independente) e a cobertura dos 2.550 endereços medida nas saídas observadas. Na etapa deste documento a comporta ainda estava fechada, porque exigia também o caminho de dados e a equivalência bit a bit nas 100 imagens (M2.4); com a rede completa e a equivalência nas 100 imagens documentadas em `docs/caminho_dados.md`, a seção está liberada.

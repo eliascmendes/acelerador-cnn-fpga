@@ -14,10 +14,20 @@ function recurso(linha,    valor) {
     }
     return ""
 }
+function total_uso(linha,    valor) {
+    valor = limpar(substr(linha, index(linha, ":") + 1))
+    sub(/[[:space:]]*\(.*/, "", valor)
+    sub(/^.*\/[[:space:]]*/, "", valor)
+    gsub(/,/, ".", valor)
+    return valor
+}
 FILENAME == ARGV[1] {
-    if (/^[[:space:]]*Total DSP Blocks[[:space:]]*:/) dsp = recurso($0)
-    if (/^[[:space:]]*Logic utilization \(in ALMs\)[[:space:]]*:/) alms = recurso($0)
+    if (/^[[:space:]]*Total DSP Blocks[[:space:]]*:/) { dsp = recurso($0); dsp_t = total_uso($0) }
+    if (/^[[:space:]]*Logic utilization \(in ALMs\)[[:space:]]*:/) { alms = recurso($0); alms_t = total_uso($0) }
     if (/^[[:space:]]*Total registers[[:space:]]*:/) regs = recurso($0)
+    if (/^[[:space:]]*Total pins[[:space:]]*:/) { pinos = recurso($0); pinos_t = total_uso($0) }
+    if (/^[[:space:]]*Total block memory bits[[:space:]]*:/) { bits = recurso($0); bits_t = total_uso($0) }
+    if (/^[[:space:]]*Total RAM Blocks[[:space:]]*:/) { m10k = recurso($0); m10k_t = total_uso($0) }
     next
 }
 /^[[:space:]]*;/ {
@@ -50,6 +60,27 @@ FILENAME == ARGV[1] {
     }
 }
 END {
+    if (revisao == "acelerador") {
+        if (dsp == "" || alms == "" || regs == "" || m10k == "" || bits == "" || \
+            pinos == "" || frequencia == "" || folga == "") {
+            print "Resumo incompleto. Confira DSP, ALMs, registradores, M10K, bits de memória e pinos em " ARGV[1] \
+                  " e os painéis Fmax e Setup de clk (Slow 1100mV 85C) em " ARGV[2] > "/dev/stderr"
+            exit 1
+        }
+        sub(/\./, ",", frequencia)
+        sub(/\./, ",", folga)
+        print  "\nacelerador | clk a 50 MHz | Slow 1100mV 85C"
+        print  "Recurso              | Uso no dispositivo"
+        printf "DSP                  | %s / %s\n", dsp, dsp_t
+        printf "ALMs                 | %s / %s\n", alms, alms_t
+        printf "Registradores        | %s\n", regs
+        printf "Blocos M10K          | %s / %s\n", m10k, m10k_t
+        printf "Bits de memória      | %s / %s\n", bits, bits_t
+        printf "Pinos                | %s / %s\n", pinos, pinos_t
+        printf "Fmax (MHz)           | %s\n", frequencia
+        printf "Folga de setup (ns)  | %s\n", folga
+        exit 0
+    }
     if (dsp == "" || alms == "" || regs == "" || frequencia == "" || folga == "") {
         print "Resumo incompleto. Confira DSP, ALMs e registradores em " ARGV[1] \
               " e os painéis Fmax e Setup de clk (Slow 1100mV 85C) em " ARGV[2] > "/dev/stderr"

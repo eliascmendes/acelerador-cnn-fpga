@@ -90,6 +90,61 @@ Na fase 5, os 10 acumuladores da camada fc3 calculados pela MAC para a imagem de
 - **fc3 sem requantização**: o produto escalar de 84 entradas, com o viés somado em int32, é gravado no banco de *logits* do `act_buf` (10 palavras de 32 bits); a classe prevista é o argmax com desempate pelo primeiro máximo, igual a `argmax10` de `sw/lenet5_int8.c`.
 - **MAC**: um ciclo de latência, produto de 16 bits estendido com sinal para 32 bits, `clr` inicia uma nova soma e `en` segura o valor. Estouro dá volta módulo 2³². Na LeNet, |acc| ≤ 400·127·127 = 6.451.600, bem abaixo de 2³¹ = 2.147.483.648. Na síntese, o multiplicador ocupou 1 bloco DSP e o acumulador ficou em lógica ([docs/sintese_mac.md](docs/sintese_mac.md)).
 
+## O código em números
+
+Contagem de 18/12/2026, sobre os arquivos versionados.
+
+<table>
+<tr>
+<td align="center"><h3>2.521</h3>linhas de<br><b>hardware</b><br><sub>SystemVerilog sintetizável</sub></td>
+<td align="center"><h3>3.751</h3>linhas de<br><b>verificação</b><br><sub>11 bancos de teste</sub></td>
+<td align="center"><h3>670</h3>linhas de<br><b>C</b><br><sub>referência no ARM</sub></td>
+<td align="center"><h3>≈ 10.800</h3>linhas<br><b>no total</b><br><sub>≈ 8.000 sem comentários</sub></td>
+</tr>
+</table>
+
+| Parte | Linhas | Sem comentários e linhas em branco | Peso |
+|---|---:|---:|---|
+| Hardware (`rtl/*.sv`) | 2.521 | 1.531 | `███████░░░░░░░░░░░░░░░░░░░░░░░` 23% |
+| Bancos de teste (`tb/`) | 3.751 | 2.866 | `██████████░░░░░░░░░░░░░░░░░░░░` 35% |
+| Python (`model/`, `scripts/`) | 2.488 | 2.049 | `███████░░░░░░░░░░░░░░░░░░░░░░░` 23% |
+| Scripts (`bash`, `Makefile`, `awk`) | 1.164 | 876 | `███░░░░░░░░░░░░░░░░░░░░░░░░░░░` 11% |
+| C (`sw/`) | 670 | 552 | `██░░░░░░░░░░░░░░░░░░░░░░░░░░░░` 6% |
+| Projeto do Quartus (`.qsf`, `.qpf`, `.sdc`) | 244 | 172 | `█░░░░░░░░░░░░░░░░░░░░░░░░░░░░░` 2% |
+| **Total** | **10.838** | **8.046** | |
+
+Para cada linha de hardware há cerca de 1,5 linha de banco de teste.
+
+### Os módulos de hardware
+
+| Módulo | Linhas | Sem comentários | Papel |
+|---|---:|---:|---|
+| [`conv_datapath.sv`](rtl/conv_datapath.sv) | 1.039 | 681 | caminho de dados das convoluções e das camadas densas, com requantização, *pooling* 2 × 2, *logits* e argmax |
+| [`top_de10.sv`](rtl/top_de10.sv) | 347 | 191 | topo da DE10-Standard: 100 imagens no chip, classe no display e contador de ciclos |
+| [`act_buf.sv`](rtl/act_buf.sv) | 284 | 179 | memória das ativações INT8 e dos *logits* |
+| [`ctrl_conv.sv`](rtl/ctrl_conv.sv) | 275 | 162 | controlador das convoluções, na ordem alinhada à linha |
+| [`ctrl_dense.sv`](rtl/ctrl_dense.sv) | 225 | 131 | controlador da fc1, da fc2 e da fc3 |
+| [`param_mem.sv`](rtl/param_mem.sv) | 187 | 112 | memória somente de leitura dos pesos e vieses |
+| [`requant.sv`](rtl/requant.sv) | 105 | 46 | requantização INT8 com ReLU e saturação |
+| [`mac_int8.sv`](rtl/mac_int8.sv) | 59 | 29 | unidade MAC INT8, replicada 16 vezes |
+
+Fora da contagem: os pesos, vieses e imagens em `.mem` (`mem/` e `rtl/init/`), que são dados, não código, e os logs e relatórios.
+
+<details>
+<summary>Como refazer a contagem</summary>
+
+```bash
+conta() { git ls-files -- "$@" | xargs -r cat | wc -l; }
+echo "hardware: $(conta 'rtl/*.sv')"
+echo "testes:   $(conta 'tb/*.sv')"
+echo "C:        $(conta '*.c' '*.h')"
+echo "Python:   $(conta '*.py')"
+echo "scripts:  $(conta '*.sh' '*.awk' 'Makefile' '*/Makefile')"
+echo "Quartus:  $(conta '*.qsf' '*.qpf' '*.sdc')"
+```
+
+</details>
+
 ## Estrutura
 
 ```

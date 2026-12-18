@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Prévia da M2.5. Compila a MAC e o arranjo de 16 MACs com o Quartus para Linux.
+# Prévia da M2.5 e projeto do acelerador completo. Sem argumentos, compila a MAC
+# e o arranjo de 16 MACs com o Quartus para Linux. Com o argumento "acelerador",
+# compila o acelerador completo da DE10-Standard (quartus/acelerador/).
 # QUARTUS_BIN pode indicar o diretório bin ou o próprio executável quartus_sh.
 set -euo pipefail
 export LC_ALL=C
+
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != acelerador ) ]]; then
+    echo "Uso: $0 [acelerador]" >&2
+    exit 2
+fi
+alvo=${1:-}
 
 if [[ -n ${QUARTUS_BIN:-} ]]; then
     quartus_sh=$QUARTUS_BIN
@@ -31,11 +39,22 @@ flock -n 9 || { echo 'Outra compilação está usando estes projetos.' >&2; exit
 mkdir -p -- "$base"
 build=$(mktemp -d -- "$base/ensaio.XXXXXXXX")
 printf 'Pasta desta execução: %s\n' "$build"
-mkdir -p -- "$build/quartus/estimativa"
-cp -R -- "$projetos/../rtl" "$build/rtl"
-cp -- "$projetos"/mac_int8.{qpf,qsf,sdc} "$build/quartus/"
-cp -- "$projetos"/estimativa/mac_array16.{qpf,qsf} \
-    "$projetos/estimativa/mac_array16_top.sv" "$build/quartus/estimativa/"
+if [[ $alvo == acelerador ]]; then
+    # O projeto do acelerador fica com rtl/ (inclusive rtl/init/) e
+    # mem/test_images.mem dentro da pasta do projeto, porque os caminhos do
+    # .qsf e dos $readmemh são relativos a ela.
+    projeto=$build/quartus/acelerador
+    mkdir -p -- "$projeto/mem"
+    cp -R -- "$projetos/../rtl" "$projeto/rtl"
+    cp -- "$projetos/../mem/test_images.mem" "$projeto/mem/"
+    cp -- "$projetos"/acelerador/acelerador.{qpf,qsf,sdc} "$projeto/"
+else
+    mkdir -p -- "$build/quartus/estimativa"
+    cp -R -- "$projetos/../rtl" "$build/rtl"
+    cp -- "$projetos"/mac_int8.{qpf,qsf,sdc} "$build/quartus/"
+    cp -- "$projetos"/estimativa/mac_array16.{qpf,qsf} \
+        "$projetos/estimativa/mac_array16_top.sv" "$build/quartus/estimativa/"
+fi
 
 compilar() {
     local pasta=$1 revisao=$2
@@ -55,12 +74,20 @@ compilar() {
 }
 
 "$quartus_sh" --version
-compilar . mac_int8
-compilar estimativa mac_array16
+if [[ $alvo == acelerador ]]; then
+    compilar acelerador acelerador
 
-for projeto in mac_int8 estimativa/mac_array16; do
-    revisao=${projeto##*/}
-    pasta=$(dirname -- "$projeto")
-    rel="$build/quartus/$pasta/output_files/$revisao"
-    awk -v revisao="$revisao" -f "$projetos/resumo.awk" "$rel.fit.summary" "$rel.sta.rpt"
-done
+    rel="$build/quartus/acelerador/output_files/acelerador"
+    awk -v revisao=acelerador -f "$projetos/resumo.awk" \
+        "$rel.fit.summary" "$rel.sta.rpt"
+else
+    compilar . mac_int8
+    compilar estimativa mac_array16
+
+    for projeto in mac_int8 estimativa/mac_array16; do
+        revisao=${projeto##*/}
+        pasta=$(dirname -- "$projeto")
+        rel="$build/quartus/$pasta/output_files/$revisao"
+        awk -v revisao="$revisao" -f "$projetos/resumo.awk" "$rel.fit.summary" "$rel.sta.rpt"
+    done
+fi

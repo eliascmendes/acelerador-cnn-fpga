@@ -1,0 +1,20 @@
+Comando, na raiz do repositorio:
+  python3 scripts/conferir_pinos_de10.py ~/Downloads/DE10-Standard_User_manual.pdf
+
+Saida literal:
+manual: /home/eliasmendes/Downloads/DE10-Standard_User_manual.pdf
+portas de top_de10.sv: 10 sinais, 67 bits
+extracao 1 (documento inteiro, pdftotext -layout): 72 pinos
+extracao 2 (pagina a pagina, pdftotext -f P -l P -layout): 72 pinos
+pinos das tabelas fora do topo (nao usados): CLOCK2_50, CLOCK3_50, CLOCK4_50, HPS_CLOCK1_25, HPS_CLOCK2_25
+diferencas entre as duas extracoes: 0
+tabela 3-5: 1 pinos usados
+tabela 3-6: 10 pinos usados
+tabela 3-7: 4 pinos usados
+tabela 3-8: 10 pinos usados
+tabela 3-9: 42 pinos usados
+pinos usados pelo topo nas tabelas 3-5 a 3-9: 67
+docs/pinos_de10.md: 67 linhas de pino
+acelerador.qsf: 67 set_location_assignment, 67 IO_STANDARD
+OK: 67 pinos conferidos nas duas extracoes, no docs e no .qsf
+Codigo de saida: 0

@@ -7,6 +7,7 @@
 .PHONY: sim sim-bug sim-param sim-param-bug sim-act sim-act-bug sim-array \
         sim-array-bug sim-ctrl sim-ctrl-bug sim-conv1 sim-conv1-bug \
         sim-conv2 sim-conv2-bug sim-fc12 sim-fc12-bug sim-rede sim-rede-bug \
+        sim-top sim-top-bug \
         sim-requant sim-requant-bug vetores-pool1 vetores-pool2 \
         vetores-fc1 vetores-fc2 \
         vetores-requant conferir-pool1 cronograma vetores-ctrl init clean
@@ -100,6 +101,17 @@ sim-rede-bug:
 	printf '%s\n' "$$saida"; \
 	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
 
+# Topo da DE10-Standard (M2.5, passo 1): 100 imagens no chip, selecao por
+# SW[6:0], inicio por KEY[1], classe contra mem/test_pred_int8.mem, contador
+# de 36.425 ciclos e padroes dos displays de 7 segmentos.
+sim-top:
+	./sim/run_top_sim.sh
+
+sim-top-bug:
+	@codigo=0; saida=$$(./sim/run_top_sim.sh --bug) || codigo=$$?; \
+	printf '%s\n' "$$saida"; \
+	test "$$codigo" -eq 1 && printf '%s\n' "$$saida" | grep -Eq '^ \*\*\* TEST FAILED \([1-9][0-9]* erros\) \*\*\*$$'
+
 # Requantização isolada (M2.4, passo 1), contra vetores gerados fora do RTL.
 sim-requant:
 	./sim/run_requant_sim.sh
@@ -154,6 +166,8 @@ clean:
 	      sim/build/conv2_ok.vvp sim/build/conv2_bug.vvp \
 	      sim/build/fc12_ok.vvp sim/build/fc12_bug.vvp \
 	      sim/build/rede_ok.vvp sim/build/rede_bug.vvp \
+	      sim/build/top_de10_ok.vvp sim/build/top_de10_bug.vvp \
 	      sim/build/conv_datapath_fc12_bug.sv \
 	      sim/build/conv_datapath_rede_bug.sv \
+	      sim/build/top_de10_bug.sv \
 	      sim/build/requant_ok.vvp sim/build/requant_bug.vvp

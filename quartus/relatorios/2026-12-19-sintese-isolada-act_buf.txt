@@ -1,0 +1,41 @@
+Sintese isolada de rtl/act_buf.sv (somente quartus_map, topo act_buf, 5CSXFC6D6F31C6), 19/12/2026.
+
+== banco declarado dentro do generate (RTL do ensaio 2) ==
+Analysis & Synthesis Status : Successful - Sat Dec 19 11:14:42 2026
+Quartus Prime Version : 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Revision Name : p
+Top-level Entity Name : act_buf
+Family : Cyclone V
+Logic utilization (in ALMs) : N/A
+Total registers : 20763
+Total pins : 262
+Total virtual pins : 0
+Total block memory bits : 320
+Total DSP Blocks : 0
+Total HSSI RX PCSs : 0
+Total HSSI PMA RX Deserializers : 0
+Total HSSI TX PCSs : 0
+Total HSSI PMA TX Serializers : 0
+Total PLLs : 0
+Total DLLs : 0
+
+== banco como modulo act_bank (RTL do ensaio 3) ==
+Analysis & Synthesis Status : Successful - Sat Dec 19 11:15:25 2026
+Quartus Prime Version : 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Revision Name : p
+Top-level Entity Name : act_buf
+Family : Cyclone V
+Logic utilization (in ALMs) : N/A
+Total registers : 27
+Total pins : 262
+Total virtual pins : 0
+Total block memory bits : 20,928
+Total DSP Blocks : 0
+Total HSSI RX PCSs : 0
+Total HSSI PMA RX Deserializers : 0
+Total HSSI TX PCSs : 0
+Total HSSI PMA TX Serializers : 0
+Total PLLs : 0
+Total DLLs : 0
+; Total block memory bits         ; 20,928                                          ;
+; Combinational ALUT usage for logic          ; 1164      ;

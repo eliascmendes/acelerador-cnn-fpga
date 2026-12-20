@@ -22,7 +22,7 @@
 //   fc2; os 10 logits ficam no banco a parte), que o pulso done saiu uma unica
 //   vez, que o total de ciclos ficou no limite e que busy ficou em 1 sem
 //   lacuna entre o start e o done. Em cada imagem sao aplicados tres pulsos de
-//   start com o caminho ocupado (ciclo 100, ciclo 32.403 e durante a gravacao
+//   start com o caminho ocupado (ciclo 100, ciclo 32.410 e durante a gravacao
 //   da fc1, quando o 4o byte da fc1 ja foi gravado); os tres tem de ser
 //   ignorados por inteiro.
 //
@@ -223,9 +223,9 @@ module tb_rede;
                 end
             end
             // start espurio: conv1 (ciclo 100), escoamento do pool2
-            // (CICLOS_CONV + 3) e gravacao da fc1 (quando o 4o byte da fc1 ja
+            // (CICLOS_CONV + 10) e gravacao da fc1 (quando o 4o byte da fc1 ja
             // foi gravado, pool_writes = 1.580). Os tres tem de ser ignorados.
-            if (ciclos == 100 || ciclos == (CICLOS_CONV + 3) ||
+            if (ciclos == 100 || ciclos == (CICLOS_CONV + 10) ||
                 (!pulso_denso && layer === 3'd2 && pool_writes == (POOL_BYTES + 4))) begin
                 start       = 1'b1;
                 pulso_ativo = 1'b1;
@@ -258,7 +258,7 @@ module tb_rede;
             @(negedge clk);
             lg_chk_en   = 1'b1;
             lg_chk_addr = k[3:0];
-            @(posedge clk);
+            @(posedge clk);                          // logits: latencia 1
             #1;
             obt = lg_chk_data;
             exp = exp_logits[n*FC3_N + k];
@@ -382,12 +382,12 @@ module tb_rede;
                  CICLOS_REF);
         $display("  diferenca total: %0d ciclos por imagem",
                  min_ciclos - CICLOS_REF);
-        $display("  8 no fim da conv2 (3 de latencia + 5 de escoamento do pool2)");
+        $display("  13 no fim da conv2 (8 de latencia, com 4 etapas de requantizacao, + 5 de escoamento do pool2)");
         $display("  1 de transicao entre o pool2 e a fc1: conv_end arma ctrl_dense");
         $display("  sem leitura; a primeira leitura da fc1 sai no ciclo seguinte");
-        $display("  12 no fim da fc3: 2 de latencia (memoria e MAC, sem requantizacao)");
+        $display("  14 no fim da fc3: 4 de latencia (endereco, memoria, operandos e MAC)");
         $display("  mais 10 da gravacao dos 10 logits no banco de logits");
-        $display("  32.400 + 3 + 5 + 1 + 3.200 + 720 + 84 + 2 + 10 = 36.425");
+        $display("  32.400 + 8 + 5 + 1 + 3.200 + 720 + 84 + 4 + 10 = 36.432");
         $display("  ponto de contagem: aceite do start e ciclo em que done sobe");
         $display("  contadores por camada so somam com done = 0 (done excluido por convencao)");
         $display("");
@@ -396,14 +396,14 @@ module tb_rede;
                  min_fc1, max_fc1, real'(soma_fc1)/real'(N_IMG));
         $display("  fc2: minimo %0d | maximo %0d | media %0.2f (estimativa 720)",
                  min_fc2, max_fc2, real'(soma_fc2)/real'(N_IMG));
-        $display("  fc3: minimo %0d | maximo %0d | media %0.2f (estimativa 84 + 2 + 10 = 96)",
+        $display("  fc3: minimo %0d | maximo %0d | media %0.2f (estimativa 84 + 4 + 10 = 98)",
                  min_fc3, max_fc3, real'(soma_fc3)/real'(N_IMG));
         $display("");
         if (erros == 0) begin
             $display("ocupacao: busy conferido a cada ciclo entre o start e o done,");
             $display("          sem lacuna, e start espurio ignorado em cada imagem");
             $display("          (pulsos no ciclo 100, no ciclo %0d e durante a",
-                     CICLOS_CONV + 3);
+                     CICLOS_CONV + 10);
             $display("          gravacao da fc1, no 4o byte gravado)");
         end else begin
             $display("ocupacao: busy conferido entre o start e o done; ha divergencias acima,");

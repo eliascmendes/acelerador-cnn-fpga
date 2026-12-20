@@ -5,8 +5,8 @@
 //   Roda cada uma das 100 imagens de mem/test_images.mem pelo caminho
 //   encadeado conv1 -> pool1 -> conv2 -> pool2, no recorte das convolucoes do
 //   conv_datapath (CONV1_ONLY = 0 e DENSE_EN = 0; com DENSE_EN = 1 e
-//   FC3_EN = 0 o caminho segue ate a fc2 e mede 36.336 ciclos; no padrao,
-//   com FC3_EN = 1, segue ate a fc3 e mede 36.425 ciclos), com o
+//   FC3_EN = 0 o caminho segue ate a fc2 e mede 36.346 ciclos; no padrao,
+//   com FC3_EN = 1, segue ate a fc3 e mede 36.432 ciclos), com o
 //   controlador ctrl_conv na ordem
 //   adotada (hipotese 2, grupos alinhados a linha):
 //     1. escreve a imagem 28 x 28 no act_buf (784 bytes, um por ciclo);
@@ -22,7 +22,7 @@
 //   (1.176 do pool1 + 400 do pool2), que o pulso done saiu uma unica vez, que
 //   o total de ciclos ficou no limite e que busy ficou em 1 sem lacuna entre
 //   o start e o done. Em cada imagem sao aplicados dois pulsos de start com o
-//   caminho ocupado, um no ciclo 100 e outro no ciclo 32.403 (durante o
+//   caminho ocupado, um no ciclo 100 e outro no ciclo 32.410 (durante o
 //   escoamento do pool2), ambos estaveis por um ciclo a partir da borda de
 //   descida; os dois tem de ser ignorados, sem apagar a contagem de bytes nem
 //   antecipar o done. A mensagem de resumo sobre os pulsos so aparece quando
@@ -33,12 +33,12 @@
 //
 //   Ciclos: a conv1 gasta 336 grupos x 25 termos = 8.400 ciclos de leitura e
 //   a conv2 gasta 160 grupos x 150 termos = 24.000, encadeadas sem ciclo
-//   morto (32.400 pedidos). Depois do ultimo pedido: 3 ciclos de latencia
-//   (memoria, MAC e requantizacao) e 5 de escoamento dos ultimos bytes do
-//   pool2. Total medido entre o start e o done: 8.400 + 24.000 + 3 + 5 =
-//   32.408. A parte da conv2, do primeiro ao ultimo ciclo com layer = 1,
-//   soma 24.008 = 24.000 + 3 + 5. O ponto de contagem e o aceite do start e
-//   o ciclo em que done sobe, como o resumo imprime.
+//   morto (32.400 pedidos). Depois do ultimo pedido: 8 ciclos de latencia
+//   (endereco, memoria, operandos, MAC e quatro etapas da requantizacao) e 5
+//   de escoamento dos ultimos bytes do pool2. Total medido entre o start e o
+//   done: 8.400 + 24.000 + 8 + 5 = 32.413. A parte da conv2, do primeiro ao
+//   ultimo ciclo com layer = 1, soma 24.013 = 24.000 + 8 + 5. O ponto de contagem e o
+//   aceite do start e o ciclo em que done sobe, como o resumo imprime.
 //
 //   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG, em
 //   CONV1_ONLY = 0 e DENSE_EN = 0, faz a conv2 requantizar com o M0 da conv1.
@@ -170,8 +170,8 @@ module tb_conv2;
             // fosse aceito, o controlador reiniciaria a sequencia, a contagem
             // de bytes cairia e o pool2 reprovaria no fim da imagem. Sao dois
             // pulsos por imagem: no ciclo 100 (durante a conv1) e no ciclo
-            // CICLOS_REF + 3, dentro do escoamento dos ultimos bytes do pool2.
-            if (ciclos == 100 || ciclos == (CICLOS_REF + 3)) begin
+            // CICLOS_REF + 10, dentro do escoamento dos ultimos bytes do pool2.
+            if (ciclos == 100 || ciclos == (CICLOS_REF + 10)) begin
                 start       = 1'b1;
                 pulso_ativo = 1'b1;
             end
@@ -200,7 +200,7 @@ module tb_conv2;
             chk_en  = 1'b1;
             chk_map = 3'd2;                          // POOL2
             chk_off = k[10:0];
-            @(posedge clk);
+            repeat (2) @(posedge clk);               // latencia 2 do act_buf
             #1;
             obt = chk_data;
             verificacoes++;
@@ -292,14 +292,14 @@ module tb_conv2;
         $display("  leitura da conv1 + conv2 na ordem adotada: %0d (8.400 + 24.000)", CICLOS_REF);
         $display("  6 canais x 28 linhas x 2 grupos x 25 termos = 8.400");
         $display("  16 canais x 10 linhas x 1 grupo x 150 termos = 24.000");
-        $display("  diferenca: %0d ciclos por imagem = 3 de latencia depois do ultimo",
+        $display("  diferenca: %0d ciclos por imagem = 8 de latencia depois do ultimo",
                  (soma_ciclos/N_IMG) - CICLOS_REF);
-        $display("  pedido (memoria, MAC e requantizacao) mais 5 do escoamento dos");
-        $display("  ultimos bytes do pool2: 8.400 + 24.000 + 3 + 5 = 32.408");
+        $display("  pedido (endereco, memoria, operandos, MAC e 4 da requantizacao) mais 5 do");
+        $display("  escoamento dos ultimos bytes do pool2: 8.400 + 24.000 + 8 + 5 = 32.413");
         $display("  ponto de contagem: aceite do start e ciclo em que done sobe");
         $display("");
         $display("ciclos da conv2 dentro do encadeamento:");
-        $display("  minimo: %0d | maximo: %0d (24.000 de leitura + 3 + 5)", min_c2, max_c2);
+        $display("  minimo: %0d | maximo: %0d (24.000 de leitura + 8 + 5)", min_c2, max_c2);
         $display("  a conv1 termina os pedidos em 8.400 ciclos e a conv2 comeca no");
         $display("  ciclo seguinte, sem ciclo morto: o ultimo grupo da conv1 e o");
         $display("  escoamento do pool1 correm em paralelo aos primeiros pedidos da conv2");
@@ -307,7 +307,7 @@ module tb_conv2;
         if (erros == 0) begin
             $display("ocupacao: busy conferido a cada ciclo entre o start e o done,");
             $display("          sem lacuna, e start espurio ignorado em cada imagem");
-            $display("          (pulsos no ciclo 100 e no ciclo %0d, durante o escoamento)", CICLOS_REF + 3);
+            $display("          (pulsos no ciclo 100 e no ciclo %0d, durante o escoamento)", CICLOS_REF + 10);
         end else begin
             $display("ocupacao: busy conferido entre o start e o done; ha divergencias acima,");
             $display("          ver as mensagens por imagem nas linhas anteriores");

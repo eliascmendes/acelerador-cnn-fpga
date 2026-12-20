@@ -21,6 +21,12 @@ function total_uso(linha,    valor) {
     gsub(/,/, ".", valor)
     return valor
 }
+# Relogio do nucleo: o contador de saida da PLL no acelerador; "clk" nos demais.
+function do_nucleo(nome) {
+    if (revisao == "acelerador")
+        return index(nome, "PLL_OUTPUT_COUNTER|divclk") > 0
+    return nome == "clk"
+}
 FILENAME == ARGV[1] {
     if (/^[[:space:]]*Total DSP Blocks[[:space:]]*:/) { dsp = recurso($0); dsp_t = total_uso($0) }
     if (/^[[:space:]]*Logic utilization \(in ALMs\)[[:space:]]*:/) { alms = recurso($0); alms_t = total_uso($0) }
@@ -41,6 +47,17 @@ FILENAME == ARGV[1] {
         coluna_clk = coluna_valor = 0
         next
     }
+    if (painel == "Clocks") {
+        for (i = 1; i <= n; i++) {
+            if (campo[i] == "Clock Name") coluna_clk = i
+            if (campo[i] == "Frequency") coluna_valor = i
+        }
+        if (coluna_clk && coluna_valor && do_nucleo(campo[coluna_clk])) {
+            relogio = campo[coluna_valor]
+            sub(/[[:space:]]+MHz$/, "", relogio)
+        }
+        next
+    }
     fmax = (painel == "Slow 1100mV 85C Model Fmax Summary")
     setup = (painel == "Slow 1100mV 85C Model Setup Summary")
     if (!fmax && !setup) next
@@ -48,7 +65,7 @@ FILENAME == ARGV[1] {
         if (campo[i] == "Clock Name" || campo[i] == "Clock") coluna_clk = i
         if ((fmax && campo[i] == "Fmax") || (setup && campo[i] == "Slack")) coluna_valor = i
     }
-    if (!coluna_clk || !coluna_valor || campo[coluna_clk] != "clk") next
+    if (!coluna_clk || !coluna_valor || !do_nucleo(campo[coluna_clk])) next
     valor = campo[coluna_valor]
     if (fmax && valor ~ /^[0-9.]+[[:space:]]+MHz$/) {
         sub(/[[:space:]]+MHz$/, "", valor)
@@ -62,14 +79,15 @@ FILENAME == ARGV[1] {
 END {
     if (revisao == "acelerador") {
         if (dsp == "" || alms == "" || regs == "" || m10k == "" || bits == "" || \
-            pinos == "" || frequencia == "" || folga == "") {
+            pinos == "" || frequencia == "" || folga == "" || relogio == "") {
             print "Resumo incompleto. Confira DSP, ALMs, registradores, M10K, bits de memória e pinos em " ARGV[1] \
-                  " e os painéis Fmax e Setup de clk (Slow 1100mV 85C) em " ARGV[2] > "/dev/stderr"
+                  " e os painéis Clocks, Fmax e Setup do relógio do núcleo (Slow 1100mV 85C) em " ARGV[2] > "/dev/stderr"
             exit 1
         }
         sub(/\./, ",", frequencia)
         sub(/\./, ",", folga)
-        print  "\nacelerador | clk a 50 MHz | Slow 1100mV 85C"
+        sub(/\./, ",", relogio)
+        printf "\nacelerador | núcleo a %s MHz (PLL) | Slow 1100mV 85C\n", relogio
         print  "Recurso              | Uso no dispositivo"
         printf "DSP                  | %s / %s\n", dsp, dsp_t
         printf "ALMs                 | %s / %s\n", alms, alms_t

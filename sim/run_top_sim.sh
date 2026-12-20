@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Simula o topo da DE10-Standard (M2.5, passo 1) no Icarus: as 100 imagens de
 # mem/test_images.mem numa memoria no chip, selecao por SW[6:0], inicio por
-# KEY[1], classe prevista contra mem/test_pred_int8.mem, contador de 36.425
+# KEY[1], classe prevista contra mem/test_pred_int8.mem, contador de 36.432
 # ciclos por imagem e padroes dos displays de 7 segmentos. A opcao --bug ativa
 # a falha injetada so em rtl/top_de10.sv: o decodificador apaga o segmento g em
 # todos os displays; classe, contador e LEDs ficam corretos e os padroes de
@@ -24,7 +24,7 @@ binario="sim/build/top_de10_${modo}.vvp"
 log="sim/logs/top_de10_${modo}.log"
 fontes=(rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv
         rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv
-        rtl/top_de10.sv tb/tb_top_de10.sv)
+        rtl/clk_core.sv rtl/top_de10.sv tb/tb_top_de10.sv)
 preproc="sim/build/top_de10_bug.sv"
 compilar=(iverilog -g2012)
 

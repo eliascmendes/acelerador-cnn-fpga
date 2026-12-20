@@ -65,7 +65,9 @@ O piso teórico de blocos M10K, com 10.240 bits por bloco, é ⌈540.464 / 10.24
 - `dense_w`: 52 blocos (⌈128 / 10⌉ = 13 colunas × ⌈4.004 / 1.024⌉ = 4 linhas);
 - `bias`: 1 bloco no aspecto 256 × 40.
 
-Total estimado: 56 blocos, ou 56 / 553 = 10,13 % dos M10K do dispositivo, com 540.464 / 573.440 = 94,25 % de ocupação dos bits alocados. Com o aspecto 512 × 20 a conta sobe para 63 blocos (11,4 %). **É estimativa: não houve síntese.** A inferência de blocos M10K pelo Quartus é intenção de projeto, a confirmar no relatório de síntese, que ainda não foi executado. A simulação verifica apenas o comportamento funcional da ROM.
+Total estimado pelo modelo: 56 blocos, ou 56 / 553 = 10,13 % dos M10K do dispositivo, com 540.464 / 573.440 = 94,25 % de ocupação dos bits alocados. Com o aspecto 512 × 20 a conta sobe para 63 blocos (11,4 %).
+
+O relatório parcial da segunda compilação do acelerador, de 18/12/2026, confronta esse modelo com a distribuição registrada pelo Fitter (`quartus/relatorios/2026-12-18-quartus-acelerador-2-fit.rpt`, linhas 294 a 299 e 4600 a 4603): as três ROMs somam 4 + 64 + 1 = 69 blocos M10K (`conv_rom` 4, `dense_rom` 64, `bias_rom` 1), e não os 3 + 52 + 1 = 56 do modelo. Além das ROMs, há 1 bloco de `altshift_taps` (45 bits), separado delas, que leva o total a 70 blocos de 553 (12,66 %), com 716.800 bits de implementação alocados (70 × 10.240); o `top_de10` soma 540.509 bits de memória em bloco, os 540.464 bits das ROMs mais 45 bits de `altshift_taps`. A análise e síntese da segunda compilação terminou com sucesso e os três bancos aparecem como `altsyncram` no relatório de mapeamento; o Fitter, porém, parou no erro 170011. A quarta compilação, de 18/12/2026 das 17:33 às 17:47 (log em `quartus/relatorios/2026-12-18-quartus-acelerador-4.txt` e relatório `quartus/relatorios/2026-12-18-quartus-acelerador-4-fit.rpt`, linhas 4851 a 4855), concluiu o Fitter e confirmou a distribuição: `conv_rom` 4 blocos (20.400 bits), `dense_rom` 64 blocos (512.512 bits), `bias_rom` 1 bloco (7.552 bits), total de 69 blocos e 540.464 bits para as três ROMs, mais 1 bloco de `altshift_taps` (45 bits), 70 blocos de 553 (12,66%) e 716.800 bits de implementação alocados (70 × 10.240). O dispositivo ficou com 150 blocos M10K, dos quais 80 são da `img_mem`; os avisos 276007 e 127005 não reapareceram. A temporização não atende a 50 MHz (Fmax de 28,88 MHz e folga de setup de -14,627 ns), o que não altera a distribuição das ROMs. A simulação verifica apenas o comportamento funcional da ROM.
 
 ## Leitura e latência
 
@@ -73,9 +75,9 @@ Total estimado: 56 blocos, ou 56 / 553 = 10,13 % dos M10K do dispositivo, com 54
 
 O testbench confere o contrato nos dois instantes para cada uma das 6.790 leituras (6.554 de peso e 236 de viés): logo depois de aplicar endereço e habilitação, no mesmo ciclo, a saída tem de manter o valor anterior; depois da borda de subida, tem de entregar o dado solicitado. A retenção é exercitada nos três bancos: o testbench lê um dado, desabilita as leituras e troca o endereço para outro de conteúdo diferente, conferindo que as saídas não mudam no mesmo ciclo nem depois de duas bordas. Em seguida reabilita a leitura e confirma que o endereço novo entrega o outro dado, o que prova que a troca não era inofensiva. São 6 verificações de retenção.
 
-### Pendência para a síntese
+### Caminhos na síntese
 
-O `$readmemh` usa o caminho relativo `rtl/init/...`, que vale quando a simulação roda na raiz do repositório. O Quartus resolve caminhos relativos a partir da pasta do projeto (`quartus/`). Na síntese, o projeto deve ficar na raiz ou os três arquivos de `rtl/init/` devem ser copiados para a pasta do projeto; o ajuste entra no passo da M2.5 e ainda não foi executado.
+O `$readmemh` usa o caminho relativo `rtl/init/...`, que vale quando a simulação roda na raiz do repositório. O Quartus resolve caminhos relativos a partir da pasta do projeto. No projeto do acelerador, `quartus/compilar.sh` (linhas 43 a 50) já copia `rtl/` inteiro, inclusive `rtl/init/`, e `mem/test_images.mem` para a pasta temporária do projeto; com isso os caminhos relativos funcionam sem mudar o RTL, e a segunda e a quarta compilações leram os três bancos como `altsyncram` (69 blocos M10K, ver acima).
 
 ## Arquivos derivados e comandos
 
@@ -143,4 +145,4 @@ Os erros de conteúdo ficam todos nas convoluções (150 de 150 em conv1 e 2.376
 
 - Capítulo 3, seção de arquitetura do acelerador: a organização da memória de parâmetros, com larguras, profundidades, endereçamento por camada, empacotamento de 16 pesos por palavra e justificativa da banda de 128 bits, agora descrita como **implementada e verificada em simulação**.
 - Capítulo 4, seção de implementação e verificação funcional: a parte da memória com 61.706 valores conferidos contra `mem/`. Na etapa deste documento a comporta ainda estava fechada, porque exigia também o controlador e o caminho de dados (M2.3 e M2.4); com a rede completa e a equivalência bit a bit nas 100 imagens documentadas em `docs/caminho_dados.md`, a seção está liberada.
-- A contagem de M10K permanece como estimativa até a síntese ser executada.
+- A contagem de M10K do modelo é 56 blocos; a quarta compilação, concluída pelo Fitter, confirmou 69 blocos para as três ROMs (4 + 64 + 1, contra os 56 do modelo) e mais 1 de `altshift_taps`, 70 no total, 12,66% dos 553 M10K do dispositivo.

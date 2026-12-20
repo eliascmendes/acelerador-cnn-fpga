@@ -26,9 +26,10 @@ Metas do Plano de Trabalho com resultados neste repositório:
 | Memória de parâmetros em RTL (M2.3, passo 1) | verificado em simulação: 61.706 valores conferidos (61.470 pesos + 236 vieses), 0 erros; latência conferida nas 6.790 leituras e retenção nos três bancos; com falha injetada, 2.527 erros e código 1 | `make sim-param` e `make sim-param-bug` ([detalhes](docs/memoria_parametros.md)) |
 | Buffers de ativação em RTL (M2.3, passo 2) | verificado em simulação: 78.400 valores das 100 imagens, 102.400 posições na visão 32 × 32 (24.000 de preenchimento) e os mapas de pool1, pool2, fc1 e fc2 pelas duas portas, 0 erros; latência conferida nas 86.773 leituras habilitadas, com igualdade entre as leituras habilitadas e as conferidas em cada porta; com falha injetada, 16.252 erros e código 1 | `make sim-act` e `make sim-act-bug` ([detalhes](docs/buffers_ativacao.md)) |
 | Controlador das convoluções (M2.3, passo 3) | verificado em simulação: 12 saídas em 13 comparações por ciclo nos 32.400 ciclos (8.400 da conv1 + 24.000 da conv2), endereço do peso conferido também por referência independente, `done` em 0 durante a leitura, habilitações desabilitadas no pulso de fim e cobertura dos 2.550 endereços medida nas saídas observadas, 421.230 verificações, 0 erros; com falha injetada, 4.200 erros e código 1 | `make vetores-ctrl`, `make sim-ctrl` e `make sim-ctrl-bug` ([detalhes](docs/controlador_conv.md)) |
-| Caminho de dados das convoluções (M2.4, passos 1 e 2) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros); no recorte `CONV1_ONLY = 0` e `DENSE_EN = 0`, com a conv1 e a conv2 encadeadas, pool2 das 100 imagens conferido bit a bit (40.000 valores, 0 erros) em 40.400 verificações, 1.576 bytes gravados (pool1 + pool2), um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done`, alto inclusive no ciclo do `done` (dois pulsos de `start` espúrio por imagem ignorados, nos ciclos 100 e 32.403); 32.408 ciclos por imagem (8.400 + 24.000 de leitura + 3 de latência + 5 de escoamento), dos quais 24.008 da conv2 (24.000 + 3 + 5); requantização conferida em 1.585 casos; com falha injetada no recorte encadeado (M0 da conv1 na conv2), 17.189 erros no pool2 (vvp 1), e no passo 1 36.744 erros (vvp 1); na requantização, 216 erros (vvp 1) | `make vetores-pool1`, `make vetores-pool2`, `make sim-conv1`, `make sim-conv2` e os `-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
-| Caminho de dados completo até a fc2 (M2.4, passo 3, recorte `FC3_EN = 0`) | verificado em simulação: sequência conv1 → conv2 → fc1 → fc2 nas 100 imagens; fc1 com 12.000 valores e fc2 com 8.400 conferidos bit a bit (20.400 no total, 20.800 verificações, 0 erros), 1.780 bytes gravados por imagem (pool1 + pool2 + fc1 + fc2), um pulso de `done` e `busy` sem lacuna, com três pulsos de `start` espúrio ignorados por imagem (ciclo 100, ciclo 32.403 e durante a gravação da fc1); 36.336 ciclos por imagem (32.400 + 3.920 de leitura + 8 do fim da conv2 + 1 de transição entre o pool2 e a fc1 + 7 do fim da fc2, sem ciclo próprio do `done`, que sobe após a última escrita), das densas 3.927 (3.200 da fc1 + 727 da fc2, sendo 720 de leitura + 3 de latência + 4 bytes válidos do último grupo, com o ciclo do `done` excluído dos contadores por convenção); controle de `rd1_off` conferido à parte nas 392.000 leituras densas (offset sem X/Z e igual ao termo); o pool2 foi conferido como diagnóstico (40.000 valores, 0 divergências) nas duas execuções; com falha injetada no M0 das densas, 4.764 erros nas densas e pool2 correto (vvp 1) | `make vetores-fc1`, `make vetores-fc2`, `make sim-fc12` e `make sim-fc12-bug` ([detalhes](docs/caminho_dados.md)) |
-| Rede completa: fc3, *logits* e classe prevista (M2.4, passo 4) | verificado em simulação: sequência conv1 → conv2 → fc1 → fc2 → fc3 nas 100 imagens; 1.000 *logits* int32 conferidos bit a bit contra `mem/test_logits_int8.mem` e 100 classes contra `mem/test_pred_int8.mem` (1.100 valores, 1.500 verificações com as 4 por imagem, 0 erros); 1.780 bytes gravados nos mapas por imagem, um pulso de `done` e `busy` sem lacuna, com três pulsos de `start` espúrio ignorados por imagem; 36.425 ciclos por imagem (36.404 de leitura = 32.400 + 3.200 + 720 + 84, mais 8 do fim da conv2, 1 de transição entre o pool2 e a fc1 e 12 do fim da fc3: 2 de latência sem requantização e 10 gravações de *logit*); controle de `rd1_off` conferido à parte nas 400.400 leituras densas (offset sem X/Z e igual ao termo, 0 erros de controle); com falha injetada no viés da fc3 (extensão de zero), 454 erros (400 de *logit* e 54 de classe) e `vvp` 1 | `make sim-rede` e `make sim-rede-bug` ([detalhes](docs/caminho_dados.md)) |
+| Caminho de dados das convoluções (M2.4, passos 1 e 2) | verificado em simulação: pool1 das 100 imagens conferido bit a bit (117.600 valores, 0 erros; 8.414 ciclos na conv1 isolada); no recorte `CONV1_ONLY = 0` e `DENSE_EN = 0`, com a conv1 e a conv2 encadeadas, pool2 das 100 imagens conferido bit a bit (40.000 valores, 0 erros) em 40.400 verificações, 1.576 bytes gravados (pool1 + pool2), um pulso de `done` por imagem e `busy` sem lacuna do `start` ao `done`, alto inclusive no ciclo do `done` (dois pulsos de `start` espúrio por imagem ignorados, nos ciclos 100 e 32.410); 32.413 ciclos por imagem (8.400 + 24.000 de leitura + 8 de latência + 5 de escoamento), dos quais 24.013 da conv2 (24.000 + 8 + 5); requantização conferida em 1.585 casos (3.172 verificações, latência 4); com falha injetada no recorte encadeado (M0 da conv1 na conv2), 17.189 erros no pool2 (vvp 1), e no passo 1 36.744 erros (vvp 1); na requantização, 216 erros (vvp 1) | `make vetores-pool1`, `make vetores-pool2`, `make sim-conv1`, `make sim-conv2` e os `-bug`; `make sim-requant` e `make sim-requant-bug` ([detalhes](docs/caminho_dados.md)) |
+| Caminho de dados completo até a fc2 (M2.4, passo 3, recorte `FC3_EN = 0`) | verificado em simulação: sequência conv1 → conv2 → fc1 → fc2 nas 100 imagens; fc1 com 12.000 valores e fc2 com 8.400 conferidos bit a bit (20.400 no total, 20.800 verificações, 0 erros), 1.780 bytes gravados por imagem (pool1 + pool2 + fc1 + fc2), um pulso de `done` e `busy` sem lacuna, com três pulsos de `start` espúrio ignorados por imagem (ciclo 100, ciclo 32.410 e durante a gravação da fc1); 36.346 ciclos por imagem (32.400 + 3.920 de leitura + 13 do fim da conv2 + 1 de transição entre o pool2 e a fc1 + 12 do fim da fc2, sem ciclo próprio do `done`, que sobe após a última escrita), das densas 3.932 (3.200 da fc1 + 732 da fc2, sendo 720 de leitura + 8 de latência + 4 bytes válidos do último grupo, com o ciclo do `done` excluído dos contadores por convenção); controle de `rd1_off` conferido à parte nas 392.000 leituras densas (offset sem X/Z e igual ao termo); o pool2 foi conferido como diagnóstico (40.000 valores, 0 divergências) nas duas execuções; com falha injetada no M0 das densas, 4.764 erros nas densas e pool2 correto (vvp 1) | `make vetores-fc1`, `make vetores-fc2`, `make sim-fc12` e `make sim-fc12-bug` ([detalhes](docs/caminho_dados.md)) |
+| Rede completa: fc3, *logits* e classe prevista (M2.4, passo 4; temporização de 19/12) | verificado em simulação: sequência conv1 → conv2 → fc1 → fc2 → fc3 nas 100 imagens; 1.000 *logits* int32 conferidos bit a bit contra `mem/test_logits_int8.mem` e 100 classes contra `mem/test_pred_int8.mem` (1.100 valores, 1.500 verificações com as 4 por imagem, 0 erros); 1.780 bytes gravados nos mapas por imagem, um pulso de `done` e `busy` sem lacuna, com três pulsos de `start` espúrio ignorados por imagem; 36.432 ciclos por imagem (36.404 de leitura = 32.400 + 3.200 + 720 + 84, mais 13 do fim da conv2, 1 de transição entre o pool2 e a fc1 e 14 do fim da fc3: 4 de latência sem requantização e 10 gravações de *logit*); a requantização em quatro etapas registradas (soma em 33 bits, produto em duas metades do M0, recombinação com arredondamento e deslocamento/ReLU/saturação) e a árvore registrada de argmax na fc3 (10 → 5 → 3 → 2 → 1, em paralelo às gravações) mantêm o mesmo total de verificações; controle de `rd1_off` conferido à parte nas 400.400 leituras densas (offset sem X/Z e igual ao termo, 0 erros de controle); com falha injetada no viés da fc3 (extensão de zero), 454 erros (400 de *logit* e 54 de classe) e `vvp` 1 | `make sim-rede` e `make sim-rede-bug` ([detalhes](docs/caminho_dados.md)) |
+| Acelerador completo no Quartus (M2.5, 19/12) | verificado na compilação de referência de 19/12: núcleo a 100 MHz por PLL, código 0, folga de setup ≥ 0 nos quatro modelos (mínima de 1,255 ns) e de hold (mínima de 0,100 ns), Fmax de 114,35 MHz no modelo lento a 85 °C; 81/112 DSP, 3.085 ALMs, 4.029 registradores, 165 blocos M10K, sem latch. Versão a 50 MHz, sem PLL: Fmax de 65,87 MHz, código 0. T_HW estimado por simulação: 36.432 ciclos ÷ 100 MHz = 364,32 µs por imagem (não é medida na placa) | `bash quartus/compilar.sh acelerador` ([relatório](docs/temporizacao.md), [log](quartus/relatorios/)) |
 
 Detalhes nos documentos:
 - [docs/especificacao_numeros.md](docs/especificacao_numeros.md): MACs, memória, ciclos e banda por camada;
@@ -77,7 +78,7 @@ Na fase 5, os 10 acumuladores da camada fc3 calculados pela MAC para a imagem de
   - limite inferior (grupos que atravessam canal, até 2 pesos por ciclo): 26.354 ciclos = 527,08 µs.
 
   Fonte: [docs/especificacao_numeros.md](docs/especificacao_numeros.md).
-- **Ordem adotada (grupos alinhados à linha, hipótese 2)** e caminho de dados verificado em simulação: 36.404 ciclos de leitura (32.400 + 3.200 + 720 + 84) = 728,08 µs; a rede completa com a fc3 mede **36.425 ciclos por imagem** (mínimo = máximo nas 100 imagens), 36.404 de leitura mais 8 do fim da conv2, 1 de transição e 12 do fim da fc3 (2 de latência e 10 gravações de *logit*). Fonte: [docs/buffers_ativacao.md](docs/buffers_ativacao.md) e [docs/caminho_dados.md](docs/caminho_dados.md).
+- **Ordem adotada (grupos alinhados à linha, hipótese 2)** e caminho de dados verificado em simulação: 36.404 ciclos de leitura (32.400 + 3.200 + 720 + 84) = 728,08 µs; a rede completa com a fc3 mede **36.432 ciclos por imagem** (mínimo = máximo nas 100 imagens), 36.404 de leitura mais 13 do fim da conv2, 1 de transição e 14 do fim da fc3 (4 de latência e 10 gravações de *logit*). Fonte: [docs/buffers_ativacao.md](docs/buffers_ativacao.md) e [docs/caminho_dados.md](docs/caminho_dados.md).
 - **Síntese** no Cyclone V 5CSXFC6D6F31C6: 16 MACs ocupam `16 / 112` blocos DSP e `676 / 41.910` ALMs, com Fmax de `104,77 MHz` (folga de `10,455 ns` a 50 MHz), na compilação de 05/12/2026; o valor de 06/11/2026 (677 ALMs, 954 registradores, Fmax de 98,26 MHz, folga de 9,823 ns) fica como registro histórico. Fonte: [docs/sintese_mac.md](docs/sintese_mac.md).
 - **Rede completa em RTL**: `make sim-rede` confere bit a bit 1.000 *logits* e 100 classes nas 100 imagens (1.500 verificações, 0 erros, log em [sim/logs/rede_ok.log](sim/logs/rede_ok.log)); `make sim-rede-bug` reprova com 454 erros (`vvp` retorna 1; o `make` retorna 0 ao reconhecer a reprovação esperada) ([log](sim/logs/rede_bug.log)). Fonte: [docs/caminho_dados.md](docs/caminho_dados.md).
 - **Referência em C**: igual bit a bit ao modelo Python nas 100 imagens de teste. A latência medida no PC está em [sw/logs/sw_pc.log](sw/logs/sw_pc.log), mas não é a T_SW: a linha de base é medida no ARM da placa, 4.366,47 µs (média das 120 repetições de 4 execuções, [docs/medicao_tsw.md](docs/medicao_tsw.md)).
@@ -92,41 +93,42 @@ Na fase 5, os 10 acumuladores da camada fc3 calculados pela MAC para a imagem de
 
 ## O código em números
 
-Contagem de 18/12/2026, sobre os arquivos versionados.
+Contagem de 19/12/2026, sobre os arquivos versionados.
 
 <table>
 <tr>
-<td align="center"><h3>2.521</h3>linhas de<br><b>hardware</b><br><sub>SystemVerilog sintetizável</sub></td>
-<td align="center"><h3>3.751</h3>linhas de<br><b>verificação</b><br><sub>11 bancos de teste</sub></td>
+<td align="center"><h3>3.322</h3>linhas de<br><b>hardware</b><br><sub>SystemVerilog sintetizável</sub></td>
+<td align="center"><h3>3.827</h3>linhas de<br><b>verificação</b><br><sub>11 bancos de teste</sub></td>
 <td align="center"><h3>670</h3>linhas de<br><b>C</b><br><sub>referência no ARM</sub></td>
-<td align="center"><h3>≈ 10.800</h3>linhas<br><b>no total</b><br><sub>≈ 8.000 sem comentários</sub></td>
+<td align="center"><h3>≈ 12.100</h3>linhas<br><b>no total</b><br><sub>≈ 8.900 sem comentários</sub></td>
 </tr>
 </table>
 
 | Parte | Linhas | Sem comentários e linhas em branco | Peso |
 |---|---:|---:|---|
-| Hardware (`rtl/*.sv`) | 2.521 | 1.531 | `███████░░░░░░░░░░░░░░░░░░░░░░░` 23% |
-| Bancos de teste (`tb/`) | 3.751 | 2.866 | `██████████░░░░░░░░░░░░░░░░░░░░` 35% |
-| Python (`model/`, `scripts/`) | 2.488 | 2.049 | `███████░░░░░░░░░░░░░░░░░░░░░░░` 23% |
-| Scripts (`bash`, `Makefile`, `awk`) | 1.164 | 876 | `███░░░░░░░░░░░░░░░░░░░░░░░░░░░` 11% |
+| Hardware (`rtl/*.sv`) | 3.322 | 2.037 | `████████░░░░░░░░░░░░░░░░░░░░░░` 27% |
+| Bancos de teste (`tb/`) | 3.827 | 2.921 | `██████████░░░░░░░░░░░░░░░░░░░░` 32% |
+| Python (`model/`, `scripts/`) | 2.488 | 2.049 | `██████░░░░░░░░░░░░░░░░░░░░░░░░` 20% |
+| Scripts (`bash`, `Makefile`, `awk`) | 1.568 | 1.151 | `████░░░░░░░░░░░░░░░░░░░░░░░░░░` 13% |
 | C (`sw/`) | 670 | 552 | `██░░░░░░░░░░░░░░░░░░░░░░░░░░░░` 6% |
-| Projeto do Quartus (`.qsf`, `.qpf`, `.sdc`) | 244 | 172 | `█░░░░░░░░░░░░░░░░░░░░░░░░░░░░░` 2% |
-| **Total** | **10.838** | **8.046** | |
+| Projeto do Quartus (`.qsf`, `.qpf`, `.sdc`) | 257 | 175 | `█░░░░░░░░░░░░░░░░░░░░░░░░░░░░░` 2% |
+| **Total** | **12.132** | **8.885** | |
 
-Para cada linha de hardware há cerca de 1,5 linha de banco de teste.
+Para cada linha de hardware há cerca de 1,2 linha de banco de teste.
 
 ### Os módulos de hardware
 
 | Módulo | Linhas | Sem comentários | Papel |
 |---|---:|---:|---|
-| [`conv_datapath.sv`](rtl/conv_datapath.sv) | 1.039 | 681 | caminho de dados das convoluções e das camadas densas, com requantização, *pooling* 2 × 2, *logits* e argmax |
-| [`top_de10.sv`](rtl/top_de10.sv) | 347 | 191 | topo da DE10-Standard: 100 imagens no chip, classe no display e contador de ciclos |
-| [`act_buf.sv`](rtl/act_buf.sv) | 284 | 179 | memória das ativações INT8 e dos *logits* |
-| [`ctrl_conv.sv`](rtl/ctrl_conv.sv) | 275 | 162 | controlador das convoluções, na ordem alinhada à linha |
-| [`ctrl_dense.sv`](rtl/ctrl_dense.sv) | 225 | 131 | controlador da fc1, da fc2 e da fc3 |
+| [`conv_datapath.sv`](rtl/conv_datapath.sv) | 1.384 | 942 | caminho de dados das convoluções e das camadas densas, com requantização, *pooling* 2 × 2, *logits* e argmax, em *pipeline* para 100 MHz |
+| [`act_buf.sv`](rtl/act_buf.sv) | 503 | 310 | memória das ativações INT8 e dos *logits*, em 16 bancos de M10K |
+| [`top_de10.sv`](rtl/top_de10.sv) | 423 | 216 | topo da DE10-Standard: 100 imagens no chip, classe no display, contador de ciclos e reinício pela trava da PLL |
+| [`ctrl_conv.sv`](rtl/ctrl_conv.sv) | 305 | 187 | controlador das convoluções, na ordem alinhada à linha |
+| [`ctrl_dense.sv`](rtl/ctrl_dense.sv) | 234 | 136 | controlador da fc1, da fc2 e da fc3 |
 | [`param_mem.sv`](rtl/param_mem.sv) | 187 | 112 | memória somente de leitura dos pesos e vieses |
-| [`requant.sv`](rtl/requant.sv) | 105 | 46 | requantização INT8 com ReLU e saturação |
+| [`requant.sv`](rtl/requant.sv) | 183 | 87 | requantização INT8 em quatro etapas registradas, com ReLU e saturação |
 | [`mac_int8.sv`](rtl/mac_int8.sv) | 59 | 29 | unidade MAC INT8, replicada 16 vezes |
+| [`clk_core.sv`](rtl/clk_core.sv) | 44 | 18 | relógio do núcleo: PLL de 50 para 100 MHz (na simulação, passa o `CLOCK_50`) |
 
 Fora da contagem: os pesos, vieses e imagens em `.mem` (`mem/` e `rtl/init/`), que são dados, não código, e os logs e relatórios.
 

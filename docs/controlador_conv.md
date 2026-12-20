@@ -51,22 +51,31 @@ A porta de 16 serve 16 posições consecutivas de uma linha e a pista i lê a po
 - coluna inicial = borda esquerda do grupo + kx (0 ou 16 na conv1, 0 na conv2);
 - linha global = canal de entrada × altura do mapa + linha de saída + ky, com altura 32 na conv1 (a visão com o preenchimento, que é feito pelo próprio `act_buf`) e 14 na conv2 (mapa `pool1`).
 
+O RTL não divide `t` nem multiplica o canal pelo número de termos: o canal de entrada, `ky`, `kx` e o primeiro endereço do canal de saída são contadores que avançam junto com `t`, o que tira os divisores do caminho crítico (ver `docs/temporizacao.md`).
+
 Na conv1, com o preenchimento por endereçamento do `act_buf`, a linha 0 da visão 32 × 32 é toda zero e não precisa de tratamento no controlador. Na conv2 há duas contas diferentes que não podem ser confundidas. A primeira é a da máscara: o grupo tem 10 saídas e a porta tem 16 pistas, então 6 pistas (16 − 10) ficam inativas em todo grupo, qualquer que seja o deslocamento horizontal. A segunda é a dos bytes válidos que a porta devolve: a linha do `pool1` tem 14 posições, e uma leitura que começa na coluna `kx` entrega 14 − `kx` posições válidas. Dessas, 10 são saídas do grupo; as 14 − `kx` − 10 = 4 − `kx` restantes são bytes válidos fora da linha de saída, que variam com o deslocamento horizontal: 4 com `kx = 0` até 0 com `kx = 4`. A máscara de 10 pistas descarta os dois casos, tanto as 6 pistas sem saída quanto os bytes válidos excedentes.
 
 Essa leitura não muda o número de ciclos: continua sendo uma leitura por termo, e é o que `scripts/cronograma_saidas.py` conta.
 
-## Alinhamento com a latência de 1 ciclo
+## Alinhamento com a latência das memórias
 
-As duas memórias respondem um ciclo depois do pedido, como `docs/memoria_parametros.md` e `docs/buffers_ativacao.md` descrevem. No mesmo ciclo, o controlador emite:
+O `param_mem` responde um ciclo depois do pedido e o `act_buf`, dois (o primeiro registra o endereço dos bancos e o segundo lê o bloco M10K), como `docs/memoria_parametros.md` e `docs/buffers_ativacao.md` descrevem. No ciclo do pedido, o controlador emite:
 
 - o pedido: `layer`, `addr_w`, `re_w`, `rd16_map`, `rd16_row`, `rd16_col`, `rd16_en`;
 - o comando das MACs: `lane_mask`, `mac_clr`, `mac_en`.
 
-O que a simulação demonstra aqui é a sequência dos 32.400 pedidos e a posição do pulso de fim. **`mac_clr`, `mac_en` e `lane_mask` são emitidos no ciclo do pedido**, e o pulso do ciclo n + 1 não é um pedido. O registro do comando pelo caminho de dados, para que a MAC acumule no ciclo n + 1 com o peso e as ativações do pedido n, é requisito da M2.4 e está implementado em `rtl/conv_datapath.sv` (estágio `s1`), descrito em `docs/caminho_dados.md`; a última acumulação da conv2, no ciclo do pulso `done`, depende desse mesmo registro e fica fora da contagem dos 32.400 ciclos, como a especificação numérica (`docs/especificacao_numeros.md`) já trata a latência de 1 ciclo por grupo separadamente.
+O que a simulação deste banco demonstra é a sequência dos 32.400 pedidos e a posição do pulso de fim. **`mac_clr`, `mac_en` e `lane_mask` são emitidos no ciclo do pedido**, e o ciclo do pulso não é um pedido. O alinhamento do lado dos dados é do caminho de dados (`rtl/conv_datapath.sv`, descrito em `docs/caminho_dados.md`), que atrasa o comando junto com os dados do pedido n:
 
-O pulso `done` ocupa exatamente um ciclo e sai no ciclo imediatamente seguinte ao último pedido, com `busy` já em 0; não há ciclo intermediário com os dois sinais em zero. O banco confere essa posição, a duração de um ciclo, a volta de `busy` a zero e as duas leituras desabilitadas no próprio pulso.
+| Ciclo | Caminho de dados |
+|---|---|
+| n+1 | o `param_mem` devolve o peso e o viés; o estágio `s0` leva o comando |
+| n+2 | o `act_buf` devolve as 16 ativações; o peso e o viés ficam registrados; o estágio `s1` leva o comando |
+| n+3 | os operandos das 16 MACs são registrados, com o comando do mesmo pedido |
+| n+4 | as MACs acumularam o termo n |
 
-O que fica para a M2.4 é o outro lado desse alinhamento: o caminho de dados registra `mac_clr`, `mac_en` e `lane_mask` junto com o peso e as ativações que as memórias devolvem um ciclo depois, para que a acumulação de cada termo use o comando do pedido correspondente. Esse registro é a condição para que o controlador aqui verificado funcione sem ciclo de enchimento por grupo, e está implementado em `rtl/conv_datapath.sv` (estágio `s1`, descrito em `docs/caminho_dados.md`).
+Com um pedido por ciclo, esse atraso não exige ciclo de enchimento por grupo, que é a condição para que o controlador aqui verificado funcione sem mudança.
+
+O pulso `done` ocupa exatamente um ciclo e sai no ciclo imediatamente seguinte ao último pedido, com `busy` já em 0; não há ciclo intermediário com os dois sinais em zero. O banco confere essa posição, a duração de um ciclo, a volta de `busy` a zero e as duas leituras desabilitadas no próprio pulso. A última acumulação da conv2 acontece três ciclos depois desse pulso e fica fora dos 32.400 ciclos de pedidos: o fim da inferência é marcado pelo caminho de dados, depois da requantização e do escoamento do *pooling*.
 
 ## Rastro de referência
 

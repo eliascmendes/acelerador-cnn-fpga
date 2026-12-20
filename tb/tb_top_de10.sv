@@ -8,8 +8,8 @@
 //     2. espera LEDR[1] (ocupado) subir e depois LEDR[2] (pronto) voltar;
 //     3. confere a classe prevista contra mem/test_pred_int8.mem (no registro
 //        interno do topo e no display HEX5);
-//     4. confere o contador de ciclos da inferencia = 36.425 nos 32 bits
-//        internos e nos quatro displays HEX3..HEX0 (36.425 = 0x8E49);
+//     4. confere o contador de ciclos da inferencia = 36.432 nos 32 bits
+//        internos e nos quatro displays HEX3..HEX0 (36.432 = 0x8E50);
 //     5. confere os padroes de segmentos: HEX5 (classe), HEX4 (apagado) e
 //        HEX3..HEX0 (contador), com os 7 bits ativos em nivel baixo e o mapa
 //        do manual da DE10-Standard (figura 3-18: bit 0 = a, bit 6 = g);
@@ -28,21 +28,26 @@
 //     - imagem 99 valida depois dos indices invalidos: LEDR[0] apaga e a
 //       inferencia sai igual a referencia (12 verificacoes);
 //     - reset: logo depois de soltar KEY[0], topo pronto, classe 0, contador
-//       0 e displays de classe e contador em zero (7 verificacoes).
+//       0 e displays de classe e contador em zero (7 verificacoes);
+//     - PLL sem trava no meio de uma inferencia (sinal locked forcado em 0): o
+//       reinicio entra sem borda de relogio, aborta a inferencia, zera classe e
+//       contador e nao aceita inicio; com locked de volta, o reinicio so sai na
+//       segunda borda, e a inferencia seguinte sai igual a referencia (25
+//       verificacoes).
 //
-//   Total de verificacoes: 1.243. O banco imprime a contagem de verificacoes
+//   Total de verificacoes: 1.268. O banco imprime a contagem de verificacoes
 //   e de erros e termina com codigo de saida 0 do vvp somente com 0 erros.
 //
 //   Injecao de falha: compilar so rtl/top_de10.sv com -DINJECT_BUG (o caminho
 //   de dados fica sem a macro). O decodificador de 7 segmentos apaga o
 //   segmento g em todos os displays; classe, contador e LEDs continuam certos,
 //   mas os padroes de segmentos que usam o segmento central divergem (no
-//   contador, HEX3 a HEX0, com 8, E, 4 e 9) e o teste reprova com codigo 1.
+//   contador, HEX3 a HEX1, com 8, E e 5) e o teste reprova com codigo 1.
 //
 // Executar a partir da raiz do projeto:
 //   iverilog -g2012 -o sim/build/top_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv \
 //       rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv \
-//       rtl/conv_datapath.sv rtl/top_de10.sv tb/tb_top_de10.sv
+//       rtl/conv_datapath.sv rtl/clk_core.sv rtl/top_de10.sv tb/tb_top_de10.sv
 //   vvp sim/build/top_ok.vvp
 // ============================================================================
 `timescale 1ns/1ps
@@ -51,7 +56,7 @@ module tb_top_de10;
 
     localparam int N_IMG        = 100;
     localparam int IMG_N        = 784;
-    localparam int CICLOS_IMG   = 36425;            // 0x8E49
+    localparam int CICLOS_IMG   = 36432;            // 0x8E50
     localparam int LIMITE_BUSY  = 200;              // bordas para ocupar
     localparam int LIMITE_FIM   = 40000;            // bordas ate o pronto
     localparam int MAX_REPORT   = 20;
@@ -78,6 +83,8 @@ module tb_top_de10;
         .LEDR    (LEDR)
     );
 
+    // Na simulacao clk_core deixa o CLOCK_50 passar direto: os ciclos contados
+    // sao os do relogio do nucleo, qualquer que seja a frequencia da PLL.
     always #10 clk = ~clk;                           // 50 MHz
 
     // ---------------- vetores ----------------
@@ -185,10 +192,10 @@ module tb_top_de10;
                  $sformatf("img %0d: HEX3 = %b, esperado %b", n, HEX3, seg_esp(4'h8)));
         verifica(HEX2 === seg_esp(4'hE),
                  $sformatf("img %0d: HEX2 = %b, esperado %b", n, HEX2, seg_esp(4'hE)));
-        verifica(HEX1 === seg_esp(4'h4),
-                 $sformatf("img %0d: HEX1 = %b, esperado %b", n, HEX1, seg_esp(4'h4)));
-        verifica(HEX0 === seg_esp(4'h9),
-                 $sformatf("img %0d: HEX0 = %b, esperado %b", n, HEX0, seg_esp(4'h9)));
+        verifica(HEX1 === seg_esp(4'h5),
+                 $sformatf("img %0d: HEX1 = %b, esperado %b", n, HEX1, seg_esp(4'h5)));
+        verifica(HEX0 === seg_esp(4'h0),
+                 $sformatf("img %0d: HEX0 = %b, esperado %b", n, HEX0, seg_esp(4'h0)));
         verifica(LEDR[0] === 1'b0, $sformatf("img %0d: LEDR[0] = %b, esperado 0", n, LEDR[0]));
         verifica(LEDR[1] === 1'b0, $sformatf("img %0d: LEDR[1] = %b, esperado 0", n, LEDR[1]));
         verifica(LEDR[2] === 1'b1, $sformatf("img %0d: LEDR[2] = %b, esperado 1", n, LEDR[2]));
@@ -229,9 +236,9 @@ module tb_top_de10;
 
         $display("Topo da DE10-Standard com as 100 imagens no chip:");
         $display("  imagem pelas chaves SW[6:0] (0 a 99), inicio por KEY[1]");
-        $display("  contador esperado por imagem: %0d = 0x8E49", CICLOS_IMG);
-        $display("  HEX3 esperado = %b (8), HEX2 = %b (E), HEX1 = %b (4), HEX0 = %b (9)",
-                 seg_esp(4'h8), seg_esp(4'hE), seg_esp(4'h4), seg_esp(4'h9));
+        $display("  contador esperado por imagem: %0d = 0x8E50", CICLOS_IMG);
+        $display("  HEX3 esperado = %b (8), HEX2 = %b (E), HEX1 = %b (5), HEX0 = %b (0)",
+                 seg_esp(4'h8), seg_esp(4'hE), seg_esp(4'h5), seg_esp(4'h0));
 
         // 100 imagens; a imagem 0 roda com KEY[1] segurado ate depois do fim.
         begin
@@ -288,20 +295,60 @@ module tb_top_de10;
                          $sformatf("indice %0d: HEX3 = %b, esperado %b", idx, HEX3, seg_esp(4'h8)));
                 verifica(HEX2 === seg_esp(4'hE),
                          $sformatf("indice %0d: HEX2 = %b, esperado %b", idx, HEX2, seg_esp(4'hE)));
-                verifica(HEX1 === seg_esp(4'h4),
-                         $sformatf("indice %0d: HEX1 = %b, esperado %b", idx, HEX1, seg_esp(4'h4)));
-                verifica(HEX0 === seg_esp(4'h9),
-                         $sformatf("indice %0d: HEX0 = %b, esperado %b", idx, HEX0, seg_esp(4'h9)));
+                verifica(HEX1 === seg_esp(4'h5),
+                         $sformatf("indice %0d: HEX1 = %b, esperado %b", idx, HEX1, seg_esp(4'h5)));
+                verifica(HEX0 === seg_esp(4'h0),
+                         $sformatf("indice %0d: HEX0 = %b, esperado %b", idx, HEX0, seg_esp(4'h0)));
             end
         end
 
         // Imagem 99 valida depois dos invalidos: LEDR[0] apaga.
         corre_imagem(99);
 
+        // PLL sem trava no meio de uma inferencia: o reinicio do nucleo entra
+        // sem esperar o relogio e so e liberado em sincronia com ele.
+        seleciona(0);
+        toca_inicio();
+        repeat (1000) @(negedge clk);
+        verifica(LEDR[1] === 1'b1,
+                 $sformatf("locked: inferencia nao estava em andamento (LEDR[1] = %b)", LEDR[1]));
+        force dut.pll_locked = 1'b0;
+        #3;                                          // antes da proxima borda
+        verifica(dut.rst_n === 1'b0,
+                 $sformatf("locked = 0: reinicio = %b sem borda de relogio, esperado 0", dut.rst_n));
+        repeat (2) @(negedge clk);
+        verifica(LEDR[1] === 1'b0, $sformatf("locked = 0: LEDR[1] = %b, esperado 0", LEDR[1]));
+        verifica(LEDR[2] === 1'b1, $sformatf("locked = 0: LEDR[2] = %b, esperado 1", LEDR[2]));
+        verifica(dut.classe === 4'd0, $sformatf("locked = 0: classe = %0d, esperado 0", dut.classe));
+        verifica(dut.ciclos === 32'd0, $sformatf("locked = 0: contador = %0d, esperado 0", dut.ciclos));
+        verifica(HEX5 === seg_esp(4'h0), $sformatf("locked = 0: HEX5 = %b, esperado %b", HEX5, seg_esp(4'h0)));
+        verifica(HEX0 === seg_esp(4'h0), $sformatf("locked = 0: HEX0 = %b, esperado %b", HEX0, seg_esp(4'h0)));
+        toca_inicio();
+        repeat (20) @(negedge clk);
+        verifica(LEDR[1] === 1'b0,
+                 $sformatf("locked = 0: o topo aceitou inicio (LEDR[1] = %b)", LEDR[1]));
+        verifica(dut.ciclos === 32'd0,
+                 $sformatf("locked = 0: contador = %0d depois do toque, esperado 0", dut.ciclos));
+        @(negedge clk);
+        force dut.pll_locked = 1'b1;
+        #1;
+        release dut.pll_locked;
+        verifica(dut.rst_n === 1'b0,
+                 $sformatf("locked = 1: reinicio liberado sem borda (rst_n = %b)", dut.rst_n));
+        @(negedge clk);
+        verifica(dut.rst_n === 1'b0,
+                 $sformatf("locked = 1: reinicio liberado na primeira borda (rst_n = %b)", dut.rst_n));
+        @(negedge clk);
+        verifica(dut.rst_n === 1'b1,
+                 $sformatf("locked = 1: reinicio nao liberado na segunda borda (rst_n = %b)", dut.rst_n));
+        corre_imagem(0);
+
         $display("");
         $display("indice invalido (SW[6:0] = 100 e 127): nao inicia, LEDR[0] = 1,");
         $display("  displays e contador preservados; inicio valido apaga LEDR[0]");
         $display("botao segurado (imagem 0): um unico inicio por toque");
+        $display("PLL sem trava (locked = 0) no meio da inferencia: reinicio imediato,");
+        $display("  liberacao na segunda borda e inferencia seguinte igual a referencia");
         $display("Verificacoes: %0d | Erros: %0d", verificacoes, erros);
         if (erros == 0) begin
             $display(" *** TEST PASSED ***");

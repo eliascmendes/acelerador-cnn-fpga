@@ -19,9 +19,11 @@
 //      byte nao altera os vizinhos.
 //
 // A latencia e conferida em TODAS as leituras (portas de 1 e de 16): no mesmo
-// ciclo do endereco a saida mantem o valor anterior e, logo apos a borda de
-// subida que amostra o endereco, entrega o dado novo. As habilitacoes sao
-// desligadas ao fim de cada leitura, de modo que nao ha leitura habilitada em
+// ciclo do endereco e depois da primeira borda de subida a saida mantem o valor
+// anterior; logo apos a segunda borda entrega o dado novo (latencia 2: estagio
+// de endereco e leitura do banco). O banco de logits tem latencia 1. As
+// habilitacoes sao desligadas depois da borda que amostra o endereco, de modo
+// que nao ha leitura habilitada em
 // escritas nem em intervalos entre fases; um monitor independente conta, a cada
 // borda de subida, as leituras habilitadas de cada porta e o resumo exige
 // igualdade entre essa contagem e a das leituras conferidas.
@@ -163,9 +165,12 @@ module tb_act_buf;
         if (total_err <= MAX_REPORT) $display("  [ERRO] %s", msg);
     endtask
 
-    // Uma leitura pela porta de 1 ativacao por ciclo. Confere a latencia e
-    // entrega o dado ja registrado.
+    // Uma leitura pela porta de 1 ativacao por ciclo. Confere a latencia de 2
+    // ciclos (a saida nao muda no mesmo ciclo nem depois da primeira borda) e
+    // entrega o dado registrado na segunda. Cada leitura conta uma verificacao
+    // de latencia.
     task automatic ler1(input int m, input int off, output logic signed [7:0] dado);
+        bit mudou;
         @(negedge clk);
         rd1_prev = rd1_data;
         rd1_en   = 1'b1;
@@ -175,21 +180,26 @@ module tb_act_buf;
         rd1_off  = off[10:0];
         chk_rd1++;
         #1;                                  // mesmo ciclo: saida nao pode mudar
+        mudou = (rd1_data !== rd1_prev);
+        @(posedge clk);                      // borda 1: registra o endereco
+        #1;
+        mudou = mudou || (rd1_data !== rd1_prev);
+        rd1_en = 1'b0;                       // nenhuma leitura habilitada ociosa
         checks_lat++; checks_total++;
-        if (rd1_data !== rd1_prev) begin
+        if (mudou) begin
             errors_lat++;
-            reportar($sformatf("latencia 1: saida mudou no mesmo ciclo (mapa %s, off %0d)",
+            reportar($sformatf("latencia 2: saida de 1 mudou antes da segunda borda (mapa %s, off %0d)",
                                nome_mapa(m), off));
         end
-        @(posedge clk);
+        @(posedge clk);                      // borda 2: le o banco
         #1;
         dado = rd1_data;
-        rd1_en = 1'b0;                       // nenhuma leitura habilitada ociosa
     endtask
 
     // Uma leitura pela porta de 16 ativacoes por ciclo.
     task automatic ler16(input int m, input int row, input int col,
                          output logic [127:0] palavra);
+        bit mudou;
         @(negedge clk);
         rd16_prev = rd16_data;
         rd16_en   = 1'b1;
@@ -200,16 +210,20 @@ module tb_act_buf;
         rd16_col  = col[6:0];
         chk_rd16++;
         #1;                                  // mesmo ciclo: saida nao pode mudar
+        mudou = (rd16_data !== rd16_prev);
+        @(posedge clk);                      // borda 1: registra o endereco
+        #1;
+        mudou = mudou || (rd16_data !== rd16_prev);
+        rd16_en = 1'b0;                      // nenhuma leitura habilitada ociosa
         checks_lat++; checks_total++;
-        if (rd16_data !== rd16_prev) begin
+        if (mudou) begin
             errors_lat++;
-            reportar($sformatf("latencia 16: saida mudou no mesmo ciclo (mapa %s, linha %0d, col %0d)",
+            reportar($sformatf("latencia 2: saida de 16 mudou antes da segunda borda (mapa %s, linha %0d, col %0d)",
                                nome_mapa(m), row, col));
         end
-        @(posedge clk);
+        @(posedge clk);                      // borda 2: le os bancos
         #1;
         palavra = rd16_data;
-        rd16_en = 1'b0;                      // nenhuma leitura habilitada ociosa
     endtask
 
     // Escreve n bytes a partir de base. img_idx >= 0 usa a imagem de mem/;

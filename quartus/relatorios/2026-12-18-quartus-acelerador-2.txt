@@ -1,0 +1,497 @@
+2026-12-18T12:56:02-03:00
+Pasta desta execução: /tmp/tcc_quartus_build/ensaio.6GESPUWV
+Quartus Prime Shell
+Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Info: *******************************************************************
+Info: Running Quartus Prime Shell
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Fri Dec 18 12:56:03 2026
+Info: Command: quartus_sh --flow compile acelerador
+Info: Quartus(args): compile acelerador
+Info: Project Name = /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/acelerador
+Info: Revision Name = acelerador
+Info: *******************************************************************
+Info: Running Quartus Prime Analysis & Synthesis
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Processing started: Fri Dec 18 12:56:04 2026
+Info: Command: quartus_map --read_settings_files=on --write_settings_files=off acelerador -c acelerador
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/mac_int8.sv
+    Info (12023): Found entity 1: mac_int8 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 26
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/requant.sv
+    Info (12023): Found entity 1: requant File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/requant.sv Line: 49
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/param_mem.sv
+    Info (12023): Found entity 1: param_mem File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 58
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/act_buf.sv
+    Info (12023): Found entity 1: act_buf File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/act_buf.sv Line: 66
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_conv.sv
+    Info (12023): Found entity 1: ctrl_conv File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_dense.sv
+    Info (12023): Found entity 1: ctrl_dense File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_dense.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/conv_datapath.sv
+    Info (12023): Found entity 1: conv_datapath File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 190
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/top_de10.sv
+    Info (12023): Found entity 1: top_de10 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 103
+Info (12127): Elaborating entity "top_de10" for the top level hierarchy
+Warning (10036): Verilog HDL or VHDL warning at top_de10.sv(223): object "sel_r" assigned a value but never read File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 223
+Warning (10030): Net "img_mem.data_a" at top_de10.sv(136) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 136
+Warning (10030): Net "img_mem.waddr_a" at top_de10.sv(136) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 136
+Warning (10030): Net "img_mem.we_a" at top_de10.sv(136) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 136
+Info (12128): Elaborating entity "conv_datapath" for hierarchy "conv_datapath:u_dp" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 202
+Info (12128): Elaborating entity "ctrl_conv" for hierarchy "conv_datapath:u_dp|ctrl_conv:u_ctrl" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 335
+Warning (10230): Verilog HDL assignment warning at ctrl_conv.sv(180): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 180
+Warning (10230): Verilog HDL assignment warning at ctrl_conv.sv(181): truncated value with size 32 to match size of target (7) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 181
+Warning (10230): Verilog HDL assignment warning at ctrl_conv.sv(182): truncated value with size 32 to match size of target (7) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 182
+Info (12128): Elaborating entity "ctrl_dense" for hierarchy "conv_datapath:u_dp|ctrl_dense:u_dense" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 365
+Info (12128): Elaborating entity "param_mem" for hierarchy "conv_datapath:u_dp|param_mem:u_param" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 399
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(136): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 136
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(137): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 137
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(142): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 142
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(146): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 146
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(147): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 147
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(151): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 151
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(152): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 152
+Warning (10030): Net "conv_rom.data_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "conv_rom.waddr_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "dense_rom.data_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "dense_rom.waddr_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "bias_rom.data_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 109
+Warning (10030): Net "bias_rom.waddr_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 109
+Warning (10030): Net "conv_rom.we_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "dense_rom.we_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "bias_rom.we_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/param_mem.sv Line: 109
+Info (12128): Elaborating entity "act_buf" for hierarchy "conv_datapath:u_dp|act_buf:u_act" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 454
+Warning (10230): Verilog HDL assignment warning at act_buf.sv(215): truncated value with size 32 to match size of target (13) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/act_buf.sv Line: 215
+Warning (10230): Verilog HDL assignment warning at act_buf.sv(224): truncated value with size 32 to match size of target (13) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/act_buf.sv Line: 224
+Warning (10230): Verilog HDL assignment warning at act_buf.sv(230): truncated value with size 32 to match size of target (13) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/act_buf.sv Line: 230
+Warning (10230): Verilog HDL assignment warning at act_buf.sv(236): truncated value with size 32 to match size of target (13) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/act_buf.sv Line: 236
+Warning (10230): Verilog HDL assignment warning at act_buf.sv(242): truncated value with size 32 to match size of target (13) File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/act_buf.sv Line: 242
+Info (12128): Elaborating entity "mac_int8" for hierarchy "conv_datapath:u_dp|mac_int8:macs[0].u_mac" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 551
+Info (12128): Elaborating entity "requant" for hierarchy "conv_datapath:u_dp|requant:requants[0].u_rq" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 742
+Info (286030): Timing-Driven Synthesis is running
+Info (276014): Found 1 instances of uninferred RAM logic
+    Info (276007): RAM logic "img_mem" is uninferred due to asynchronous read logic File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 136
+Critical Warning (127005): Memory depth (131072) in the design file differs from memory depth (78400) in the Memory Initialization File "/tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/acelerador.ram0_top_de10_541674d8.hdl.mif" -- setting initial value for remaining addresses to 0
+Info (19000): Inferred 4 megafunctions from design logic
+    Info (276029): Inferred altsyncram megafunction from the following design logic: "conv_datapath:u_dp|param_mem:u_param|conv_rom_rtl_0" 
+        Info (286033): Parameter OPERATION_MODE set to ROM
+        Info (286033): Parameter WIDTH_A set to 8
+        Info (286033): Parameter WIDTHAD_A set to 12
+        Info (286033): Parameter NUMWORDS_A set to 2550
+        Info (286033): Parameter OUTDATA_REG_A set to UNREGISTERED
+        Info (286033): Parameter ADDRESS_ACLR_A set to NONE
+        Info (286033): Parameter OUTDATA_ACLR_A set to NONE
+        Info (286033): Parameter INDATA_ACLR_A set to NONE
+        Info (286033): Parameter WRCONTROL_ACLR_A set to NONE
+        Info (286033): Parameter INIT_FILE set to db/acelerador.ram0_param_mem_ec7d97f8.hdl.mif
+    Info (276029): Inferred altsyncram megafunction from the following design logic: "conv_datapath:u_dp|param_mem:u_param|dense_rom_rtl_0" 
+        Info (286033): Parameter OPERATION_MODE set to ROM
+        Info (286033): Parameter WIDTH_A set to 128
+        Info (286033): Parameter WIDTHAD_A set to 12
+        Info (286033): Parameter NUMWORDS_A set to 4004
+        Info (286033): Parameter OUTDATA_REG_A set to UNREGISTERED
+        Info (286033): Parameter ADDRESS_ACLR_A set to NONE
+        Info (286033): Parameter OUTDATA_ACLR_A set to NONE
+        Info (286033): Parameter INDATA_ACLR_A set to NONE
+        Info (286033): Parameter WRCONTROL_ACLR_A set to NONE
+        Info (286033): Parameter INIT_FILE set to db/acelerador.ram1_param_mem_ec7d97f8.hdl.mif
+    Info (276029): Inferred altsyncram megafunction from the following design logic: "conv_datapath:u_dp|param_mem:u_param|bias_rom_rtl_0" 
+        Info (286033): Parameter OPERATION_MODE set to ROM
+        Info (286033): Parameter WIDTH_A set to 32
+        Info (286033): Parameter WIDTHAD_A set to 8
+        Info (286033): Parameter NUMWORDS_A set to 236
+        Info (286033): Parameter OUTDATA_REG_A set to UNREGISTERED
+        Info (286033): Parameter ADDRESS_ACLR_A set to NONE
+        Info (286033): Parameter OUTDATA_ACLR_A set to NONE
+        Info (286033): Parameter INDATA_ACLR_A set to NONE
+        Info (286033): Parameter WRCONTROL_ACLR_A set to NONE
+        Info (286033): Parameter INIT_FILE set to db/acelerador.ram2_param_mem_ec7d97f8.hdl.mif
+    Info (276034): Inferred altshift_taps megafunction from the following design logic: "conv_datapath:u_dp|s1_ch_rtl_0"
+        Info (286033): Parameter NUMBER_OF_TAPS set to 1
+        Info (286033): Parameter TAP_DISTANCE set to 3
+        Info (286033): Parameter WIDTH set to 15
+        Info (286033): Parameter POWER_UP_STATE set to DONT_CARE
+Info (278001): Inferred 26 megafunctions from design logic
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|ctrl_conv:u_ctrl|Mult1~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 180
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|ctrl_dense:u_dense|Mult0~mult_llmacmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_dense.sv Line: 165
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 249
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 874
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|Mult1~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/conv_datapath.sv Line: 877
+    Info (278004): Inferred divider/modulo megafunction ("lpm_divide") from the following logic: "conv_datapath:u_dp|ctrl_conv:u_ctrl|Mod1" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 175
+    Info (278004): Inferred divider/modulo megafunction ("lpm_divide") from the following logic: "conv_datapath:u_dp|ctrl_conv:u_ctrl|Mod0" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 174
+    Info (278004): Inferred divider/modulo megafunction ("lpm_divide") from the following logic: "conv_datapath:u_dp|ctrl_conv:u_ctrl|Div1" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 174
+    Info (278004): Inferred divider/modulo megafunction ("lpm_divide") from the following logic: "conv_datapath:u_dp|ctrl_conv:u_ctrl|Div0" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 173
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|ctrl_conv:u_ctrl|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 176
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[9].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[8].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[7].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[6].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[5].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[4].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[3].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[15].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[14].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[13].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[12].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[11].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[10].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[2].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[1].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+    Info (278003): Inferred multiplier megafunction ("lpm_mult") from the following logic: "conv_datapath:u_dp|mac_int8:macs[0].u_mac|Mult0~macmult" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/mac_int8.sv Line: 45
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|param_mem:u_param|altsyncram:conv_rom_rtl_0"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|param_mem:u_param|altsyncram:conv_rom_rtl_0" with the following parameter:
+    Info (12134): Parameter "OPERATION_MODE" = "ROM"
+    Info (12134): Parameter "WIDTH_A" = "8"
+    Info (12134): Parameter "WIDTHAD_A" = "12"
+    Info (12134): Parameter "NUMWORDS_A" = "2550"
+    Info (12134): Parameter "OUTDATA_REG_A" = "UNREGISTERED"
+    Info (12134): Parameter "ADDRESS_ACLR_A" = "NONE"
+    Info (12134): Parameter "OUTDATA_ACLR_A" = "NONE"
+    Info (12134): Parameter "INDATA_ACLR_A" = "NONE"
+    Info (12134): Parameter "WRCONTROL_ACLR_A" = "NONE"
+    Info (12134): Parameter "INIT_FILE" = "db/acelerador.ram0_param_mem_ec7d97f8.hdl.mif"
+Info (12021): Found 1 design units, including 1 entities, in source file db/altsyncram_hie1.tdf
+    Info (12023): Found entity 1: altsyncram_hie1 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/altsyncram_hie1.tdf Line: 28
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|param_mem:u_param|altsyncram:dense_rom_rtl_0"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|param_mem:u_param|altsyncram:dense_rom_rtl_0" with the following parameter:
+    Info (12134): Parameter "OPERATION_MODE" = "ROM"
+    Info (12134): Parameter "WIDTH_A" = "128"
+    Info (12134): Parameter "WIDTHAD_A" = "12"
+    Info (12134): Parameter "NUMWORDS_A" = "4004"
+    Info (12134): Parameter "OUTDATA_REG_A" = "UNREGISTERED"
+    Info (12134): Parameter "ADDRESS_ACLR_A" = "NONE"
+    Info (12134): Parameter "OUTDATA_ACLR_A" = "NONE"
+    Info (12134): Parameter "INDATA_ACLR_A" = "NONE"
+    Info (12134): Parameter "WRCONTROL_ACLR_A" = "NONE"
+    Info (12134): Parameter "INIT_FILE" = "db/acelerador.ram1_param_mem_ec7d97f8.hdl.mif"
+Info (12021): Found 1 design units, including 1 entities, in source file db/altsyncram_hle1.tdf
+    Info (12023): Found entity 1: altsyncram_hle1 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/altsyncram_hle1.tdf Line: 28
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|param_mem:u_param|altsyncram:bias_rom_rtl_0"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|param_mem:u_param|altsyncram:bias_rom_rtl_0" with the following parameter:
+    Info (12134): Parameter "OPERATION_MODE" = "ROM"
+    Info (12134): Parameter "WIDTH_A" = "32"
+    Info (12134): Parameter "WIDTHAD_A" = "8"
+    Info (12134): Parameter "NUMWORDS_A" = "236"
+    Info (12134): Parameter "OUTDATA_REG_A" = "UNREGISTERED"
+    Info (12134): Parameter "ADDRESS_ACLR_A" = "NONE"
+    Info (12134): Parameter "OUTDATA_ACLR_A" = "NONE"
+    Info (12134): Parameter "INDATA_ACLR_A" = "NONE"
+    Info (12134): Parameter "WRCONTROL_ACLR_A" = "NONE"
+    Info (12134): Parameter "INIT_FILE" = "db/acelerador.ram2_param_mem_ec7d97f8.hdl.mif"
+Info (12021): Found 1 design units, including 1 entities, in source file db/altsyncram_4he1.tdf
+    Info (12023): Found entity 1: altsyncram_4he1 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/altsyncram_4he1.tdf Line: 28
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|altshift_taps:s1_ch_rtl_0"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|altshift_taps:s1_ch_rtl_0" with the following parameter:
+    Info (12134): Parameter "NUMBER_OF_TAPS" = "1"
+    Info (12134): Parameter "TAP_DISTANCE" = "3"
+    Info (12134): Parameter "WIDTH" = "15"
+    Info (12134): Parameter "POWER_UP_STATE" = "DONT_CARE"
+Info (12021): Found 1 design units, including 1 entities, in source file db/shift_taps_ucv.tdf
+    Info (12023): Found entity 1: shift_taps_ucv File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/shift_taps_ucv.tdf Line: 29
+Info (12021): Found 1 design units, including 1 entities, in source file db/altsyncram_ffc1.tdf
+    Info (12023): Found entity 1: altsyncram_ffc1 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/altsyncram_ffc1.tdf Line: 28
+Info (12021): Found 1 design units, including 1 entities, in source file db/cntr_ohf.tdf
+    Info (12023): Found entity 1: cntr_ohf File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/cntr_ohf.tdf Line: 28
+Info (12021): Found 1 design units, including 1 entities, in source file db/cmpr_a9c.tdf
+    Info (12023): Found entity 1: cmpr_a9c File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/cmpr_a9c.tdf Line: 23
+Info (12021): Found 1 design units, including 1 entities, in source file db/cntr_b1h.tdf
+    Info (12023): Found entity 1: cntr_b1h File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/cntr_b1h.tdf Line: 28
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_mult:Mult1_rtl_0"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_mult:Mult1_rtl_0" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "8"
+    Info (12134): Parameter "LPM_WIDTHB" = "5"
+    Info (12134): Parameter "LPM_WIDTHP" = "13"
+    Info (12134): Parameter "LPM_WIDTHR" = "13"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "UNSIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "5"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12021): Found 1 design units, including 1 entities, in source file db/mult_ei01.v
+    Info (12023): Found entity 1: mult_ei01 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/mult_ei01.v Line: 41
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_dense:u_dense|lpm_mult:Mult0_rtl_1"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_dense:u_dense|lpm_mult:Mult0_rtl_1" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "4"
+    Info (12134): Parameter "LPM_WIDTHB" = "9"
+    Info (12134): Parameter "LPM_WIDTHP" = "13"
+    Info (12134): Parameter "LPM_WIDTHR" = "13"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "UNSIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "5"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12021): Found 1 design units, including 1 entities, in source file db/mult_fi01.v
+    Info (12023): Found entity 1: mult_fi01 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/mult_fi01.v Line: 41
+Info (12130): Elaborated megafunction instantiation "lpm_mult:Mult0_rtl_2"
+Info (12133): Instantiated megafunction "lpm_mult:Mult0_rtl_2" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "7"
+    Info (12134): Parameter "LPM_WIDTHB" = "10"
+    Info (12134): Parameter "LPM_WIDTHP" = "17"
+    Info (12134): Parameter "LPM_WIDTHR" = "17"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "UNSIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "YES"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "6"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12131): Elaborated megafunction instantiation "lpm_mult:Mult0_rtl_2|multcore:mult_core", which is child of megafunction instantiation "lpm_mult:Mult0_rtl_2" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/lpm_mult.tdf Line: 309
+Info (12131): Elaborated megafunction instantiation "lpm_mult:Mult0_rtl_2|multcore:mult_core|mpar_add:padder", which is child of megafunction instantiation "lpm_mult:Mult0_rtl_2" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/multcore.tdf Line: 229
+Info (12131): Elaborated megafunction instantiation "lpm_mult:Mult0_rtl_2|multcore:mult_core|mpar_add:padder|lpm_add_sub:adder[0]", which is child of megafunction instantiation "lpm_mult:Mult0_rtl_2" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/mpar_add.tdf Line: 78
+Info (12021): Found 1 design units, including 1 entities, in source file db/add_sub_99h.tdf
+    Info (12023): Found entity 1: add_sub_99h File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/add_sub_99h.tdf Line: 23
+Info (12131): Elaborated megafunction instantiation "lpm_mult:Mult0_rtl_2|altshift:external_latency_ffs", which is child of megafunction instantiation "lpm_mult:Mult0_rtl_2" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/lpm_mult.tdf Line: 352
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "5"
+    Info (12134): Parameter "LPM_WIDTHB" = "5"
+    Info (12134): Parameter "LPM_WIDTHP" = "10"
+    Info (12134): Parameter "LPM_WIDTHR" = "10"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "UNSIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "YES"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "5"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3|multcore:mult_core", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/lpm_mult.tdf Line: 309
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3|multcore:mult_core|mpar_add:padder", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/multcore.tdf Line: 229
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3|multcore:mult_core|mpar_add:padder|lpm_add_sub:adder[0]", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/mpar_add.tdf Line: 78
+Info (12021): Found 1 design units, including 1 entities, in source file db/add_sub_t7h.tdf
+    Info (12023): Found entity 1: add_sub_t7h File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/add_sub_t7h.tdf Line: 23
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3|altshift:external_latency_ffs", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult0_rtl_3" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/lpm_mult.tdf Line: 352
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "8"
+    Info (12134): Parameter "LPM_WIDTHB" = "5"
+    Info (12134): Parameter "LPM_WIDTHP" = "13"
+    Info (12134): Parameter "LPM_WIDTHR" = "13"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "UNSIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "YES"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "5"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4|multcore:mult_core", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/lpm_mult.tdf Line: 309
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4|multcore:mult_core|mpar_add:padder", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/multcore.tdf Line: 229
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4|multcore:mult_core|mpar_add:padder|lpm_add_sub:adder[0]", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/mpar_add.tdf Line: 78
+Info (12021): Found 1 design units, including 1 entities, in source file db/add_sub_79h.tdf
+    Info (12023): Found entity 1: add_sub_79h File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/add_sub_79h.tdf Line: 23
+Info (12131): Elaborated megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4|altshift:external_latency_ffs", which is child of megafunction instantiation "conv_datapath:u_dp|lpm_mult:Mult1_rtl_4" File: /home/eliasmendes/altera_lite/25.1std/quartus/libraries/megafunctions/lpm_mult.tdf Line: 352
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Mod1" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 175
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Mod1" with the following parameter: File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 175
+    Info (12134): Parameter "LPM_WIDTHN" = "9"
+    Info (12134): Parameter "LPM_WIDTHD" = "4"
+    Info (12134): Parameter "LPM_NREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_DREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_HINT" = "LPM_REMAINDERPOSITIVE=FALSE"
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_divide_1go.tdf
+    Info (12023): Found entity 1: lpm_divide_1go File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_divide_1go.tdf Line: 25
+Info (12021): Found 1 design units, including 1 entities, in source file db/abs_divider_7ag.tdf
+    Info (12023): Found entity 1: abs_divider_7ag File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/abs_divider_7ag.tdf Line: 29
+Info (12021): Found 1 design units, including 1 entities, in source file db/alt_u_div_use.tdf
+    Info (12023): Found entity 1: alt_u_div_use File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/alt_u_div_use.tdf Line: 23
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_abs_jn9.tdf
+    Info (12023): Found entity 1: lpm_abs_jn9 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_abs_jn9.tdf Line: 23
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_abs_on9.tdf
+    Info (12023): Found entity 1: lpm_abs_on9 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_abs_on9.tdf Line: 23
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Mod0" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 174
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Mod0" with the following parameter: File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 174
+    Info (12134): Parameter "LPM_WIDTHN" = "9"
+    Info (12134): Parameter "LPM_WIDTHD" = "6"
+    Info (12134): Parameter "LPM_NREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_DREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_HINT" = "LPM_REMAINDERPOSITIVE=FALSE"
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_divide_3go.tdf
+    Info (12023): Found entity 1: lpm_divide_3go File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_divide_3go.tdf Line: 25
+Info (12021): Found 1 design units, including 1 entities, in source file db/abs_divider_9ag.tdf
+    Info (12023): Found entity 1: abs_divider_9ag File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/abs_divider_9ag.tdf Line: 29
+Info (12021): Found 1 design units, including 1 entities, in source file db/alt_u_div_2te.tdf
+    Info (12023): Found entity 1: alt_u_div_2te File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/alt_u_div_2te.tdf Line: 23
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_abs_ln9.tdf
+    Info (12023): Found entity 1: lpm_abs_ln9 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_abs_ln9.tdf Line: 23
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Div1" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 174
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Div1" with the following parameter: File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 174
+    Info (12134): Parameter "LPM_WIDTHN" = "6"
+    Info (12134): Parameter "LPM_WIDTHD" = "4"
+    Info (12134): Parameter "LPM_NREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_DREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_HINT" = "LPM_REMAINDERPOSITIVE=FALSE"
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_divide_rno.tdf
+    Info (12023): Found entity 1: lpm_divide_rno File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_divide_rno.tdf Line: 25
+Info (12021): Found 1 design units, including 1 entities, in source file db/abs_divider_4ag.tdf
+    Info (12023): Found entity 1: abs_divider_4ag File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/abs_divider_4ag.tdf Line: 29
+Info (12021): Found 1 design units, including 1 entities, in source file db/alt_u_div_ose.tdf
+    Info (12023): Found entity 1: alt_u_div_ose File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/alt_u_div_ose.tdf Line: 23
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Div0" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 173
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_divide:Div0" with the following parameter: File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/ctrl_conv.sv Line: 173
+    Info (12134): Parameter "LPM_WIDTHN" = "9"
+    Info (12134): Parameter "LPM_WIDTHD" = "6"
+    Info (12134): Parameter "LPM_NREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_DREPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "LPM_HINT" = "LPM_REMAINDERPOSITIVE=FALSE"
+Info (12021): Found 1 design units, including 1 entities, in source file db/lpm_divide_0oo.tdf
+    Info (12023): Found entity 1: lpm_divide_0oo File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/lpm_divide_0oo.tdf Line: 25
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_mult:Mult0_rtl_5"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|ctrl_conv:u_ctrl|lpm_mult:Mult0_rtl_5" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "7"
+    Info (12134): Parameter "LPM_WIDTHB" = "7"
+    Info (12134): Parameter "LPM_WIDTHP" = "14"
+    Info (12134): Parameter "LPM_WIDTHR" = "14"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "5"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12021): Found 1 design units, including 1 entities, in source file db/mult_db01.v
+    Info (12023): Found entity 1: mult_db01 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/mult_db01.v Line: 49
+Info (12130): Elaborated megafunction instantiation "conv_datapath:u_dp|mac_int8:macs[9].u_mac|lpm_mult:Mult0_rtl_6"
+Info (12133): Instantiated megafunction "conv_datapath:u_dp|mac_int8:macs[9].u_mac|lpm_mult:Mult0_rtl_6" with the following parameter:
+    Info (12134): Parameter "LPM_WIDTHA" = "8"
+    Info (12134): Parameter "LPM_WIDTHB" = "8"
+    Info (12134): Parameter "LPM_WIDTHP" = "16"
+    Info (12134): Parameter "LPM_WIDTHR" = "16"
+    Info (12134): Parameter "LPM_WIDTHS" = "1"
+    Info (12134): Parameter "LPM_REPRESENTATION" = "SIGNED"
+    Info (12134): Parameter "INPUT_A_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "INPUT_B_IS_CONSTANT" = "NO"
+    Info (12134): Parameter "MAXIMIZE_SPEED" = "5"
+    Info (12134): Parameter "DEDICATED_MULTIPLIER_CIRCUITRY" = "NO"
+Info (12021): Found 1 design units, including 1 entities, in source file db/mult_hb01.v
+    Info (12023): Found entity 1: mult_hb01 File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/db/mult_hb01.v Line: 53
+Info (13014): Ignored 612 buffer(s)
+    Info (13019): Ignored 612 SOFT buffer(s)
+Info (13014): Ignored 476 buffer(s)
+    Info (13019): Ignored 476 SOFT buffer(s)
+Info (13014): Ignored 59 buffer(s)
+    Info (13019): Ignored 59 SOFT buffer(s)
+Info (13014): Ignored 18 buffer(s)
+    Info (13019): Ignored 18 SOFT buffer(s)
+Warning (13024): Output pins are stuck at VCC or GND
+    Warning (13410): Pin "HEX4[0]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "HEX4[1]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "HEX4[2]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "HEX4[3]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "HEX4[4]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "HEX4[5]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "LEDR[3]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Warning (13410): Pin "LEDR[4]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Warning (13410): Pin "HEX4[6]" is stuck at VCC File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Warning (13410): Pin "LEDR[5]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Warning (13410): Pin "LEDR[6]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Warning (13410): Pin "LEDR[7]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Warning (13410): Pin "LEDR[8]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Warning (13410): Pin "LEDR[9]" is stuck at GND File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+Info (17049): 19 registers lost all their fanouts during netlist optimizations.
+Info (16010): Generating hard_block partition "hard_block:auto_generated_inst"
+    Info (16011): Adding 0 node(s), including 0 DDIO, 0 PLL, 0 transceiver and 0 LCELL
+Warning (21074): Design contains 5 input pin(s) that do not drive logic
+    Warning (15610): No output dependent on input pin "SW[7]" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 114
+    Warning (15610): No output dependent on input pin "SW[8]" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 114
+    Warning (15610): No output dependent on input pin "SW[9]" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 114
+    Warning (15610): No output dependent on input pin "KEY[2]" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 113
+    Warning (15610): No output dependent on input pin "KEY[3]" File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 113
+Info (21057): Implemented 161100 device resources after synthesis - the final resource count might be different
+    Info (21058): Implemented 15 input pins
+    Info (21059): Implemented 52 output pins
+    Info (21061): Implemented 160754 logic cells
+    Info (21064): Implemented 183 RAM segments
+    Info (21062): Implemented 96 DSP elements
+Info: Quartus Prime Analysis & Synthesis was successful. 0 errors, 51 warnings
+    Info: Peak virtual memory: 1131 megabytes
+    Info: Processing ended: Fri Dec 18 13:03:02 2026
+    Info: Elapsed time: 00:06:58
+    Info: Total CPU time (on all processors): 00:10:24
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Processing started: Fri Dec 18 13:03:03 2026
+Info: Command: quartus_fit --read_settings_files=off --write_settings_files=off acelerador -c acelerador
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = acelerador
+Info: Revision = acelerador
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (119006): Selected device 5CSXFC6D6F31C6 for design "acelerador"
+Info (21076): High junction temperature operating condition is not set. Assuming a default value of '85'.
+Info (21076): Low junction temperature operating condition is not set. Assuming a default value of '0'.
+Info (171003): Fitter is performing an Auto Fit compilation, which may decrease Fitter effort to reduce compilation time
+Warning (292013): Feature LogicLock is only available with a valid subscription license. You can purchase a software subscription to gain full access to this feature.
+Warning (15714): Some pins have incomplete I/O assignments. Refer to the I/O Assignment Warnings report for details
+Info (176045): Design uses memory blocks. Violating setup or hold times of memory block address registers for either read or write operations could cause memory contents to be corrupted. Make sure that all memory block address registers meet the setup and hold time requirements.
+Info (184020): Starting Fitter periphery placement operations
+Info (11191): Automatically promoted 2 clocks (2 global)
+    Info (11162): CLOCK_50~inputCLKENA0 with 22674 fanout uses global clock CLKCTRL_G5
+    Info (11162): KEY[0]~inputCLKENA0 with 1096 fanout uses global clock CLKCTRL_G4
+        Info (12525): This signal is driven by core routing -- it may be moved during placement to reduce routing delays
+Warning (16406): 1 global input pin(s) will use non-dedicated clock routing
+    Warning (16407): Source REFCLK I/O is not placed onto a dedicated REFCLK input pin for global clock driver KEY[0]~inputCLKENA0, placed at CLKCTRL_G4
+        Info (179012): Refclk input I/O pad KEY[0] is placed onto PIN_AJ4
+Info (184021): Fitter periphery placement operations ending: elapsed time is 00:00:02
+Info (176233): Starting register packing
+Info (332104): Reading SDC File: 'acelerador.sdc'
+Info (332152): The following assignments are ignored by the derive_clock_uncertainty command
+Info (332129): Detected timing requirements -- optimizing circuit to achieve only the specified requirements
+Info (332111): Found 1 clocks
+    Info (332111):   Period   Clock Name
+    Info (332111): ======== ============
+    Info (332111):   20.000          clk
+Info (176235): Finished register packing
+    Extra Info (176219): No registers were packed into other blocks
+Info (11798): Fitter preparation operations ending: elapsed time is 00:00:34
+Info (170189): Fitter placement preparation operations beginning
+Error (170011): Design contains 139178 blocks of type combinational node.  However, the device contains only 83820 blocks.
+Info (14951): The Fitter is using Advanced Physical Optimization.
+Error (170011): Design contains 139178 blocks of type combinational node.  However, the device contains only 83820 blocks.
+Info (170190): Fitter placement preparation operations ending: elapsed time is 00:05:03
+Info (11888): Total time spent on timing analysis during the Fitter is 46.86 seconds.
+Warning (169069): Following 14 pins have nothing, GND, or VCC driving datain port -- changes to this connectivity may change fitting results
+    Info (169070): Pin HEX4[0] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin HEX4[1] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin HEX4[2] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin HEX4[3] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin HEX4[4] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin HEX4[5] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin LEDR[3] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Info (169070): Pin LEDR[4] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Info (169070): Pin HEX4[6] has VCC driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 119
+    Info (169070): Pin LEDR[5] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Info (169070): Pin LEDR[6] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Info (169070): Pin LEDR[7] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Info (169070): Pin LEDR[8] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+    Info (169070): Pin LEDR[9] has GND driving its datain port File: /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/rtl/top_de10.sv Line: 122
+Error (11802): Can't fit design in device. Modify your design to reduce resources, or choose a larger device. The Intel FPGA Knowledge Database contains many articles with specific details on how to resolve this error. Visit the Knowledge Database at https://www.altera.com/support/support-resources/knowledge-base/search.html and search for this specific error message number.
+Info (144001): Generated suppressed messages file /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/output_files/acelerador.fit.smsg
+Error: Quartus Prime Fitter was unsuccessful. 3 errors, 6 warnings
+    Error: Peak virtual memory: 4647 megabytes
+    Error: Processing ended: Fri Dec 18 13:09:36 2026
+    Error: Elapsed time: 00:06:33
+    Error: Total CPU time (on all processors): 00:22:49
+Error (293001): Quartus Prime Full Compilation was unsuccessful. 5 errors, 57 warnings
+Error: Flow compile (for project /tmp/tcc_quartus_build/ensaio.6GESPUWV/quartus/acelerador/acelerador) was not successful
+Error: ERROR: Error(s) found while running an executable. See report file(s) for error message(s). Message log indicates which executable was run last.
+
+Error (23031): Evaluation of Tcl script /home/eliasmendes/altera_lite/25.1std/quartus/common/tcl/internal/qsh_flow.tcl unsuccessful
+Error: Quartus Prime Shell was unsuccessful. 12 errors, 57 warnings
+    Error: Peak virtual memory: 462 megabytes
+    Error: Processing ended: Fri Dec 18 13:09:37 2026
+    Error: Elapsed time: 00:13:34
+    Error: Total CPU time (on all processors): 00:33:15
+Código de saída de compilar.sh: 3

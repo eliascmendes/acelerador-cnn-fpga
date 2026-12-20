@@ -1,0 +1,134 @@
+2026-12-18T12:06:59-03:00
+Pasta desta execução: /tmp/tcc_quartus_build/ensaio.NJnvK41c
+Quartus Prime Shell
+Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Info: *******************************************************************
+Info: Running Quartus Prime Shell
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Fri Dec 18 12:07:00 2026
+Info: Command: quartus_sh --flow compile acelerador
+Info: Quartus(args): compile acelerador
+Info: Project Name = /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/acelerador
+Info: Revision Name = acelerador
+Info: *******************************************************************
+Info: Running Quartus Prime Analysis & Synthesis
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Processing started: Fri Dec 18 12:07:01 2026
+Info: Command: quartus_map --read_settings_files=on --write_settings_files=off acelerador -c acelerador
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/mac_int8.sv
+    Info (12023): Found entity 1: mac_int8 File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/mac_int8.sv Line: 26
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/requant.sv
+    Info (12023): Found entity 1: requant File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/requant.sv Line: 49
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/param_mem.sv
+    Info (12023): Found entity 1: param_mem File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/param_mem.sv Line: 58
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/act_buf.sv
+    Info (12023): Found entity 1: act_buf File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/act_buf.sv Line: 66
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_conv.sv
+    Info (12023): Found entity 1: ctrl_conv File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/ctrl_conv.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_dense.sv
+    Info (12023): Found entity 1: ctrl_dense File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/ctrl_dense.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/conv_datapath.sv
+    Info (12023): Found entity 1: conv_datapath File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/conv_datapath.sv Line: 190
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/top_de10.sv
+    Info (12023): Found entity 1: top_de10 File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/top_de10.sv Line: 103
+Error (10686): SystemVerilog error at top_de10.sv(135): IMG_FILE has an aggregate value File: /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/rtl/top_de10.sv Line: 135
+Error: Quartus Prime Analysis & Synthesis was unsuccessful. 1 error, 1 warning
+    Error: Peak virtual memory: 402 megabytes
+    Error: Processing ended: Fri Dec 18 12:07:07 2026
+    Error: Elapsed time: 00:00:06
+    Error: Total CPU time (on all processors): 00:00:15
+Error (293001): Quartus Prime Full Compilation was unsuccessful. 3 errors, 1 warning
+Error: Flow compile (for project /tmp/tcc_quartus_build/ensaio.NJnvK41c/quartus/acelerador/acelerador) was not successful
+Error: ERROR: Error(s) found while running an executable. See report file(s) for error message(s). Message log indicates which executable was run last.
+
+Error (23031): Evaluation of Tcl script /home/eliasmendes/altera_lite/25.1std/quartus/common/tcl/internal/qsh_flow.tcl unsuccessful
+Error: Quartus Prime Shell was unsuccessful. 10 errors, 1 warning
+    Error: Peak virtual memory: 462 megabytes
+    Error: Processing ended: Fri Dec 18 12:07:08 2026
+    Error: Elapsed time: 00:00:08
+    Error: Total CPU time (on all processors): 00:00:16
+Código de saída de compilar.sh: 3
+2026-12-18T12:07:32-03:00
+Pasta desta execução: /tmp/tcc_quartus_build/ensaio.osUdS7xP
+Quartus Prime Shell
+Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Info: *******************************************************************
+Info: Running Quartus Prime Shell
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Fri Dec 18 12:07:33 2026
+Info: Command: quartus_sh --flow compile acelerador
+Info: Quartus(args): compile acelerador
+Info: Project Name = /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/acelerador
+Info: Revision Name = acelerador
+Info: *******************************************************************
+Info: Running Quartus Prime Analysis & Synthesis
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Processing started: Fri Dec 18 12:07:33 2026
+Info: Command: quartus_map --read_settings_files=on --write_settings_files=off acelerador -c acelerador
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/mac_int8.sv
+    Info (12023): Found entity 1: mac_int8 File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/mac_int8.sv Line: 26
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/requant.sv
+    Info (12023): Found entity 1: requant File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/requant.sv Line: 49
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/param_mem.sv
+    Info (12023): Found entity 1: param_mem File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/param_mem.sv Line: 58
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/act_buf.sv
+    Info (12023): Found entity 1: act_buf File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/act_buf.sv Line: 66
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_conv.sv
+    Info (12023): Found entity 1: ctrl_conv File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/ctrl_conv.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_dense.sv
+    Info (12023): Found entity 1: ctrl_dense File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/ctrl_dense.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/conv_datapath.sv
+    Info (12023): Found entity 1: conv_datapath File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/conv_datapath.sv Line: 190
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/top_de10.sv
+    Info (12023): Found entity 1: top_de10 File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/top_de10.sv Line: 103
+Error (10686): SystemVerilog error at top_de10.sv(135): IMG_FILE has an aggregate value File: /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/rtl/top_de10.sv Line: 135
+Error: Quartus Prime Analysis & Synthesis was unsuccessful. 1 error, 1 warning
+    Error: Peak virtual memory: 402 megabytes
+    Error: Processing ended: Fri Dec 18 12:07:38 2026
+    Error: Elapsed time: 00:00:05
+    Error: Total CPU time (on all processors): 00:00:15
+Error (293001): Quartus Prime Full Compilation was unsuccessful. 3 errors, 1 warning
+Error: Flow compile (for project /tmp/tcc_quartus_build/ensaio.osUdS7xP/quartus/acelerador/acelerador) was not successful
+Error: ERROR: Error(s) found while running an executable. See report file(s) for error message(s). Message log indicates which executable was run last.
+
+Error (23031): Evaluation of Tcl script /home/eliasmendes/altera_lite/25.1std/quartus/common/tcl/internal/qsh_flow.tcl unsuccessful
+Error: Quartus Prime Shell was unsuccessful. 10 errors, 1 warning
+    Error: Peak virtual memory: 462 megabytes
+    Error: Processing ended: Fri Dec 18 12:07:39 2026
+    Error: Elapsed time: 00:00:06
+    Error: Total CPU time (on all processors): 00:00:15
+Código de saída de compilar.sh: 3

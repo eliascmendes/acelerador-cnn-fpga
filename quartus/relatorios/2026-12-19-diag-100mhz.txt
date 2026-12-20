@@ -1,0 +1,65 @@
+Info: *******************************************************************
+Info: Running Quartus Prime Timing Analyzer
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Sat Dec 19 19:08:54 2026
+Info: Command: quartus_sta -t /home/eliasmendes/dev/TCC/quartus/relatorios/2026-12-19-diag-100mhz.tcl
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (21076): High junction temperature operating condition is not set. Assuming a default value of '85'.
+Info (21076): Low junction temperature operating condition is not set. Assuming a default value of '0'.
+Info (332104): Reading SDC File: 'diag-100mhz.sdc'
+Info (332152): The following assignments are ignored by the derive_clock_uncertainty command
+Info (334003): Started post-fitting delay annotation
+Info (334004): Delay annotation completed successfully
+Info (332152): The following assignments are ignored by the derive_clock_uncertainty command
+DIAG Modelo: Slow 1100mV 85C Model
+DIAG destinos com folga de setup negativa a 10 ns: 2074, pior -5.181 ns
+DIAG pior folga (ns) | destinos | grupo
+DIAG   -5.181 |  591 | banco M10K do act_buf -> acumulador da MAC
+DIAG   -4.440 |  137 | indice do escoamento -> escrita no act_buf
+DIAG   -2.976 |  805 | ctrl_dense|layer_r -> ROM de pesos
+DIAG   -2.148 |  349 | requant|m0_r -> requant|prod_r
+DIAG   -2.040 |   82 | ctrl_conv|ky_r -> endereco de leitura do act_buf
+DIAG   -1.381 |   53 | d_s2_layer -> requant|soma_r
+DIAG   -1.236 |   16 | img_mem -> dado de escrita do act_buf
+DIAG   -1.236 |    4 | ctrl_dense|estado -> escrita no act_buf
+DIAG   -0.943 |    7 | d_s2_layer -> multiplicador do requant
+DIAG   -0.877 |   26 | requant|y -> prow
+DIAG   -0.382 |    2 | ROM de vies -> bias_d
+DIAG   -0.307 |    2 | bias_r -> requant|soma_r
+Info (334003): Started post-fitting delay annotation
+Info (334004): Delay annotation completed successfully
+Info (332152): The following assignments are ignored by the derive_clock_uncertainty command
+DIAG Modelo: Slow 1100mV 0C Model
+DIAG destinos com folga de setup negativa a 10 ns: 2018, pior -5.376 ns
+DIAG pior folga (ns) | destinos | grupo
+DIAG   -5.376 |  591 | banco M10K do act_buf -> acumulador da MAC
+DIAG   -4.387 |  137 | indice do escoamento -> escrita no act_buf
+DIAG   -2.797 |  794 | ctrl_dense|layer_r -> ROM de pesos
+DIAG   -2.139 |  348 | requant|m0_r -> requant|prod_r
+DIAG   -1.754 |   73 | ctrl_conv|ky_r -> endereco de leitura do act_buf
+DIAG   -1.114 |    1 | ctrl_dense|estado -> escrita no act_buf
+DIAG   -1.041 |   36 | d_s2_layer -> requant|soma_r
+DIAG   -0.939 |   16 | img_mem -> dado de escrita do act_buf
+DIAG   -0.739 |   15 | requant|y -> prow
+DIAG   -0.628 |    7 | d_s2_layer -> multiplicador do requant
+Info (23030): Evaluation of Tcl script /home/eliasmendes/dev/TCC/quartus/relatorios/2026-12-19-diag-100mhz.tcl was successful
+Info: Quartus Prime Timing Analyzer was successful. 0 errors, 1 warning
+    Info: Peak virtual memory: 1190 megabytes
+    Info: Processing ended: Sat Dec 19 19:09:01 2026
+    Info: Elapsed time: 00:00:07
+    Info: Total CPU time (on all processors): 00:00:36

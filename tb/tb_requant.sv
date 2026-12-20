@@ -1,6 +1,7 @@
 // ============================================================================
 // tb_requant.sv - Testbench autoverificavel da requantizacao
-// TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 1)
+// TCC: Acelerador de Redes Neurais Quantizadas em FPGA (meta M2.4, passo 1;
+//      pipeline de temporizacao, 19/12/2026, 50 MHz e depois 100 MHz)
 //
 //   Le sim/vetores/requant_conv1.mem (gerado por scripts/gerar_vetores_requant.py)
 //   e aplica um caso por ciclo ao DUT, com os parametros da conv1
@@ -11,9 +12,13 @@
 //     bits 39:8   bias   (int32, complemento de dois)
 //     bits  7:0   y      esperado (0..127 depois da ReLU)
 //
-//   Confere, por caso: a saida y e o pulso valid_out, que tem de sair um ciclo
-//   depois de valid_in. Depois da tabela, confere que y fica retido e que
-//   valid_out fica em 0 enquanto valid_in = 0.
+//   Confere, por caso: a saida y e o pulso valid_out, que tem de sair quatro
+//   ciclos depois de valid_in (a requantizacao tem quatro etapas registradas:
+//   soma em 33 bits, produto em duas metades, recombinacao com arredondamento
+//   e deslocamento/ReLU/saturacao). O caso n e conferido na iteracao n+3,
+//   depois da quarta borda de subida contada a partir da que amostra a entrada.
+//   Depois da tabela, confere que y fica retido e que valid_out fica em 0
+//   quando o pipeline esvazia.
 //
 //   Injecao de falha: com -DINJECT_BUG o RTL trunca em vez de arredondar, e o
 //   teste tem de reprovar.
@@ -83,23 +88,32 @@ module tb_requant;
         rst_n = 1'b1;
         @(negedge clk);
 
-        for (int n = 0; n < N_CASOS; n++) begin
-            valid_in = 1'b1;
-            acc      = $signed(casos[n][71:40]);
-            bias     = $signed(casos[n][39:8]);
+        // N casos aplicados em ciclos seguidos e mais 3 ciclos de esvaziamento
+        // do pipeline; o caso n sai na iteracao n+3 (latencia 4).
+        for (int n = 0; n < N_CASOS + 3; n++) begin
+            @(negedge clk);
+            if (n < N_CASOS) begin
+                valid_in = 1'b1;
+                acc      = $signed(casos[n][71:40]);
+                bias     = $signed(casos[n][39:8]);
+            end else begin
+                valid_in = 1'b0;
+            end
             @(posedge clk);
             #1;
-            verificacoes += 2;
-            if (y !== $signed(casos[n][7:0]))
-                erro($sformatf("caso %0d (acc=%0d bias=%0d): esperado %0d, obtido %0d",
-                     n, $signed(casos[n][71:40]), $signed(casos[n][39:8]),
-                     $signed(casos[n][7:0]), y));
-            if (valid_out !== 1'b1)
-                erro($sformatf("caso %0d: valid_out = %b, esperado 1", n, valid_out));
-            @(negedge clk);
+            if (n >= 3) begin
+                verificacoes += 2;
+                if (y !== $signed(casos[n-3][7:0]))
+                    erro($sformatf("caso %0d (acc=%0d bias=%0d): esperado %0d, obtido %0d",
+                         n-3, $signed(casos[n-3][71:40]), $signed(casos[n-3][39:8]),
+                         $signed(casos[n-3][7:0]), y));
+                if (valid_out !== 1'b1)
+                    erro($sformatf("caso %0d: valid_out = %b, esperado 1", n-3, valid_out));
+            end
         end
 
-        // sem valid_in, a saida fica retida e valid_out cai
+        // sem valid_in, o pipeline esvazia: a saida fica retida e valid_out cai
+        @(negedge clk);
         valid_in = 1'b0;
         @(posedge clk);
         #1;
@@ -113,6 +127,7 @@ module tb_requant;
         $display("");
         $display("requantizacao da conv1: M0 = %0d, SHIFT = %0d", M0_CONV1, SHIFT);
         $display("casos aplicados: %0d", N_CASOS);
+        $display("latencia de valid_out: 4 ciclos (quatro etapas registradas)");
         $display("Verificacoes: %0d | Erros: %0d", verificacoes, erros);
         if (erros == 0)
             $display(" *** TEST PASSED ***");

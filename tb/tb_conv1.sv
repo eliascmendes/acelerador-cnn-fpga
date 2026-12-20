@@ -19,11 +19,11 @@
 //
 //   Ciclos: a ordem adotada (hipotese 2) gasta 336 grupos x 25 termos =
 //   8.400 ciclos de leitura por imagem. O banco informa os ciclos medidos
-//   entre o start e o done: 8.400 pedidos + 3 ciclos de latencia depois do
-//   ultimo pedido (o grupo atravessa a memoria, a MAC e a requantizacao) +
-//   6 ciclos de escoamento dos ultimos bytes do pool1 = 8.409. O ponto de
-//   contagem e o aceite do start e o ciclo em que done sobe, como o resumo
-//   imprime.
+//   entre o start e o done: 8.400 pedidos + 8 ciclos de latencia depois do
+//   ultimo pedido (o grupo atravessa o endereco, a memoria, os operandos, a
+//   MAC e as quatro etapas da requantizacao) + 6 ciclos de escoamento dos
+//   ultimos bytes do pool1 = 8.414. O ponto de contagem e o aceite do start e o ciclo em que done
+//   sobe, como o resumo imprime.
 //
 //   Ocupacao: o banco confere a cada ciclo, do aceite do start ate o done,
 //   que busy fica em 1 sem lacuna; em cada imagem ele tambem pulsa um start
@@ -182,7 +182,7 @@ module tb_conv1;
             chk_en  = 1'b1;
             chk_map = 3'd1;                          // POOL1
             chk_off = k[10:0];
-            @(posedge clk);
+            repeat (2) @(posedge clk);               // latencia 2 do act_buf
             #1;
             obt = chk_data;
             verificacoes++;
@@ -268,10 +268,10 @@ module tb_conv1;
                  min_ciclos, max_ciclos, real'(soma_ciclos)/real'(N_IMG), soma_ciclos);
         $display("  leitura da conv1 na ordem adotada: %0d (336 grupos x 25 termos)", CICLOS_REF);
         $display("  6 canais x 28 linhas x 2 grupos x 25 termos = 8.400 ciclos");
-        $display("  diferenca: %0d ciclos por imagem = 3 de latencia depois do ultimo",
+        $display("  diferenca: %0d ciclos por imagem = 8 de latencia depois do ultimo",
                  (soma_ciclos/N_IMG) - CICLOS_REF);
-        $display("  pedido (memoria, MAC e requantizacao) mais 6 do escoamento dos");
-        $display("  ultimos bytes do pool1: 8.400 + 3 + 6 = 8.409");
+        $display("  pedido (endereco, memoria, operandos, MAC e 4 da requantizacao) mais 6 do");
+        $display("  escoamento dos ultimos bytes do pool1: 8.400 + 8 + 6 = 8.414");
         $display("  ponto de contagem: aceite do start e ciclo em que done sobe");
         $display("");
         if (erros == 0) begin

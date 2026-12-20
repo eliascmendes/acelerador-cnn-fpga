@@ -20,22 +20,27 @@
 //   fim da fc2 (tb/tb_fc12.sv).
 //
 //   Fluxo de um grupo de 16 saidas (ordem da hipotese 2, grupos alinhados a
-//   linha), com 1 leitura por ciclo e latencia de 1 ciclo nas duas memorias:
+//   linha), com 1 leitura por ciclo. O pipeline e o da temporizacao a 100 MHz:
 //
-//     ciclo n    o controlador pede o peso (addr_w), as 16 ativacoes
-//                (rd16) e emite o comando do termo (mac_clr, mac_en,
-//                lane_mask) e o contexto do grupo (ch, row, grp, term, layer)
-//     ciclo n+1  as memorias devolvem peso e ativacoes do pedido n; o comando
-//                foi registrado em n e chega aqui alinhado com os dados
-//                (estagio s1); o vies do canal e registrado em bias_r
-//     ciclo n+2  a MAC ja acumulou o termo n (estagio s2); no ultimo termo do
-//                grupo sobe valid_in das requantizacoes nas pistas habilitadas
-//                pelo lane_mask, que usam o M0 da camada do grupo (conv1 ou conv2)
-//     ciclo n+3  a requantizacao devolve y (0..127) e o pooling junta os
-//                pares de pistas em maximos de coluna (estagio s3)
-//     ciclo n+4  em linha impar do mapa, os bytes da linha do pool saem para
-//                o act_buf, um por ciclo, escoados enquanto o grupo seguinte
-//                ja acumula
+//     ciclo n    o controlador pede o peso (addr_w), as 16 ativacoes (rd16) e
+//                emite o comando do termo (mac_clr, mac_en, lane_mask) e o
+//                contexto do grupo (ch, row, grp, term, layer)
+//     ciclo n+1  (s0) o act_buf tem o endereco calculado e registrado;
+//                param_mem devolve peso e vies do pedido n
+//     ciclo n+2  (s1) o act_buf devolve as ativacoes do pedido n; peso e vies
+//                foram registrados uma vez para chegar no mesmo ciclo
+//     ciclo n+3  (so) operandos das 16 MACs registrados (a, b, en, clr)
+//     ciclo n+4  (s2) a MAC ja acumulou o termo n; no ultimo termo do grupo
+//                sobe valid_in das requantizacoes nas pistas habilitadas pelo
+//                lane_mask, com o M0 da camada do grupo (conv1 ou conv2)
+//     ciclo n+8  (s3) a requantizacao, em quatro etapas registradas (soma com
+//                o vies, produto pelo M0 em duas metades, recombinacao com
+//                arredondamento e deslocamento/ReLU/saturacao), devolve y
+//                (0..127) e o pooling junta os pares de pistas em maximos de
+//                coluna (contexto atrasado em 4 ciclos)
+//     ciclo n+9  em linha impar do mapa, os bytes da linha do pool saem para o
+//                act_buf, um por ciclo, escoados enquanto o grupo seguinte ja
+//                acumula
 //
 //   Max pooling fundido: a linha par do mapa de saida guarda, em pmax, o
 //   maior de cada par de colunas; a linha impar combina pmax com o seu par e
@@ -49,16 +54,18 @@
 //                ativacao k (rd1) e, nos 16 primeiros termos do grupo, um
 //                vies por ciclo (addr_b); emite o comando das MACs (mac_clr,
 //                mac_en, lane_mask) e o contexto (layer, grp, term)
-//     ciclo n+1  chegam os pesos, a ativacao e o vies; o vies e guardado no
-//                registrador da pista do termo (bias_d); a MAC acumula no
-//                ciclo seguinte, com a ativacao compartilhada e o peso da pista
-//     ciclo n+2  no ultimo termo do grupo (399 na fc1, 119 na fc2) sobe
+//     ciclo n+2  chegam a ativacao, os pesos e o vies (s1)
+//     ciclo n+3  operandos registrados (so), com a ativacao compartilhada e o
+//                peso da pista; o vies e guardado no registrador da pista do
+//                termo (bias_d)
+//     ciclo n+4  no ultimo termo do grupo (399 na fc1, 119 na fc2) sobe
 //                valid_in das requantizacoes nas pistas habilitadas, com o M0
 //                da camada (M0_FC1 ou M0_FC2)
-//     ciclo n+3  a requantizacao devolve y (0..127) e os bytes validos sao
-//                guardados para escoar ao act_buf, um por ciclo, no mapa FC1
-//                ou FC2; as pistas sem neuronio no ultimo grupo (8 de 16 na
-//                fc1, 12 de 16 na fc2) nao entram na mascara e nao gravam
+//     ciclo n+8  a requantizacao devolve y (0..127) e os bytes validos sao
+//                guardados (contexto d_s3 atrasado em 4 ciclos) para escoar ao
+//                act_buf, um por ciclo, no mapa FC1 ou FC2; as pistas sem
+//                neuronio no ultimo grupo (8 de 16 na fc1, 12 de 16 na fc2)
+//                nao entram na mascara e nao gravam
 //   A fc1 so comeca quando o pool2 esta completo no act_buf (fim do escoamento
 //   da conv2); a fc2 comeca no ciclo seguinte ao ultimo pedido da fc1, quando
 //   os valores que ela pede do mapa FC1 ja foram gravados (a fc1 grava cada
@@ -71,18 +78,21 @@
 //   mapa FC2 pela porta rd1 (rd1_map = 4), termo a termo (0..83). As 10 pistas
 //   ativas das 16 MACs (10 de 16 na palavra de 128 bits; pistas 10..15 sem neuronio)
 //   acumulam o produto escalar e os 10 vieses ficam em bias_d[0..9] desde os
-//   primeiros termos do grupo. No ultimo termo (83), dois ciclos depois do
+//   primeiros termos do grupo. No ultimo termo (83), quatro ciclos depois do
 //   pedido, logit[i] = acc[i] + bias_d[i], em 32 bits com sinal, e registrado
-//   em lg_res[0..9]; a classe prevista (argmax com desempate pelo primeiro
-//   maximo, igual ao argmax10 de sw/lenet5_int8.c) e registrada em
-//   pred_class no mesmo ciclo. Nos 10 ciclos seguintes os 10 logits sao
-//   gravados no banco de logits do act_buf (lg_en/lg_we, um por ciclo); o
-//   done sobe depois da decima escrita. A leitura dos neuronios da fc2 pela
+//   em lg_res[0..9] (a soma termina aqui no caminho critico). A classe
+//   prevista (argmax com desempate pelo primeiro maximo, igual ao argmax10 de
+//   sw/lenet5_int8.c) sai de uma arvore registrada de quatro estagios sobre
+//   lg_res, 10 -> 5 -> 3 -> 2 -> 1, um comparador por estagio, em paralelo
+//   as 10 gravacoes dos logits; pred_class e registrada no ultimo estagio,
+//   antes do done. Nos 10 ciclos seguintes os 10 logits sao gravados no banco
+//   de logits do act_buf (lg_en/lg_we, um por ciclo); o done sobe depois da
+//   decima escrita. A leitura dos neuronios da fc2 pela
 //   fc3 comeca antes de o ultimo grupo da fc2 terminar de escoar, mas cada
-//   neuronio k e lido na borda 36.330 + k (k de 0 a 83), quando ele ja foi
-//   gravado (o grupo 0 da fc2 termina de escoar mais de 500 ciclos antes do
-//   inicio da fc3, e o ultimo grupo, 4 bytes, termina bem antes da leitura
-//   dos neuronios 80..83).
+//   neuronio k e lido k ciclos depois do primeiro pedido da fc3 (k de 0 a 83),
+//   quando ele ja foi gravado (o grupo 0 da fc2 termina de escoar mais de 500
+//   ciclos antes do inicio da fc3, e o ultimo grupo, 4 bytes, termina bem antes
+//   da leitura dos neuronios 80..83).
 //
 //   Mapa das pistas: a pista i das 16 MACs calcula a coluna grp*16 + i da
 //   linha row. A coluna pc do pool recebe as pistas 2*(pc - grp*8) e
@@ -93,19 +103,28 @@
 //     conv2: 1 grupo por linha, 10 colunas; 10 pistas validas (0..9) dao
 //            5 colunas do pool2, com as pistas 10..15 desabilitadas.
 //
+//   Escrita no act_buf: os bytes escoados saem sempre em ordem crescente de
+//   endereco (pool1 a partir de 784, 1.176 bytes; pool2, 400; fc1, 120; fc2,
+//   84, os quatro mapas contiguos ate 2.563), porque os grupos sao produzidos
+//   nessa ordem. Por isso o endereco de escrita e um contador (act_waddr_r),
+//   sem multiplicacao nem soma no caminho ate a memoria. A imagem passa por um
+//   registrador antes da porta de escrita.
+//
 //   As duas camadas sao encadeadas sem ciclo morto: os 8.400 pedidos da conv1
 //   sao seguidos imediatamente pelos 24.000 da conv2 (32.400 pedidos no
 //   total). O escoamento do pool1 e o ultimo grupo da conv1 atravessam o
 //   caminho em paralelo com os primeiros pedidos da conv2, de modo que, no
 //   recorte das convolucoes (CONV1_ONLY = 0 e DENSE_EN = 0), o total entre o
-//   start e o done e 8.400 + 24.000 + 3 + 5 = 32.408 ciclos. No modo padrao
-//   (DENSE_EN = 1), a fc1, a fc2 e a fc3 sao emendadas depois do pool2: ha 1
-//   ciclo de transicao entre a ultima escrita do pool2 e a primeira leitura da
-//   fc1 (o ciclo em que conv_end arma o controlador denso, com d_busy = 0 e
-//   sem leitura), e o total de leitura denso e 3.200 + 720 + 84 = 4.004
-//   ciclos; a fc3 ainda acrescenta a latencia depois do ultimo pedido e os 10
-//   ciclos de gravacao dos logits. Os numeros medidos estao no log de
-//   sim/logs/rede_ok.log e em docs/caminho_dados.md.
+//   start e o done e 8.400 + 24.000 + 8 + 5 = 32.413 ciclos (latencia de 8
+//   depois do ultimo pedido: endereco, memoria, operandos, MAC e quatro etapas
+//   da requantizacao). No modo padrao (DENSE_EN = 1), a fc1, a fc2 e a fc3 sao
+//   emendadas depois do pool2: ha 1 ciclo de transicao entre a ultima escrita
+//   do pool2 e a primeira leitura da fc1 (o ciclo em que conv_end arma o
+//   controlador denso, com d_busy = 0 e sem leitura), e o total de leitura
+//   denso e 3.200 + 720 + 84 = 4.004 ciclos; a fc3 ainda acrescenta a latencia
+//   depois do ultimo pedido (4) e os 10 ciclos de gravacao dos logits. Os
+//   numeros medidos estao no log de sim/logs/rede_ok.log e em
+//   docs/caminho_dados.md.
 //
 // Interface:
 //   start         pulso de 1 ciclo que inicia a sequencia de uma imagem (no
@@ -115,9 +134,10 @@
 //                 depois do done
 //   busy          run | start: vale 1 ja no ciclo do pulso start aceito e
 //                 fica em 1 ate o ciclo do done, sem lacuna: cobre a leitura
-//                 e o que vem depois do ultimo pedido: 3 ciclos (memoria,
-//                 MAC, requantizacao) e escoamento em conv1, conv2 ou fc2;
-//                 na fc3, 2 ciclos (memoria e MAC) e 10 gravacoes de logit
+//                 e o que vem depois do ultimo pedido: 8 ciclos (endereco,
+//                 memoria, operandos, MAC e quatro etapas da requantizacao) e
+//                 escoamento em conv1, conv2 ou fc2; na fc3, 4 ciclos
+//                 (endereco, memoria, operandos e MAC) e 10 gravacoes de logit
 //   done          pulso de 1 ciclo quando a ultima camada da sequencia esta
 //                 completa no act_buf (inclui o escoamento): no modo padrao
 //                 (DENSE_EN = 1, FC3_EN = 1), apos a decima escrita dos logits
@@ -136,8 +156,8 @@
 //                 ela e a porta de conferencia (chk_en so le com run = 0)
 //   pred_class    4 bits, classe prevista da ultima inferencia (indice 0..9 do
 //                 maior logit, desempate pelo primeiro maximo, como argmax10
-//                 de sw/lenet5_int8.c); registrada no mesmo ciclo dos logits e
-//                 valida a partir do done ate o start seguinte
+//                 de sw/lenet5_int8.c); registrada na arvore de argmax, antes
+//                 do done, e valida a partir do done ate o start seguinte
 //   lg_chk_en/lg_chk_addr/lg_chk_data  porta de leitura de 1 logit do banco
 //                 de logits do act_buf (4 bits de endereco, 0..9; 32 bits com
 //                 sinal), usada pelo testbench depois do done, quando a fc3
@@ -149,14 +169,14 @@
 //                 parte e nao entram nesta contagem)
 //
 // Premissas:
-//   - 16 MACs em paralelo, output-stationary, 50 MHz e INT8 com sinal: a
-//     arquitetura nao muda aqui.
+//   - 16 MACs em paralelo, output-stationary e INT8 com sinal: a arquitetura
+//     nao muda aqui. O relogio do nucleo vem de rtl/clk_core.sv.
 //   - CONV1_ONLY = 0, DENSE_EN = 1 e FC3_EN = 1 (padrao): conv1, conv2, fc1,
 //     fc2 e fc3 encadeadas, com os 1.000 logits e as 100 classes conferidos
 //     bit a bit. CONV1_ONLY = 0 e DENSE_EN = 0 preserva o recorte da conv2
-//     verificado no passo 2 (32.408 ciclos, so ate o pool2); CONV1_ONLY = 1
-//     preserva o recorte da conv1 verificado no passo 1; FC3_EN = 0 preserva o
-//     recorte do passo 3 (36.336 ciclos, so ate a fc2).
+//     verificado no passo 2 (32.413 ciclos, so ate o pool2); CONV1_ONLY = 1
+//     preserva o recorte da conv1 verificado no passo 1 (8.414 ciclos);
+//     FC3_EN = 0 preserva o recorte do passo 3 (36.346 ciclos, so ate a fc2).
 //   - A interface de requant nao mudou desde o passo 2: M0 e entrada de 32
 //     bits (m0), escolhido entre os quatro valores (M0_CONV1, M0_CONV2,
 //     M0_FC1 e M0_FC2, lidos de mem/quant_params.json, sem numero magico no
@@ -236,17 +256,10 @@ module conv_datapath #(
     // ---------------- geometria ----------------
     localparam int K_TERM   = KERNEL * KERNEL;        // 25 termos por canal
     localparam int P1_BASE  = 784;                    // base do pool1 no act_buf
-    localparam int P1_ROW   = P1_W;                   // 14 bytes por linha
-    localparam int P1_CH    = P1_W * P1_W;            // 196 bytes por canal
-    localparam int P2_BASE  = 1960;                   // base do pool2 no act_buf
-    localparam int P2_ROW   = P2_W;                   // 5 bytes por linha
-    localparam int P2_CH    = P2_W * P2_W;            // 25 bytes por canal
     localparam int FC1_IN   = 400;                    // 16 x 5 x 5
     localparam int FC1_OUT  = 120;
     localparam int FC2_IN   = 120;
     localparam int FC2_OUT  = 84;
-    localparam int FC1_BASE = 2360;                   // base da fc1 no act_buf
-    localparam int FC2_BASE = 2480;                   // base da fc2 no act_buf
     localparam int G_D1     = (FC1_OUT + N_LANES - 1) / N_LANES;  // 8 grupos
     localparam int G_D2     = (FC2_OUT + N_LANES - 1) / N_LANES;  // 6 grupos
     localparam int G_D3     = (FC3_OUT + N_LANES - 1) / N_LANES;  // 1 grupo
@@ -264,8 +277,8 @@ module conv_datapath #(
     // run cobre o caminho de dados inteiro: e armado no aceite do start e so
     // cai no ciclo do done. O busy do controlador sozinho nao serve, porque
     // ele volta a 0 quando o ultimo pedido sai, antes de o ultimo grupo
-    // atravessar a memoria, a MAC e a requantizacao e antes de os ultimos
-    // bytes do pool serem gravados.
+    // atravessar as memorias, a MAC e as quatro etapas da requantizacao e antes
+    // de os ultimos bytes do pool serem gravados.
     logic          run;
     logic          idle;
     logic          start_ok;   // pedido aceito: start com o caminho de dados ocioso
@@ -454,16 +467,34 @@ module conv_datapath #(
     );
     assign chk_data = ab_rd1;
 
-    // ---------------- estagio 1: comando alinhado com as memorias ---------
+    // ---------------- estagio s0: endereco (n+1) --------------------------
+    // Comando do termo atrasado enquanto o act_buf registra o endereco.
+    logic        s0_v, s0_clr, s0_en;
+    logic [15:0] s0_mask;
+    logic [4:0]  s0_ch, s0_row;
+    logic        s0_grp;
+    logic [7:0]  s0_term;
+    logic        s0_layer;                          // 0 conv1, 1 conv2
+
+    // ---------------- estagio s1: dados das memorias (n+2) ----------------
     logic        s1_v, s1_clr, s1_en;
     logic [15:0] s1_mask;
     logic [4:0]  s1_ch, s1_row;
     logic        s1_grp;
     logic [7:0]  s1_term;
-    logic        s1_layer;                          // 0 conv1, 1 conv2
+    logic        s1_layer;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            s0_v     <= 1'b0;
+            s0_clr   <= 1'b0;
+            s0_en    <= 1'b0;
+            s0_mask  <= '0;
+            s0_ch    <= '0;
+            s0_row   <= '0;
+            s0_grp   <= 1'b0;
+            s0_term  <= '0;
+            s0_layer <= 1'b0;
             s1_v     <= 1'b0;
             s1_clr   <= 1'b0;
             s1_en    <= 1'b0;
@@ -474,33 +505,48 @@ module conv_datapath #(
             s1_term  <= '0;
             s1_layer <= 1'b0;
         end else begin
-            s1_v     <= c_re_w;
-            s1_clr   <= c_mac_clr;
-            s1_en    <= c_mac_en;
-            s1_mask  <= c_lane_mask;
-            s1_ch    <= c_ch;
-            s1_row   <= c_row;
-            s1_grp   <= c_grp;
-            s1_term  <= c_term;
-            s1_layer <= c_layer[0];
+            s0_v     <= c_re_w;
+            s0_clr   <= c_mac_clr;
+            s0_en    <= c_mac_en;
+            s0_mask  <= c_lane_mask;
+            s0_ch    <= c_ch;
+            s0_row   <= c_row;
+            s0_grp   <= c_grp;
+            s0_term  <= c_term;
+            s0_layer <= c_layer[0];
+            s1_v     <= s0_v;
+            s1_clr   <= s0_clr;
+            s1_en    <= s0_en;
+            s1_mask  <= s0_mask;
+            s1_ch    <= s0_ch;
+            s1_row   <= s0_row;
+            s1_grp   <= s0_grp;
+            s1_term  <= s0_term;
+            s1_layer <= s0_layer;
         end
     end
 
-    // ---------------- estagio 1 das camadas densas ----------------------
+    // ---------------- estagios s0 e s1 das camadas densas ----------------
+    logic        d_s0_v, d_s0_clr, d_s0_en;
+    logic [15:0] d_s0_mask;
+    logic [3:0]  d_s0_grp;
+    logic [8:0]  d_s0_term;
+    logic [2:0]  d_s0_layer;                        // 2 fc1, 3 fc2, 4 fc3
     logic        d_s1_v, d_s1_clr, d_s1_en;
     logic [15:0] d_s1_mask;
     logic [3:0]  d_s1_grp;
     logic [8:0]  d_s1_term;
-    logic [2:0]  d_s1_layer;                        // 2 fc1, 3 fc2
-
-    // Vies por neuronio do grupo denso: a unica porta de vies de param_mem
-    // entrega um vies por ciclo; nos 16 primeiros termos do grupo os 16 vieses
-    // sao guardados aqui e ficam prontos muito antes do ultimo termo (399 na
-    // fc1, 119 na fc2), quando a requantizacao os usa.
-    logic signed [31:0] bias_d [0:N_LANES-1];
+    logic [2:0]  d_s1_layer;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            d_s0_v     <= 1'b0;
+            d_s0_clr   <= 1'b0;
+            d_s0_en    <= 1'b0;
+            d_s0_mask  <= '0;
+            d_s0_grp   <= 4'd0;
+            d_s0_term  <= 9'd0;
+            d_s0_layer <= 3'd0;
             d_s1_v     <= 1'b0;
             d_s1_clr   <= 1'b0;
             d_s1_en    <= 1'b0;
@@ -509,25 +555,69 @@ module conv_datapath #(
             d_s1_term  <= 9'd0;
             d_s1_layer <= 3'd0;
         end else begin
-            d_s1_v     <= d_re_w;
-            d_s1_clr   <= d_mac_clr;
-            d_s1_en    <= d_mac_en;
-            d_s1_mask  <= d_lane_mask;
-            d_s1_grp   <= d_grp;
-            d_s1_term  <= d_term;
-            d_s1_layer <= d_layer;
+            d_s0_v     <= d_re_w;
+            d_s0_clr   <= d_mac_clr;
+            d_s0_en    <= d_mac_en;
+            d_s0_mask  <= d_lane_mask;
+            d_s0_grp   <= d_grp;
+            d_s0_term  <= d_term;
+            d_s0_layer <= d_layer;
+            d_s1_v     <= d_s0_v;
+            d_s1_clr   <= d_s0_clr;
+            d_s1_en    <= d_s0_en;
+            d_s1_mask  <= d_s0_mask;
+            d_s1_grp   <= d_s0_grp;
+            d_s1_term  <= d_s0_term;
+            d_s1_layer <= d_s0_layer;
+        end
+    end
+
+    // param_mem tem latencia 1 (dado valido em s0); um registrador alinha os
+    // pesos com as ativacoes do act_buf, que chegam em s1.
+    logic signed [7:0]   w_conv_q;
+    logic signed [127:0] w_dense_q;
+    logic signed [31:0]  bias_q1, bias_q2;           // vies em s1 e em so
+
+    always_ff @(posedge clk) begin
+        w_conv_q  <= pm_w_conv;
+        w_dense_q <= pm_w_dense;
+        bias_q1   <= pm_bias;
+        bias_q2   <= bias_q1;
+    end
+
+    // Vies por neuronio do grupo denso: a unica porta de vies de param_mem
+    // entrega um vies por ciclo; nos 16 primeiros termos do grupo os 16 vieses
+    // sao guardados aqui e ficam prontos muito antes do ultimo termo (399 na
+    // fc1, 119 na fc2), quando a requantizacao os usa. A gravacao e no estagio
+    // so (n+3): a requantizacao do grupo anterior amostra os vieses quatro
+    // ciclos depois do seu ultimo pedido, na mesma borda em que o primeiro vies
+    // do grupo seguinte e gravado. Gravar um estagio antes trocaria o vies da
+    // pista 0 antes da amostragem.
+    logic signed [31:0] bias_d [0:N_LANES-1];
+    logic               bias_we;            // termo 0..15 de um grupo denso em so
+    logic [3:0]         bias_lane;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            bias_we   <= 1'b0;
+            bias_lane <= 4'd0;
+        end else begin
+            bias_we   <= d_s1_v && (d_s1_term < 9'd16);
+            bias_lane <= d_s1_term[3:0];
         end
     end
 
     always_ff @(posedge clk) begin
-        if (d_s1_v && (d_s1_term < 9'd16))
-            bias_d[d_s1_term[3:0]] <= pm_bias;
+        if (bias_we)
+            bias_d[bias_lane] <= bias_q2;
     end
 
-    // ---------------- 16 MACs ----------------
+    // ---------------- estagio so: operandos registrados (n+3) e 16 MACs ----
     // Nas convolucoes cada pista recebe uma ativacao da porta de 16 e o peso
     // compartilhado; nas densas, a mesma ativacao da porta rd1 e o peso da
-    // pista na palavra de 128 bits. As duas fases nao se sobrepoem.
+    // pista na palavra de 128 bits. As duas fases nao se sobrepoem. O registro
+    // entre o act_buf e a MAC corta o caminho memoria -> multiplicacao ->
+    // acumulador.
     logic signed [31:0] acc [0:N_LANES-1];
 
     genvar gi;
@@ -535,11 +625,23 @@ module conv_datapath #(
         for (gi = 0; gi < N_LANES; gi = gi + 1) begin : macs
             logic signed [7:0] mac_a, mac_b;
             logic              mac_en, mac_clr;
-            assign mac_a   = d_s1_v ? ab_rd1 : $signed(ab_rd16[8*gi +: 8]);
-            assign mac_b   = d_s1_v ? $signed(pm_w_dense[8*gi +: 8]) : pm_w_conv;
-            assign mac_en  = d_s1_v ? (d_s1_en & d_s1_mask[gi])
-                                    : (s1_en & s1_mask[gi]);
-            assign mac_clr = d_s1_v ? d_s1_clr : s1_clr;
+
+            always_ff @(posedge clk) begin
+                mac_a <= d_s1_v ? ab_rd1 : $signed(ab_rd16[8*gi +: 8]);
+                mac_b <= d_s1_v ? $signed(w_dense_q[8*gi +: 8]) : w_conv_q;
+            end
+
+            always_ff @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    mac_en  <= 1'b0;
+                    mac_clr <= 1'b0;
+                end else begin
+                    mac_en  <= d_s1_v ? (d_s1_en & d_s1_mask[gi])
+                                      : (s1_en & s1_mask[gi]);
+                    mac_clr <= d_s1_v ? d_s1_clr : s1_clr;
+                end
+            end
+
             mac_int8 #(.ACC_W(32)) u_mac (
                 .clk  (clk),
                 .rst_n(rst_n),
@@ -552,24 +654,31 @@ module conv_datapath #(
         end
     endgenerate
 
-    // ---------------- estagio 2: acumulador pronto ----------------
+    // ---------------- contexto do grupo em so e em s2 ----------------------
     // O ultimo termo do produto escalar depende da camada: a conv1 tem 25
-    // termos por saida (5 x 5 x 1) e a conv2 tem 150 (5 x 5 x 6).
+    // termos por saida (5 x 5 x 1) e a conv2 tem 150 (5 x 5 x 6). A comparacao
+    // com o ultimo termo e feita em s1 e viaja registrada.
     localparam int K1_TERMS = K_TERM;            // 25 termos por saida na conv1
     localparam int K2_TERMS = C1 * K_TERM;       // 150 termos por saida na conv2
 
-    logic [7:0]         s2_last;
-    logic               s2_end;
-    logic [15:0]        s2_mask;
-    logic [4:0]         s2_ch, s2_row;
-    logic               s2_grp;
-    logic               s2_layer;
+    logic [7:0]         s1_last;
+    logic               so_end, s2_end;
+    logic [15:0]        so_mask, s2_mask;
+    logic [4:0]         so_ch, so_row, s2_ch, s2_row;
+    logic               so_grp, s2_grp;
+    logic               so_layer, s2_layer;
     logic signed [31:0] bias_r;
 
-    assign s2_last = s1_layer ? 8'(K2_TERMS - 1) : 8'(K1_TERMS - 1);
+    assign s1_last = s1_layer ? 8'(K2_TERMS - 1) : 8'(K1_TERMS - 1);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            so_end   <= 1'b0;
+            so_mask  <= '0;
+            so_ch    <= '0;
+            so_row   <= '0;
+            so_grp   <= 1'b0;
+            so_layer <= 1'b0;
             s2_end   <= 1'b0;
             s2_mask  <= '0;
             s2_ch    <= '0;
@@ -578,52 +687,83 @@ module conv_datapath #(
             s2_layer <= 1'b0;
             bias_r   <= 32'sd0;
         end else begin
-            s2_end   <= s1_v & (s1_term == s2_last);
-            s2_mask  <= s1_mask;
-            s2_ch    <= s1_ch;
-            s2_row   <= s1_row;
-            s2_grp   <= s1_grp;
-            s2_layer <= s1_layer;
-            bias_r   <= pm_bias;
+            so_end   <= s1_v & (s1_term == s1_last);
+            so_mask  <= s1_mask;
+            so_ch    <= s1_ch;
+            so_row   <= s1_row;
+            so_grp   <= s1_grp;
+            so_layer <= s1_layer;
+            s2_end   <= so_end;
+            s2_mask  <= so_mask;
+            s2_ch    <= so_ch;
+            s2_row   <= so_row;
+            s2_grp   <= so_grp;
+            s2_layer <= so_layer;
+            bias_r   <= bias_q2;
         end
     end
 
-    // ---------------- estagio 2 das camadas densas ---------------------
-    logic        d_s2_end;
-    logic [15:0] d_s2_mask;
-    logic [3:0]  d_s2_grp;
-    logic [2:0]  d_s2_layer;
+    // ---------------- contexto das densas em so e em s2 --------------------
+    logic        d_so_end, d_s2_end;
+    logic [15:0] d_so_mask, d_s2_mask;
+    logic [3:0]  d_so_grp, d_s2_grp;
+    logic [2:0]  d_so_layer, d_s2_layer;
     logic        d_s1_last;
+
+    // Selecao da requantizacao densa, registrada junto com s2 para que o
+    // decodificador da camada nao fique no caminho das 16 vias.
+    logic        rq_sel_r;           // ultimo termo de um grupo de fc1 ou fc2
+    logic        rq_fc2_r;           // o grupo e da fc2
 
     assign d_s1_last = (d_s1_layer == 3'd4) ? (d_s1_term == 9'(FC3_IN - 1)) :
                        (d_s1_layer == 3'd3) ? (d_s1_term == 9'(FC2_IN - 1)) :
-                                               (d_s1_term == 9'(FC1_IN - 1));
+                                              (d_s1_term == 9'(FC1_IN - 1));
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            d_so_end   <= 1'b0;
+            d_so_mask  <= '0;
+            d_so_grp   <= 4'd0;
+            d_so_layer <= 3'd0;
             d_s2_end   <= 1'b0;
             d_s2_mask  <= '0;
             d_s2_grp   <= 4'd0;
             d_s2_layer <= 3'd0;
+            rq_sel_r   <= 1'b0;
+            rq_fc2_r   <= 1'b0;
         end else begin
-            d_s2_end   <= d_s1_v & d_s1_last;
-            d_s2_mask  <= d_s1_mask;
-            d_s2_grp   <= d_s1_grp;
-            d_s2_layer <= d_s1_layer;
+            d_so_end   <= d_s1_v & d_s1_last;
+            d_so_mask  <= d_s1_mask;
+            d_so_grp   <= d_s1_grp;
+            d_so_layer <= d_s1_layer;
+            d_s2_end   <= d_so_end;
+            d_s2_mask  <= d_so_mask;
+            d_s2_grp   <= d_so_grp;
+            d_s2_layer <= d_so_layer;
+            rq_sel_r   <= d_so_end && (d_so_layer != 3'd4);
+            rq_fc2_r   <= (d_so_layer == 3'd3);
         end
     end
 
     // ---------------- fc3: logits int32 e argmax (sem requantizacao) ------
-    // No ultimo termo do grupo da fc3 (term = 83), dois ciclos depois do
+    // No ultimo termo do grupo da fc3 (term = 83), quatro ciclos depois do
     // pedido, acc[0..9] tem o produto escalar completo e bias_d[0..9] tem os
-    // vieses da camada. logit[i] = acc[i] + bias_d[i] em 32 bits com sinal.
+    // vieses da camada. logit[i] = acc[i] + bias_d[i] em 32 bits com sinal,
+    // registrado em lg_res[0..9]. A soma termina no registrador lg_res, que
+    // corta o caminho critico da compilacao de 18/12/2026 (soma do logit mais
+    // argmax em serie num so ciclo).
+    //
     // O argmax usa comparacao com sinal e estrito (>), de modo que em empate
-    // fica o primeiro indice, como o argmax10 de sw/lenet5_int8.c. Os 10
-    // logits sao registrados em lg_res e gravados no banco de logits do
-    // act_buf, um por ciclo, nas 10 bordas seguintes.
+    // fica o primeiro indice, como o argmax10 de sw/lenet5_int8.c. A arvore e
+    // registrada em quatro estagios sobre lg_res, um comparador por estagio:
+    //   10 -> 5  pares (0,1), (2,3), (4,5), (6,7), (8,9)
+    //   5 -> 3   (0,1), (2,3) e passa o 4
+    //   3 -> 2   (0,1) e passa o 2
+    //   2 -> 1   (0,1), resultado registrado em pred_class
+    // Cada no escolhe o maior e, em empate, o de menor indice (o par da
+    // esquerda). A arvore roda em paralelo as 10 gravacoes dos logits e
+    // termina antes do done, sem acrescentar ciclos a contagem.
     logic signed [31:0] fc3_logit [0:FC3_OUT-1];
-    logic signed [31:0] fc3_best;
-    logic [3:0]         fc3_best_idx;
     logic signed [31:0] lg_res [0:FC3_OUT-1];
     logic [4:0]         lg_wr_left;
     logic               fc3_end_seen;
@@ -643,13 +783,122 @@ module conv_datapath #(
             fc3_logit[kf] = acc[kf] + bias_d[kf];
 `endif
         end
-        fc3_best     = fc3_logit[0];
-        fc3_best_idx = 4'd0;
-        for (kf = 1; kf < FC3_OUT; kf = kf + 1)
-            if (fc3_logit[kf] > fc3_best) begin
-                fc3_best     = fc3_logit[kf];
-                fc3_best_idx = 4'(kf);
+    end
+
+    // Validade da arvore de argmax: pulso unico no fim da fc3, deslocado
+    // pelos quatro estagios.
+    logic arg_v1, arg_v2, arg_v3, arg_v4;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            arg_v1 <= 1'b0;
+            arg_v2 <= 1'b0;
+            arg_v3 <= 1'b0;
+            arg_v4 <= 1'b0;
+        end else begin
+            arg_v1 <= d_s2_end && (d_s2_layer == 3'd4);
+            arg_v2 <= arg_v1;
+            arg_v3 <= arg_v2;
+            arg_v4 <= arg_v3;
+        end
+    end
+
+    // 10 -> 5
+    localparam int ARG_P5 = FC3_OUT / 2;            // 5 pares
+    logic signed [31:0] p5_val_c [0:ARG_P5-1];
+    logic [3:0]         p5_idx_c [0:ARG_P5-1];
+    integer k5c;
+    always_comb begin : argmax_p5
+        for (k5c = 0; k5c < ARG_P5; k5c = k5c + 1) begin
+            if (lg_res[2*k5c+1] > lg_res[2*k5c]) begin
+                p5_val_c[k5c] = lg_res[2*k5c+1];
+                p5_idx_c[k5c] = 4'(2*k5c+1);
+            end else begin
+                p5_val_c[k5c] = lg_res[2*k5c];
+                p5_idx_c[k5c] = 4'(2*k5c);
             end
+        end
+    end
+
+    logic signed [31:0] p5_val [0:ARG_P5-1];
+    logic [3:0]         p5_idx [0:ARG_P5-1];
+    integer k5r;
+    always_ff @(posedge clk) begin
+        if (arg_v1) begin
+            for (k5r = 0; k5r < ARG_P5; k5r = k5r + 1) begin
+                p5_val[k5r] <= p5_val_c[k5r];
+                p5_idx[k5r] <= p5_idx_c[k5r];
+            end
+        end
+    end
+
+    // 5 -> 3
+    logic signed [31:0] p3_val_c [0:2];
+    logic [3:0]         p3_idx_c [0:2];
+    always_comb begin : argmax_p3
+        if (p5_val[1] > p5_val[0]) begin
+            p3_val_c[0] = p5_val[1];
+            p3_idx_c[0] = p5_idx[1];
+        end else begin
+            p3_val_c[0] = p5_val[0];
+            p3_idx_c[0] = p5_idx[0];
+        end
+        if (p5_val[3] > p5_val[2]) begin
+            p3_val_c[1] = p5_val[3];
+            p3_idx_c[1] = p5_idx[3];
+        end else begin
+            p3_val_c[1] = p5_val[2];
+            p3_idx_c[1] = p5_idx[2];
+        end
+        p3_val_c[2] = p5_val[4];
+        p3_idx_c[2] = p5_idx[4];
+    end
+
+    logic signed [31:0] p3_val [0:2];
+    logic [3:0]         p3_idx [0:2];
+    always_ff @(posedge clk) begin
+        if (arg_v2) begin
+            p3_val[0] <= p3_val_c[0];
+            p3_idx[0] <= p3_idx_c[0];
+            p3_val[1] <= p3_val_c[1];
+            p3_idx[1] <= p3_idx_c[1];
+            p3_val[2] <= p3_val_c[2];
+            p3_idx[2] <= p3_idx_c[2];
+        end
+    end
+
+    // 3 -> 2
+    logic signed [31:0] p2_val_c [0:1];
+    logic [3:0]         p2_idx_c [0:1];
+    always_comb begin : argmax_p2
+        if (p3_val[1] > p3_val[0]) begin
+            p2_val_c[0] = p3_val[1];
+            p2_idx_c[0] = p3_idx[1];
+        end else begin
+            p2_val_c[0] = p3_val[0];
+            p2_idx_c[0] = p3_idx[0];
+        end
+        p2_val_c[1] = p3_val[2];
+        p2_idx_c[1] = p3_idx[2];
+    end
+
+    logic signed [31:0] p2_val [0:1];
+    logic [3:0]         p2_idx [0:1];
+    always_ff @(posedge clk) begin
+        if (arg_v3) begin
+            p2_val[0] <= p2_val_c[0];
+            p2_idx[0] <= p2_idx_c[0];
+            p2_val[1] <= p2_val_c[1];
+            p2_idx[1] <= p2_idx_c[1];
+        end
+    end
+
+    // 2 -> 1: classe prevista
+    logic [3:0] win_idx_c;
+    always_comb begin : argmax_p1
+        if (p2_val[1] > p2_val[0])
+            win_idx_c = p2_idx[1];
+        else
+            win_idx_c = p2_idx[0];
     end
 
     assign lg_wr_we   = (lg_wr_left != 5'd0);
@@ -660,7 +909,6 @@ module conv_datapath #(
         if (!rst_n) begin
             for (kl = 0; kl < FC3_OUT; kl = kl + 1)
                 lg_res[kl] <= 32'sd0;
-            pred_class <= 4'd0;
             lg_wr_idx  <= 4'd0;
             lg_wr_left <= 5'd0;
         end else if (start_ok) begin
@@ -669,7 +917,6 @@ module conv_datapath #(
         end else if (d_s2_end && (d_s2_layer == 3'd4)) begin
             for (kl = 0; kl < FC3_OUT; kl = kl + 1)
                 lg_res[kl] <= fc3_logit[kl];
-            pred_class <= fc3_best_idx;
             lg_wr_idx  <= 4'd0;
             lg_wr_left <= 5'(FC3_OUT);
         end else if (lg_wr_left != 5'd0) begin
@@ -680,6 +927,13 @@ module conv_datapath #(
                 lg_wr_left <= lg_wr_left - 5'd1;
             end
         end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            pred_class <= 4'd0;
+        else if (arg_v4)
+            pred_class <= win_idx_c;
     end
 
     always_ff @(posedge clk or negedge rst_n) begin
@@ -696,8 +950,7 @@ module conv_datapath #(
     logic [15:0]       rq_v;
     logic signed [31:0] rq_m0;
     logic signed [31:0] rq_m0_d;
-    logic                rq_sel_d;
-    logic signed [31:0]  rq_m0_i;
+    logic signed [31:0] rq_m0_i;
 
 `ifdef INJECT_BUG
     // FALHA PROPOSITAL no modo encadeado (CONV1_ONLY = 0 e DENSE_EN = 0): a
@@ -710,30 +963,29 @@ module conv_datapath #(
     // No recorte do passo 3 (FC3_EN = 0) a fc1 usa M0_FC2 e a fc2 usa M0_FC1
     // (falha especifica do tb_fc12). Com FC3_EN = 1 os M0 das densas ficam
     // corretos e a falha injetada e a da fc3, na soma do vies do logit.
-    assign rq_m0_d = (FC3_EN) ? ((d_s2_layer == 3'd3) ? M0_F2 : M0_F1)
-                              : ((d_s2_layer == 3'd3) ? M0_F1 : M0_F2);
+    assign rq_m0_d = (FC3_EN) ? (rq_fc2_r ? M0_F2 : M0_F1)
+                              : (rq_fc2_r ? M0_F1 : M0_F2);
 `else
     assign rq_m0 = s2_layer ? M0_C2 : M0_C1;
-    assign rq_m0_d = (d_s2_layer == 3'd3) ? M0_F2 : M0_F1;
+    assign rq_m0_d = rq_fc2_r ? M0_F2 : M0_F1;
 `endif
 
-    // A fc3 nao passa pela requantizacao: rq_sel_d fica em 0 no ultimo termo
+    // A fc3 nao passa pela requantizacao: rq_sel_r fica em 0 no ultimo termo
     // dela e a valid_in das 16 vias so sobe nos caminhos das convolucoes e das
     // camadas requantizadas (layer 2 e 3).
-    assign rq_sel_d  = d_s2_end && (d_s2_layer != 3'd4);
-    assign rq_m0_i   = rq_sel_d ? rq_m0_d : rq_m0;
+    assign rq_m0_i = rq_sel_r ? rq_m0_d : rq_m0;
 
     generate
         for (gi = 0; gi < N_LANES; gi = gi + 1) begin : requants
             logic signed [31:0] rq_bias_l;
-            assign rq_bias_l = rq_sel_d ? bias_d[gi] : bias_r;
+            assign rq_bias_l = rq_sel_r ? bias_d[gi] : bias_r;
             requant #(
                 .ACC_W(32),
                 .SHIFT(SHIFT)
             ) u_rq (
                 .clk      (clk),
                 .rst_n    (rst_n),
-                .valid_in (rq_sel_d ? d_s2_mask[gi] : (s2_end & s2_mask[gi])),
+                .valid_in (rq_sel_r ? d_s2_mask[gi] : (s2_end & s2_mask[gi])),
                 .acc      (acc[gi]),
                 .bias     (rq_bias_l),
                 .m0       (rq_m0_i),
@@ -744,6 +996,14 @@ module conv_datapath #(
     endgenerate
 
     // ---------------- estagio 3: contexto do pooling ----------------
+    // A requantizacao tem quatro etapas registradas (latencia 4), entao o
+    // contexto que acompanha a saida y e o contexto do estagio 2 atrasado em
+    // quatro ciclos: s2 -> s3a -> s3b -> s3c -> s3. s3_* dirige o pooling e o
+    // escoamento no mesmo ciclo em que rq_y e valido.
+    logic        s3a_end, s3b_end, s3c_end;
+    logic [15:0] s3a_mask, s3b_mask, s3c_mask;
+    logic [4:0]  s3a_ch, s3a_row, s3b_ch, s3b_row, s3c_ch, s3c_row;
+    logic        s3a_grp, s3a_layer, s3b_grp, s3b_layer, s3c_grp, s3c_layer;
     logic        s3_end;
     logic [15:0] s3_mask;
     logic [4:0]  s3_ch, s3_row;
@@ -752,23 +1012,63 @@ module conv_datapath #(
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            s3_end   <= 1'b0;
-            s3_mask  <= '0;
-            s3_ch    <= '0;
-            s3_row   <= '0;
-            s3_grp   <= 1'b0;
-            s3_layer <= 1'b0;
+            s3a_end   <= 1'b0;
+            s3a_mask  <= '0;
+            s3a_ch    <= '0;
+            s3a_row   <= '0;
+            s3a_grp   <= 1'b0;
+            s3a_layer <= 1'b0;
+            s3b_end   <= 1'b0;
+            s3b_mask  <= '0;
+            s3b_ch    <= '0;
+            s3b_row   <= '0;
+            s3b_grp   <= 1'b0;
+            s3b_layer <= 1'b0;
+            s3c_end   <= 1'b0;
+            s3c_mask  <= '0;
+            s3c_ch    <= '0;
+            s3c_row   <= '0;
+            s3c_grp   <= 1'b0;
+            s3c_layer <= 1'b0;
+            s3_end    <= 1'b0;
+            s3_mask   <= '0;
+            s3_ch     <= '0;
+            s3_row    <= '0;
+            s3_grp    <= 1'b0;
+            s3_layer  <= 1'b0;
         end else begin
-            s3_end   <= s2_end;
-            s3_mask  <= s2_mask;
-            s3_ch    <= s2_ch;
-            s3_row   <= s2_row;
-            s3_grp   <= s2_grp;
-            s3_layer <= s2_layer;
+            s3a_end   <= s2_end;
+            s3a_mask  <= s2_mask;
+            s3a_ch    <= s2_ch;
+            s3a_row   <= s2_row;
+            s3a_grp   <= s2_grp;
+            s3a_layer <= s2_layer;
+            s3b_end   <= s3a_end;
+            s3b_mask  <= s3a_mask;
+            s3b_ch    <= s3a_ch;
+            s3b_row   <= s3a_row;
+            s3b_grp   <= s3a_grp;
+            s3b_layer <= s3a_layer;
+            s3c_end   <= s3b_end;
+            s3c_mask  <= s3b_mask;
+            s3c_ch    <= s3b_ch;
+            s3c_row   <= s3b_row;
+            s3c_grp   <= s3b_grp;
+            s3c_layer <= s3b_layer;
+            s3_end    <= s3c_end;
+            s3_mask   <= s3c_mask;
+            s3_ch     <= s3c_ch;
+            s3_row    <= s3c_row;
+            s3_grp    <= s3c_grp;
+            s3_layer  <= s3c_layer;
         end
     end
 
     // ---------------- estagio 3 das camadas densas ----------------------
+    logic        d_s3a_end, d_s3b_end, d_s3c_end;
+    logic [15:0] d_s3a_mask, d_s3b_mask, d_s3c_mask;
+    logic [3:0]  d_s3a_grp, d_s3b_grp, d_s3c_grp;
+    logic [2:0]  d_s3a_layer, d_s3b_layer, d_s3c_layer;
     logic        d_s3_end;
     logic [15:0] d_s3_mask;
     logic [3:0]  d_s3_grp;
@@ -776,19 +1076,50 @@ module conv_datapath #(
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            d_s3_end   <= 1'b0;
-            d_s3_mask  <= '0;
-            d_s3_grp   <= 4'd0;
-            d_s3_layer <= 3'd0;
+            d_s3a_end   <= 1'b0;
+            d_s3a_mask  <= '0;
+            d_s3a_grp   <= 4'd0;
+            d_s3a_layer <= 3'd0;
+            d_s3b_end   <= 1'b0;
+            d_s3b_mask  <= '0;
+            d_s3b_grp   <= 4'd0;
+            d_s3b_layer <= 3'd0;
+            d_s3c_end   <= 1'b0;
+            d_s3c_mask  <= '0;
+            d_s3c_grp   <= 4'd0;
+            d_s3c_layer <= 3'd0;
+            d_s3_end    <= 1'b0;
+            d_s3_mask   <= '0;
+            d_s3_grp    <= 4'd0;
+            d_s3_layer  <= 3'd0;
         end else begin
-            d_s3_end   <= d_s2_end;
-            d_s3_mask  <= d_s2_mask;
-            d_s3_grp   <= d_s2_grp;
-            d_s3_layer <= d_s2_layer;
+            d_s3a_end   <= d_s2_end;
+            d_s3a_mask  <= d_s2_mask;
+            d_s3a_grp   <= d_s2_grp;
+            d_s3a_layer <= d_s2_layer;
+            d_s3b_end   <= d_s3a_end;
+            d_s3b_mask  <= d_s3a_mask;
+            d_s3b_grp   <= d_s3a_grp;
+            d_s3b_layer <= d_s3a_layer;
+            d_s3c_end   <= d_s3b_end;
+            d_s3c_mask  <= d_s3b_mask;
+            d_s3c_grp   <= d_s3b_grp;
+            d_s3c_layer <= d_s3b_layer;
+            d_s3_end    <= d_s3c_end;
+            d_s3_mask   <= d_s3c_mask;
+            d_s3_grp    <= d_s3c_grp;
+            d_s3_layer  <= d_s3c_layer;
         end
     end
 
     // ---------------- max pooling fundido ----------------
+    // Na linha par guarda o maior do par de pistas; na linha impar o maior
+    // entre o parcial guardado e o par. As tres comparacoes (a x b, parcial x a
+    // e parcial x b) sao feitas em paralelo, sem dois comparadores em serie.
+    // Os valores sao 0..127 (saida da ReLU).
+    logic [7:0] par_a [0:N_PAIRS-1];       // primeira pista do par
+    logic [7:0] par_b [0:N_PAIRS-1];       // segunda pista do par
+    logic       par_a_maior [0:N_PAIRS-1];
     logic [7:0] par_max [0:N_PAIRS-1];     // maior de cada par de pistas
     logic [7:0] pmax    [0:P1_W-1];        // parciais da linha par
     logic [7:0] prow    [0:P1_W-1];        // linha do pool pronta
@@ -799,17 +1130,27 @@ module conv_datapath #(
 `ifdef INJECT_BUG
             if (CONV1_ONLY) begin
                 // FALHA PROPOSITAL (conv1): janela deslocada em 1 pista.
-                par_max[jp] = ($signed(rq_y[2*jp+1]) > $signed(rq_y[(2*jp+2) % N_LANES]))
-                            ? rq_y[2*jp+1] : rq_y[(2*jp+2) % N_LANES];
+                par_a[jp] = rq_y[2*jp+1];
+                par_b[jp] = rq_y[(2*jp+2) % N_LANES];
             end else begin
-                par_max[jp] = ($signed(rq_y[2*jp]) > $signed(rq_y[2*jp+1]))
-                            ? rq_y[2*jp] : rq_y[2*jp+1];
+                par_a[jp] = rq_y[2*jp];
+                par_b[jp] = rq_y[2*jp+1];
             end
 `else
-            par_max[jp] = ($signed(rq_y[2*jp]) > $signed(rq_y[2*jp+1]))
-                        ? rq_y[2*jp] : rq_y[2*jp+1];
+            par_a[jp] = rq_y[2*jp];
+            par_b[jp] = rq_y[2*jp+1];
 `endif
+            par_a_maior[jp] = (par_a[jp] > par_b[jp]);
+            par_max[jp]     = par_a_maior[jp] ? par_a[jp] : par_b[jp];
         end
+    end
+
+    logic [7:0] parcial [0:N_PAIRS-1];     // pmax das colunas deste grupo
+
+    integer jq;
+    always_comb begin : le_parcial
+        for (jq = 0; jq < N_PAIRS; jq = jq + 1)
+            parcial[jq] = pmax[s3_grp*N_PAIRS + jq];
     end
 
     integer j;
@@ -821,8 +1162,9 @@ module conv_datapath #(
                         pmax[s3_grp*N_PAIRS + j] <= par_max[j];
                     else
                         prow[s3_grp*N_PAIRS + j] <=
-                            (pmax[s3_grp*N_PAIRS + j] > par_max[j])
-                            ? pmax[s3_grp*N_PAIRS + j] : par_max[j];
+                            par_a_maior[j]
+                            ? ((parcial[j] > par_a[j]) ? parcial[j] : par_a[j])
+                            : ((parcial[j] > par_b[j]) ? parcial[j] : par_b[j]);
                 end
             end
         end
@@ -831,27 +1173,18 @@ module conv_datapath #(
     // ---------------- escoamento do pool (1 byte por ciclo) -------------
     logic [3:0]  drain_left;
     logic [3:0]  drain_pc;
-    logic [4:0]  drain_ch;
-    logic [4:0]  drain_prow;
-    logic        drain_conv2;               // 1 = escoando o pool2
     logic        drain_we;
-    int          pool_waddr_i;
-    logic [11:0] pool_waddr;
 
     assign drain_we = (drain_left != 4'd0);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            drain_left  <= 4'd0;
-            drain_pc    <= 4'd0;
-            drain_ch    <= 5'd0;
-            drain_prow  <= 5'd0;
-            drain_conv2 <= 1'b0;
+            drain_left <= 4'd0;
+            drain_pc   <= 4'd0;
         end else if (start_ok) begin
             drain_left <= 4'd0;
         end else if (s3_end && s3_row[0]) begin
             // linha impar: a linha do pool ficou completa neste grupo
-            drain_conv2 <= s3_layer;
             if (s3_layer) begin
                 // conv2: 5 colunas do pool2 por linha impar
                 drain_left <= 4'd5;
@@ -861,24 +1194,11 @@ module conv_datapath #(
                 drain_left <= s3_grp ? 4'd6 : 4'd8;
                 drain_pc   <= {s3_grp, 3'b000};
             end
-            drain_ch   <= s3_ch;
-            drain_prow <= s3_row[4:1];
         end else if (drain_left != 4'd0) begin
             drain_pc   <= drain_pc + 4'd1;
             drain_left <= drain_left - 4'd1;
         end
     end
-
-    always_comb begin : endereco_pool
-        if (drain_conv2)
-            pool_waddr_i = P2_BASE + P2_CH * int'(drain_ch)
-                         + P2_ROW * int'(drain_prow) + int'(drain_pc);
-        else
-            pool_waddr_i = P1_BASE + P1_CH * int'(drain_ch)
-                         + P1_ROW * int'(drain_prow) + int'(drain_pc);
-    end
-
-    assign pool_waddr = pool_waddr_i[11:0];
 
     // ---------------- escoamento das densas (1 byte por ciclo) -----------
     // Cada grupo denso deixa ate 16 bytes requantizados em d_res; os bytes das
@@ -889,9 +1209,7 @@ module conv_datapath #(
     logic [7:0]  d_res [0:N_LANES-1];
     logic [4:0]  d_drain_left;
     logic [3:0]  d_drain_idx;
-    logic [11:0] d_drain_base;
     logic        d_drain_we;
-    logic [11:0] d_waddr;
     logic [4:0]  d_count;
     logic        d_end_seen;
 
@@ -903,7 +1221,6 @@ module conv_datapath #(
     end
 
     assign d_drain_we = (d_drain_left != 5'd0);
-    assign d_waddr    = d_drain_base + {8'd0, d_drain_idx};
 
     // O estagio d_s3 da fc3 (layer 4) nao tem bytes de ativacao a escoar: os
     // 10 logits vao para o banco de logits pelo caminho lg_wr_*. So as camadas
@@ -916,14 +1233,11 @@ module conv_datapath #(
         if (!rst_n) begin
             d_drain_left <= 5'd0;
             d_drain_idx  <= 4'd0;
-            d_drain_base <= 12'd0;
         end else if (start_ok) begin
             d_drain_left <= 5'd0;
         end else if (d_s3_end_act) begin
             for (kr = 0; kr < N_LANES; kr = kr + 1)
                 if (d_s3_mask[kr]) d_res[kr] <= rq_y[kr];
-            d_drain_base <= 12'((d_s3_layer == 3'd3) ? FC2_BASE : FC1_BASE)
-                          + 12'(int'(d_s3_grp) * N_LANES);
             d_drain_left <= d_count;
             d_drain_idx  <= 4'd0;
         end else if (d_drain_we) begin
@@ -943,14 +1257,44 @@ module conv_datapath #(
     end
 
     // uma unica porta de escrita: o escoamento do pool tem prioridade, depois
-    // o escoamento das densas; a imagem so e escrita com o caminho ocioso
-    logic any_drain_we;
+    // o escoamento das densas; a imagem so e aceita com o caminho ocioso e e
+    // gravada no ciclo seguinte, a partir de registradores (o dado vem direto
+    // de um bloco de memoria do topo).
+    logic        any_drain_we;
+    logic        img_wr_q;
+    logic [10:0] img_addr_q;
+    logic [7:0]  img_data_q;
+    logic [11:0] act_waddr_r;       // proximo byte dos mapas pool1 a fc2
+
     assign any_drain_we = drain_we | d_drain_we;
-    assign ab_wr_en   = any_drain_we | (img_we & idle);
-    assign ab_wr_addr = drain_we   ? pool_waddr :
-                        d_drain_we ? d_waddr    : {1'b0, img_addr};
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            img_wr_q <= 1'b0;
+        else
+            img_wr_q <= img_we & idle;
+    end
+
+    always_ff @(posedge clk) begin
+        img_addr_q <= img_addr;
+        img_data_q <= img_data;
+    end
+
+    // Os mapas pool1 (784), pool2 (1.960), fc1 (2.360) e fc2 (2.480) sao
+    // contiguos e gravados nesta ordem, byte a byte em ordem de endereco.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            act_waddr_r <= 12'(P1_BASE);
+        else if (start_ok)
+            act_waddr_r <= 12'(P1_BASE);
+        else if (any_drain_we)
+            act_waddr_r <= act_waddr_r + 12'd1;
+    end
+
+    assign ab_wr_en   = any_drain_we | img_wr_q;
+    assign ab_wr_addr = any_drain_we ? act_waddr_r : {1'b0, img_addr_q};
     assign ab_wr_data = drain_we   ? prow[drain_pc] :
-                        d_drain_we ? d_res[d_drain_idx] : img_data;
+                        d_drain_we ? d_res[d_drain_idx] : img_data_q;
 
     // ---------------- contagem de bytes gravados nos mapas ---------------
     always_ff @(posedge clk or negedge rst_n) begin
@@ -964,10 +1308,11 @@ module conv_datapath #(
 
     // ---------------- fim: ultimo grupo mais escoamento -------------------
     // O pulso do controlador (c_done) sai um ciclo depois do ultimo pedido,
-    // quando o ultimo grupo ainda esta no caminho: a memoria, a MAC e a
-    // requantizacao gastam mais tres ciclos. Por isso o fim e marcado no
-    // estagio de pooling, no ultimo grupo da ultima camada da sequencia, e so
-    // entao se espera o escoamento dos bytes do pool.
+    // quando o ultimo grupo ainda esta no caminho: as memorias, os operandos, a
+    // MAC e as quatro etapas da requantizacao gastam oito ciclos desde o
+    // ultimo pedido. Por isso o fim e marcado no estagio de pooling, no ultimo
+    // grupo da ultima camada da sequencia, e so entao se espera o escoamento dos
+    // bytes do pool.
     logic ultimo_grupo_c1, ultimo_grupo_c2, ultimo_grupo;
     logic end_seen;
 

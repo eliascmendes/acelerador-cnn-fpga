@@ -1,0 +1,99 @@
+2026-12-18T17:02:30-03:00
+Pasta desta execução: /tmp/tcc_quartus_build/ensaio.bbaFo0j0
+Quartus Prime Shell
+Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Info: *******************************************************************
+Info: Running Quartus Prime Shell
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Fri Dec 18 17:02:31 2026
+Info: Command: quartus_sh --flow compile acelerador
+Info: Quartus(args): compile acelerador
+Info: Project Name = /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/acelerador
+Info: Revision Name = acelerador
+Info: *******************************************************************
+Info: Running Quartus Prime Analysis & Synthesis
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Processing started: Fri Dec 18 17:02:32 2026
+Info: Command: quartus_map --read_settings_files=on --write_settings_files=off acelerador -c acelerador
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/mac_int8.sv
+    Info (12023): Found entity 1: mac_int8 File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/mac_int8.sv Line: 26
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/requant.sv
+    Info (12023): Found entity 1: requant File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/requant.sv Line: 49
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/param_mem.sv
+    Info (12023): Found entity 1: param_mem File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 58
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/act_buf.sv
+    Info (12023): Found entity 1: act_buf File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/act_buf.sv Line: 94
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_conv.sv
+    Info (12023): Found entity 1: ctrl_conv File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/ctrl_conv.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_dense.sv
+    Info (12023): Found entity 1: ctrl_dense File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/ctrl_dense.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/conv_datapath.sv
+    Info (12023): Found entity 1: conv_datapath File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/conv_datapath.sv Line: 190
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/top_de10.sv
+    Info (12023): Found entity 1: top_de10 File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 115
+Info (12127): Elaborating entity "top_de10" for the top level hierarchy
+Warning (10036): Verilog HDL or VHDL warning at top_de10.sv(241): object "sel_r" assigned a value but never read File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 241
+Warning (10230): Verilog HDL assignment warning at top_de10.sv(316): truncated value with size 18 to match size of target (17) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 316
+Warning (10030): Net "img_mem.data_a" at top_de10.sv(153) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 153
+Warning (10030): Net "img_mem.waddr_a" at top_de10.sv(153) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 153
+Warning (10030): Net "img_mem.we_a" at top_de10.sv(153) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 153
+Info (12128): Elaborating entity "conv_datapath" for hierarchy "conv_datapath:u_dp" File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/top_de10.sv Line: 220
+Info (12128): Elaborating entity "ctrl_conv" for hierarchy "conv_datapath:u_dp|ctrl_conv:u_ctrl" File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/conv_datapath.sv Line: 335
+Warning (10230): Verilog HDL assignment warning at ctrl_conv.sv(180): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/ctrl_conv.sv Line: 180
+Warning (10230): Verilog HDL assignment warning at ctrl_conv.sv(181): truncated value with size 32 to match size of target (7) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/ctrl_conv.sv Line: 181
+Warning (10230): Verilog HDL assignment warning at ctrl_conv.sv(182): truncated value with size 32 to match size of target (7) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/ctrl_conv.sv Line: 182
+Info (12128): Elaborating entity "ctrl_dense" for hierarchy "conv_datapath:u_dp|ctrl_dense:u_dense" File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/conv_datapath.sv Line: 365
+Info (12128): Elaborating entity "param_mem" for hierarchy "conv_datapath:u_dp|param_mem:u_param" File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/conv_datapath.sv Line: 399
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(136): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 136
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(137): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 137
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(142): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 142
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(146): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 146
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(147): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 147
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(151): truncated value with size 32 to match size of target (12) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 151
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(152): truncated value with size 32 to match size of target (8) File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 152
+Warning (10030): Net "conv_rom.data_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "conv_rom.waddr_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "dense_rom.data_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "dense_rom.waddr_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "bias_rom.data_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 109
+Warning (10030): Net "bias_rom.waddr_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 109
+Warning (10030): Net "conv_rom.we_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "dense_rom.we_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "bias_rom.we_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/param_mem.sv Line: 109
+Info (12128): Elaborating entity "act_buf" for hierarchy "conv_datapath:u_dp|act_buf:u_act" File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/conv_datapath.sv Line: 454
+Warning (10240): Verilog HDL Always Construct warning at act_buf.sv(338): inferring latch(es) for variable "bank_lane_calc", which holds its previous value in one or more paths through the always construct File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/act_buf.sv Line: 338
+Error (10166): SystemVerilog RTL Coding error at act_buf.sv(338): always_comb construct does not infer purely combinational logic. File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/act_buf.sv Line: 338
+Error (12152): Can't elaborate user hierarchy "conv_datapath:u_dp|act_buf:u_act" File: /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/rtl/conv_datapath.sv Line: 454
+Error: Quartus Prime Analysis & Synthesis was unsuccessful. 2 errors, 26 warnings
+    Error: Peak virtual memory: 530 megabytes
+    Error: Processing ended: Fri Dec 18 17:04:02 2026
+    Error: Elapsed time: 00:01:30
+    Error: Total CPU time (on all processors): 00:01:40
+Error (293001): Quartus Prime Full Compilation was unsuccessful. 4 errors, 26 warnings
+Error: Flow compile (for project /tmp/tcc_quartus_build/ensaio.bbaFo0j0/quartus/acelerador/acelerador) was not successful
+Error: ERROR: Error(s) found while running an executable. See report file(s) for error message(s). Message log indicates which executable was run last.
+
+Error (23031): Evaluation of Tcl script /home/eliasmendes/altera_lite/25.1std/quartus/common/tcl/internal/qsh_flow.tcl unsuccessful
+Error: Quartus Prime Shell was unsuccessful. 11 errors, 26 warnings
+    Error: Peak virtual memory: 465 megabytes
+    Error: Processing ended: Fri Dec 18 17:04:03 2026
+    Error: Elapsed time: 00:01:32
+    Error: Total CPU time (on all processors): 00:01:41
+Código de saída de compilar.sh: 3

@@ -1,16 +1,35 @@
-Data: 2026-12-17T20:33:59-03:00
+Data: 2026-12-19T18:13:21-03:00
 Icarus Verilog version 12.0 (stable) ()
-Compilação: iverilog -g2012 -o sim/build/top_de10_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv rtl/top_de10.sv tb/tb_top_de10.sv
+Compilação: iverilog -g2012 -o sim/build/top_de10_ok.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv rtl/clk_core.sv rtl/top_de10.sv tb/tb_top_de10.sv
 Simulação: vvp sim/build/top_de10_ok.vvp
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/top_de10.sv:348: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 Topo da DE10-Standard com as 100 imagens no chip:
   imagem pelas chaves SW[6:0] (0 a 99), inicio por KEY[1]
-  contador esperado por imagem: 36425 = 0x8E49
-  HEX3 esperado = 0000000 (8), HEX2 = 0000110 (E), HEX1 = 0011001 (4), HEX0 = 0010000 (9)
+  contador esperado por imagem: 36432 = 0x8E50
+  HEX3 esperado = 0000000 (8), HEX2 = 0000110 (E), HEX1 = 0010010 (5), HEX0 = 1000000 (0)
 
 indice invalido (SW[6:0] = 100 e 127): nao inicia, LEDR[0] = 1,
   displays e contador preservados; inicio valido apaga LEDR[0]
 botao segurado (imagem 0): um unico inicio por toque
-Verificacoes: 1243 | Erros: 0
+PLL sem trava (locked = 0) no meio da inferencia: reinicio imediato,
+  liberacao na segunda borda e inferencia seguinte igual a referencia
+Verificacoes: 1268 | Erros: 0
  *** TEST PASSED ***
-tb/tb_top_de10.sv:312: $finish called at 75178120000 (1ps)
+tb/tb_top_de10.sv:359: $finish called at 75957440000 (1ps)
 Código de saída do vvp: 0

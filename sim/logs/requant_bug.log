@@ -1,4 +1,4 @@
-Data: 2026-12-16T10:23:48-03:00
+Data: 2026-12-19T18:27:03-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -DINJECT_BUG -o sim/build/requant_bug.vvp rtl/requant.sv tb/tb_requant.sv
 Simulação: vvp sim/build/requant_bug.vvp
@@ -25,8 +25,9 @@ DIVERGENCIA: caso 626 (acc=70379 bias=1923): esperado 108, obtido 107
 
 requantizacao da conv1: M0 = 1640912633, SHIFT = 40
 casos aplicados: 1585
+latencia de valid_out: 4 ciclos (quatro etapas registradas)
 Verificacoes: 3172 | Erros: 216
  *** TEST FAILED (216 erros) ***
-FATAL: tb/tb_requant.sv:121: 
-       Time: 31791000  Scope: tb_requant
+FATAL: tb/tb_requant.sv:136: 
+       Time: 31871000  Scope: tb_requant
 Código de saída do vvp: 1

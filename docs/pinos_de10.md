@@ -119,4 +119,4 @@ O manual tem 72 pinos nas tabelas 3-5 a 3-9; os 5 de outros relógios (`CLOCK2_5
 ## Pendências
 
 - Conferir a posição física do jumper JP3 na placa (posição de fábrica: pinos 5 e 6 em curto, 2,5 V, tabela 3-13, p. 28). O `.qsf` usa `2.5 V` nas chaves `SW[9:0]` por causa dessa posição; jumper em outra posição exige ajustar o `IO_STANDARD` das chaves.
-- Compilar `quartus/compilar.sh acelerador` no Quartus Prime Lite 25.1 e colar a saída em `entrada/`; os relatórios de recursos e temporização do acelerador completo ainda não foram gerados.
+- A quinta compilação, se houver, usa o bloco de comandos de `quartus/acelerador/README.md`, com a saída em `entrada/AAAA-MM-DD-quartus-acelerador-5.txt`; as quatro compilações de 18/12/2026 estão registradas em `quartus/relatorios/`, com recursos, temporização e a violação da meta de 50 MHz na quarta.

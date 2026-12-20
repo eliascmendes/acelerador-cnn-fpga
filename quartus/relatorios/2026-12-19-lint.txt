@@ -1,0 +1,82 @@
+2026-12-19T12:56:21-03:00
+QUARTUS_BUILD_DIR=sim/build/quartus make lint-quartus
+./quartus/lint.sh
+Pasta desta execução: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW
+Quartus Prime Analysis & Synthesis
+Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Info: *******************************************************************
+Info: Running Quartus Prime Analysis & Elaboration
+    Info: Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Sat Dec 19 12:56:23 2026
+Info: Command: quartus_map --analysis_and_elaboration acelerador -c acelerador
+Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
+Info (20030): Parallel compilation is enabled and will use 16 of the 16 processors detected
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/mac_int8.sv
+    Info (12023): Found entity 1: mac_int8 File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/mac_int8.sv Line: 26
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/requant.sv
+    Info (12023): Found entity 1: requant File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/requant.sv Line: 62
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/param_mem.sv
+    Info (12023): Found entity 1: param_mem File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 58
+Info (12021): Found 2 design units, including 2 entities, in source file rtl/act_buf.sv
+    Info (12023): Found entity 1: act_buf File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/act_buf.sv Line: 100
+    Info (12023): Found entity 2: act_bank File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/act_buf.sv Line: 444
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_conv.sv
+    Info (12023): Found entity 1: ctrl_conv File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/ctrl_conv.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/ctrl_dense.sv
+    Info (12023): Found entity 1: ctrl_dense File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/ctrl_dense.sv Line: 86
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/conv_datapath.sv
+    Info (12023): Found entity 1: conv_datapath File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 199
+Info (12021): Found 1 design units, including 1 entities, in source file rtl/top_de10.sv
+    Info (12023): Found entity 1: top_de10 File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 123
+Info (12127): Elaborating entity "top_de10" for the top level hierarchy
+Warning (10036): Verilog HDL or VHDL warning at top_de10.sv(249): object "sel_r" assigned a value but never read File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 249
+Warning (10230): Verilog HDL assignment warning at top_de10.sv(324): truncated value with size 18 to match size of target (17) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 324
+Warning (10030): Net "img_mem.data_a" at top_de10.sv(161) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 161
+Warning (10030): Net "img_mem.waddr_a" at top_de10.sv(161) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 161
+Warning (10030): Net "img_mem.we_a" at top_de10.sv(161) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 161
+Info (12128): Elaborating entity "conv_datapath" for hierarchy "conv_datapath:u_dp" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/top_de10.sv Line: 228
+Info (12128): Elaborating entity "ctrl_conv" for hierarchy "conv_datapath:u_dp|ctrl_conv:u_ctrl" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 344
+Info (12128): Elaborating entity "ctrl_dense" for hierarchy "conv_datapath:u_dp|ctrl_dense:u_dense" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 374
+Info (12128): Elaborating entity "param_mem" for hierarchy "conv_datapath:u_dp|param_mem:u_param" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 408
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(136): truncated value with size 32 to match size of target (12) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 136
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(137): truncated value with size 32 to match size of target (8) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 137
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(142): truncated value with size 32 to match size of target (8) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 142
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(146): truncated value with size 32 to match size of target (12) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 146
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(147): truncated value with size 32 to match size of target (8) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 147
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(151): truncated value with size 32 to match size of target (12) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 151
+Warning (10230): Verilog HDL assignment warning at param_mem.sv(152): truncated value with size 32 to match size of target (8) File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 152
+Warning (10030): Net "conv_rom.data_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "conv_rom.waddr_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "dense_rom.data_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "dense_rom.waddr_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "bias_rom.data_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 109
+Warning (10030): Net "bias_rom.waddr_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 109
+Warning (10030): Net "conv_rom.we_a" at param_mem.sv(107) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 107
+Warning (10030): Net "dense_rom.we_a" at param_mem.sv(108) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 108
+Warning (10030): Net "bias_rom.we_a" at param_mem.sv(109) has no driver or initial value, using a default initial value '0' File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/param_mem.sv Line: 109
+Info (12128): Elaborating entity "act_buf" for hierarchy "conv_datapath:u_dp|act_buf:u_act" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 463
+Info (12128): Elaborating entity "act_bank" for hierarchy "conv_datapath:u_dp|act_buf:u_act|act_bank:g_bank[0].u_bank" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/act_buf.sv Line: 385
+Info (12128): Elaborating entity "mac_int8" for hierarchy "conv_datapath:u_dp|mac_int8:macs[0].u_mac" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 560
+Info (12128): Elaborating entity "requant" for hierarchy "conv_datapath:u_dp|requant:requants[0].u_rq" File: /home/eliasmendes/dev/TCC/sim/build/quartus/lint.BxOgQ6SW/quartus/acelerador/rtl/conv_datapath.sv Line: 873
+Info: Quartus Prime Analysis & Elaboration was successful. 0 errors, 22 warnings
+    Info: Peak virtual memory: 824 megabytes
+    Info: Processing ended: Sat Dec 19 12:57:19 2026
+    Info: Elapsed time: 00:00:56
+    Info: Total CPU time (on all processors): 00:01:06
+Código de saída de make lint-quartus: 0
+2026-12-19T12:57:19-03:00

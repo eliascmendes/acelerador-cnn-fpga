@@ -56,25 +56,24 @@
 //   mac_clr    1 = inicia uma nova soma (primeiro termo do grupo)
 //   mac_en     1 = acumula neste ciclo
 //
-// Alinhamento com a latencia de 1 ciclo das memorias:
-//   param_mem e act_buf respondem um ciclo depois do pedido. Este controlador
-//   emite, no mesmo ciclo, o pedido (addr_w/re_w e rd16_*) e o comando das MACs
-//   (mac_clr/mac_en/lane_mask). O que este modulo entrega, e o que a simulacao
-//   verifica, sao os 32.400 pedidos e a posicao do pulso de fim; o ciclo do
-//   pulso nao e um pedido e nao ha ciclo extra de enchimento por grupo.
-//   O alinhamento do lado dos dados e requisito da M2.4, cujo caminho de dados
-//   ainda nao existe: ele devera registrar o comando junto com o peso e as
-//   ativacoes que chegam um ciclo depois, para que a MAC acumule no ciclo
-//   seguinte ao pedido com os dados daquele pedido. A ultima acumulacao da
-//   conv2, que caira no ciclo do pulso done, tambem depende desse registro e
-//   fica fora dos 32.400 ciclos, como a especificacao numerica
-//   (docs/especificacao_numeros.md) ja trata a latencia de 1 ciclo por grupo.
+// Alinhamento com a latencia das memorias:
+//   param_mem responde um ciclo depois do pedido e act_buf, dois. Este
+//   controlador emite, no mesmo ciclo, o pedido (addr_w/re_w e rd16_*) e o
+//   comando das MACs (mac_clr/mac_en/lane_mask). O que este modulo entrega, e
+//   o que a simulacao verifica, sao os 32.400 pedidos e a posicao do pulso de
+//   fim; o ciclo do pulso nao e um pedido e nao ha ciclo extra de enchimento
+//   por grupo.
+//   O alinhamento do lado dos dados e feito em rtl/conv_datapath.sv: o comando
+//   passa pelos estagios s0 (n+1) e s1 (n+2), os operandos das MACs sao
+//   registrados (n+3) e o termo do pedido n esta acumulado em n+4. A ultima
+//   acumulacao da conv2 acontece tres ciclos depois do pulso done e fica fora
+//   dos 32.400 ciclos; o fim da inferencia e marcado pelo caminho de dados.
 //
 // Premissas:
-//   - 16 MACs em paralelo, output-stationary, 50 MHz e INT8 com sinal: nenhuma
+//   - 16 MACs em paralelo, output-stationary e INT8 com sinal: nenhuma
 //     decisao de arquitetura muda aqui.
-//   - Nao ha caminho de dados, requisicao de pesos densos, pooling nem
-//     requantizacao neste modulo (M2.4). As camadas fc1, fc2 e fc3 nao entram.
+//   - Este modulo nao tem caminho de dados, requisicao de pesos densos, pooling
+//     nem requantizacao. As camadas fc1, fc2 e fc3 nao entram.
 //   - A interface de param_mem e act_buf e usada como esta: uma leitura por
 //     ciclo, sem porta de escrita.
 //   - Injecao de falha (somente para demonstrar o testbench): compilar com
@@ -147,13 +146,23 @@ module ctrl_conv #(
     logic [TER_W-1:0] ter_r;
     logic             done_r;
 
+    // Decomposicao do termo em contadores, para nao dividir ter_r no caminho
+    // critico: ter_r = (canal de entrada) * 25 + ky_r * 5 + kx_r. cin_base_r
+    // acumula n_hin por canal de entrada (primeira linha do canal no mapa) e
+    // ch_base_r acumula n_k por canal de saida (primeiro peso do canal). Os
+    // quatro andam junto com ter_r e ch_r.
+    localparam int K_W = $clog2(KERNEL);                        // 3 bits
+    logic [K_W-1:0]   kx_r, ky_r;
+    logic [6:0]       cin_base_r;
+    logic [11:0]      ch_base_r;
+
     // ---------------- parametros da camada corrente ----------------
     int n_c, n_h, n_g, n_k, n_w, n_hin;
     logic [2:0] map_c;
 
     // ---------------- decodificacao do termo ----------------
-    int canal_c, ky_c, kx_c, largura_c;
-    int row_c, col_c;
+    int largura_c;
+    logic [6:0] row_c, col_c;
     logic [11:0] addr_v;
     logic [6:0]  row_v, col_v;
 
@@ -170,21 +179,18 @@ module ctrl_conv #(
             map_c = MAP_POOL1;
         end
 
-        canal_c = int'(ter_r) / KPC;
-        ky_c    = (int'(ter_r) % KPC) / KERNEL;
-        kx_c    = int'(ter_r) % KERNEL;
-        row_c   = n_hin * canal_c + int'(row_r) + ky_c;
-        col_c   = int'(grp_r) * N_LANES + kx_c;
+        row_c   = cin_base_r + 7'(row_r) + 7'(ky_r);
+        col_c   = 7'(int'(grp_r) * N_LANES) + 7'(kx_r);
         largura_c = n_w - int'(grp_r) * N_LANES;
 
-        addr_v = int'(ch_r) * n_k + int'(ter_r);
+        addr_v = ch_base_r + 12'(ter_r);
         row_v  = row_c;
         col_v  = col_c;
 `ifdef INJECT_BUG
         // FALHA PROPOSITAL: o segundo grupo de cada linha da conv1 le uma
         // coluna adiante, o que desalinha as 12 pistas ativas em 1 posicao.
         if (!layer_r && int'(grp_r) == 1)
-            col_v = col_c + 1;
+            col_v = col_c + 7'd1;
 `endif
 
         layer    = layer_r ? 3'd1 : 3'd0;
@@ -217,6 +223,10 @@ module ctrl_conv #(
             row_r   <= '0;
             grp_r   <= '0;
             ter_r   <= '0;
+            kx_r    <= '0;
+            ky_r    <= '0;
+            cin_base_r <= '0;
+            ch_base_r  <= '0;
             done_r  <= 1'b0;
         end else begin
             done_r <= 1'b0;
@@ -228,18 +238,26 @@ module ctrl_conv #(
                         row_r   <= '0;
                         grp_r   <= '0;
                         ter_r   <= '0;
+                        kx_r    <= '0;
+                        ky_r    <= '0;
+                        cin_base_r <= '0;
+                        ch_base_r  <= '0;
                         estado  <= S_RUN;
                     end
                 end
                 S_RUN: begin
                     if (int'(ter_r) == n_k - 1) begin
                         ter_r <= '0;
+                        kx_r  <= '0;
+                        ky_r  <= '0;
+                        cin_base_r <= '0;
                         if (int'(grp_r) == n_g - 1) begin
                             grp_r <= '0;
                             if (int'(row_r) == n_h - 1) begin
                                 row_r <= '0;
                                 if (int'(ch_r) == n_c - 1) begin
                                     ch_r <= '0;
+                                    ch_base_r <= '0;
                                     if (!layer_r && CONV1_ONLY) begin
                                         // fim da conv1: mesmo pulso de fim que
                                         // a ultima camada da sequencia teria
@@ -256,6 +274,7 @@ module ctrl_conv #(
                                     end
                                 end else begin
                                     ch_r <= ch_r + 1'b1;
+                                    ch_base_r <= ch_base_r + 12'(n_k);
                                 end
                             end else begin
                                 row_r <= row_r + 1'b1;
@@ -265,6 +284,17 @@ module ctrl_conv #(
                         end
                     end else begin
                         ter_r <= ter_r + 1'b1;
+                        if (int'(kx_r) == KERNEL - 1) begin
+                            kx_r <= '0;
+                            if (int'(ky_r) == KERNEL - 1) begin
+                                ky_r <= '0;
+                                cin_base_r <= cin_base_r + 7'(n_hin);
+                            end else begin
+                                ky_r <= ky_r + 1'b1;
+                            end
+                        end else begin
+                            kx_r <= kx_r + 1'b1;
+                        end
                     end
                 end
                 default: estado <= S_IDLE;

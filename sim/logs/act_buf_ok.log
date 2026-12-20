@@ -1,7 +1,23 @@
-Data: 2026-12-16T10:23:43-03:00
+Data: 2026-12-19T18:27:03-03:00
 Icarus Verilog version 12.0 (stable) ()
 Compilação: iverilog -g2012 -o sim/build/act_ok.vvp rtl/act_buf.sv tb/tb_act_buf.sv
 Simulação: vvp sim/build/act_ok.vvp
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 ==============================================================
  tb_act_buf - buffer de ativacoes INT8 da LeNet-5 (M2.3)
 ==============================================================
@@ -30,8 +46,8 @@ Simulação: vvp sim/build/act_ok.vvp
  retencao/isolamento:   4 verificacoes,           0 erros
  latencia:            86773 leituras conferidas,           0 erros
  leituras habilitadas: rd1=80185 rd16=6578 logits=10 total=86773
- ciclos simulados: 167075
+ ciclos simulados: 253838
  *** TEST PASSED (272221 verificacoes, 0 erros) ***
 ==============================================================
-tb/tb_act_buf.sv:571: $finish called at 1670756000 (1ps)
+tb/tb_act_buf.sv:585: $finish called at 2538386000 (1ps)
 Código de saída do vvp: 0

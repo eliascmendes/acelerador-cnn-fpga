@@ -25,7 +25,8 @@
 //     3.920 ciclos do passo 3 (recorte de tb/tb_fc12.sv).
 //
 //   Enderecos (relativos a camada, como param_mem e act_buf exigem):
-//     addr_w = grupo * K + termo   -> palavra de 16 pesos (grupo x K + k);
+//     addr_w = grupo * K + termo   -> palavra de 16 pesos (grupo x K + k),
+//              gerado por um contador sequencial (zera a cada camada);
 //     addr_b = grupo * 16 + termo  -> vies do neuronio, lido em um ciclo por
 //              vies nos termos 0..15 do grupo (16 vieses do grupo);
 //     rd1_map = 2 (POOL2) na fc1, 3 (FC1) na fc2, 4 (FC2) na fc3;
@@ -36,12 +37,12 @@
 //   termos que nao tem neuronio, e a leitura nao entra no vies da camada
 //   seguinte.
 //
-//   Alinhamento com a latencia de 1 ciclo das memorias:
+//   Alinhamento com a latencia das memorias:
 //     o controlador emite, no mesmo ciclo, o pedido (addr_w/re_w, addr_b/re_b,
 //     rd1_en/map/off), o comando das MACs (mac_clr/mac_en) e o contexto do
-//     grupo (layer, grp, term, lane_mask). O caminho de dados registra esse
-//     comando por um ciclo (estagio s1), junto com os dados que chegam da
-//     memoria, como ja faz nas convolucoes.
+//     grupo (layer, grp, term, lane_mask). O caminho de dados atrasa esse
+//     comando por dois ciclos (estagios s0 e s1) ate os dados chegarem do
+//     act_buf, como faz nas convolucoes.
 //
 // Interface:
 //   start      pulso de 1 ciclo (ignorado se busy = 1)
@@ -65,8 +66,8 @@
 //   mac_en     1 = acumula neste ciclo
 //
 // Premissas:
-//   - 16 MACs em paralelo, output-stationary, 50 MHz e INT8 com sinal: nenhuma
-//     decisao de arquitetura muda aqui.
+//   - 16 MACs em paralelo, output-stationary e INT8 com sinal: nenhuma decisao
+//     de arquitetura muda aqui.
 //   - A fc1 so comeca depois de o pool2 estar completo no act_buf; a fc2
 //     comeca no ciclo seguinte ao ultimo pedido da fc1, quando os valores
 //     pedidos de fc1 ja estao gravados (a fc1 grava cada grupo logo ao fim do
@@ -131,6 +132,10 @@ module ctrl_dense #(
     logic [3:0]  grp_r;
     logic [8:0]  term_r;
     logic        done_r;
+    // Endereco da palavra de pesos na camada. Os pesos densos estao na ROM na
+    // ordem (grupo, k), com k mais rapido, entao o endereco grupo * K + k e um
+    // contador, sem multiplicador no caminho ate a ROM.
+    logic [11:0] addr_r;
 
     int n_g, n_k, n_out;
     logic [2:0] layer_c, map_c;
@@ -162,7 +167,7 @@ module ctrl_dense #(
     assign busy    = (estado == S_RUN);
     assign done    = done_r;
     assign layer   = layer_c;
-    assign addr_w  = 12'(int'(grp_r) * n_k + int'(term_r));
+    assign addr_w  = addr_r;
     assign re_w    = busy;
     assign addr_b  = 8'(pista_base + int'(term_r));
     assign re_b    = busy && (term_r < 9'd16) && ((pista_base + int'(term_r)) < n_out);
@@ -185,6 +190,7 @@ module ctrl_dense #(
             layer_r <= 2'd0;
             grp_r   <= 4'd0;
             term_r  <= 9'd0;
+            addr_r  <= 12'd0;
             done_r  <= 1'b0;
         end else begin
             done_r <= 1'b0;
@@ -194,14 +200,17 @@ module ctrl_dense #(
                         layer_r <= 2'd0;
                         grp_r   <= 4'd0;
                         term_r  <= 9'd0;
+                        addr_r  <= 12'd0;
                         estado  <= S_RUN;
                     end
                 end
                 S_RUN: begin
+                    addr_r <= addr_r + 12'd1;
                     if (int'(term_r) == n_k - 1) begin
                         term_r <= 9'd0;
                         if (int'(grp_r) == n_g - 1) begin
-                            grp_r <= 4'd0;
+                            grp_r  <= 4'd0;
+                            addr_r <= 12'd0;        // nova camada
                             if (layer_r == 2'd0)
                                 layer_r <= 2'd1;
                             else if ((layer_r == 2'd1) && FC3_EN)

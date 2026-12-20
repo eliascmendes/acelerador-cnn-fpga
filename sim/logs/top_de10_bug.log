@@ -1,38 +1,57 @@
-Data: 2026-12-17T19:29:07-03:00
+Data: 2026-12-19T18:13:21-03:00
 Icarus Verilog version 12.0 (stable) ()
 Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/top_de10_bug.sv rtl/top_de10.sv
-Compilação: iverilog -g2012 -o sim/build/top_de10_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv sim/build/top_de10_bug.sv tb/tb_top_de10.sv
+Compilação: iverilog -g2012 -o sim/build/top_de10_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv rtl/conv_datapath.sv rtl/clk_core.sv sim/build/top_de10_bug.sv tb/tb_top_de10.sv
 Simulação: vvp sim/build/top_de10_bug.vvp
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/top_de10_bug.sv:348: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 Topo da DE10-Standard com as 100 imagens no chip:
   imagem pelas chaves SW[6:0] (0 a 99), inicio por KEY[1]
-  contador esperado por imagem: 36425 = 0x8E49
-  HEX3 esperado = 0000000 (8), HEX2 = 0000110 (E), HEX1 = 0011001 (4), HEX0 = 0010000 (9)
+  contador esperado por imagem: 36432 = 0x8E50
+  HEX3 esperado = 0000000 (8), HEX2 = 0000110 (E), HEX1 = 0010010 (5), HEX0 = 1000000 (0)
 DIVERGENCIA: img 0: HEX3 = 1000000, esperado 0000000
 DIVERGENCIA: img 0: HEX2 = 1000110, esperado 0000110
-DIVERGENCIA: img 0: HEX1 = 1011001, esperado 0011001
-DIVERGENCIA: img 0: HEX0 = 1010000, esperado 0010000
+DIVERGENCIA: img 0: HEX1 = 1010010, esperado 0010010
 DIVERGENCIA: img 1: HEX5 = 1100100, esperado 0100100 (classe 2)
 DIVERGENCIA: img 1: HEX3 = 1000000, esperado 0000000
 DIVERGENCIA: img 1: HEX2 = 1000110, esperado 0000110
-DIVERGENCIA: img 1: HEX1 = 1011001, esperado 0011001
-DIVERGENCIA: img 1: HEX0 = 1010000, esperado 0010000
+DIVERGENCIA: img 1: HEX1 = 1010010, esperado 0010010
 DIVERGENCIA: img 2: HEX3 = 1000000, esperado 0000000
 DIVERGENCIA: img 2: HEX2 = 1000110, esperado 0000110
-DIVERGENCIA: img 2: HEX1 = 1011001, esperado 0011001
-DIVERGENCIA: img 2: HEX0 = 1010000, esperado 0010000
+DIVERGENCIA: img 2: HEX1 = 1010010, esperado 0010010
 DIVERGENCIA: img 3: HEX3 = 1000000, esperado 0000000
 DIVERGENCIA: img 3: HEX2 = 1000110, esperado 0000110
-DIVERGENCIA: img 3: HEX1 = 1011001, esperado 0011001
-DIVERGENCIA: img 3: HEX0 = 1010000, esperado 0010000
+DIVERGENCIA: img 3: HEX1 = 1010010, esperado 0010010
 DIVERGENCIA: img 4: HEX5 = 1011001, esperado 0011001 (classe 4)
 DIVERGENCIA: img 4: HEX3 = 1000000, esperado 0000000
 DIVERGENCIA: img 4: HEX2 = 1000110, esperado 0000110
+DIVERGENCIA: img 4: HEX1 = 1010010, esperado 0010010
+DIVERGENCIA: img 5: HEX3 = 1000000, esperado 0000000
+DIVERGENCIA: img 5: HEX2 = 1000110, esperado 0000110
+DIVERGENCIA: img 5: HEX1 = 1010010, esperado 0010010
 
 indice invalido (SW[6:0] = 100 e 127): nao inicia, LEDR[0] = 1,
   displays e contador preservados; inicio valido apaga LEDR[0]
 botao segurado (imagem 0): um unico inicio por toque
-Verificacoes: 1243 | Erros: 478
- *** TEST FAILED (478 erros) ***
-FATAL: tb/tb_top_de10.sv:310: testbench detectou divergencia no topo da DE10-Standard
-       Time: 75178120000  Scope: tb_top_de10
+PLL sem trava (locked = 0) no meio da inferencia: reinicio imediato,
+  liberacao na segunda borda e inferencia seguinte igual a referencia
+Verificacoes: 1268 | Erros: 378
+ *** TEST FAILED (378 erros) ***
+FATAL: tb/tb_top_de10.sv:357: testbench detectou divergencia no topo da DE10-Standard
+       Time: 75957440000  Scope: tb_top_de10
 Código de saída do vvp: 1

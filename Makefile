@@ -10,7 +10,8 @@
         sim-top sim-top-bug \
         sim-requant sim-requant-bug vetores-pool1 vetores-pool2 \
         vetores-fc1 vetores-fc2 \
-        vetores-requant conferir-pool1 cronograma vetores-ctrl init clean
+        vetores-requant conferir-pool1 cronograma vetores-ctrl init \
+        lint-quartus clean
 
 sim:
 	./sim/run_sim.sh
@@ -103,7 +104,7 @@ sim-rede-bug:
 
 # Topo da DE10-Standard (M2.5, passo 1): 100 imagens no chip, selecao por
 # SW[6:0], inicio por KEY[1], classe contra mem/test_pred_int8.mem, contador
-# de 36.425 ciclos e padroes dos displays de 7 segmentos.
+# de 36.432 ciclos e padroes dos displays de 7 segmentos.
 sim-top:
 	./sim/run_top_sim.sh
 
@@ -149,6 +150,12 @@ conferir-pool1:
 vetores-ctrl:
 	python3 scripts/cronograma_saidas.py --exportar-h2 sim/vetores/ctrl_conv_h2.mem \
 	> /dev/null
+
+# Lint do Quartus do acelerador: só quartus_map --analysis_and_elaboration,
+# sobre a mesma cópia em pasta ASCII que quartus/compilar.sh monta. Código
+# diferente de 0 se houver erro.
+lint-quartus:
+	./quartus/lint.sh
 
 # Cronograma da conv1 e da conv2 nas duas ordens de saída da M2.4: conta
 # analítica, sem RTL. A saída fica em docs/logs/cronograma_saidas.log.

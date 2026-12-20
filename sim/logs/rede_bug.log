@@ -1,24 +1,40 @@
-Data: 2026-12-17T08:47:31-03:00
+Data: 2026-12-19T18:13:21-03:00
 Icarus Verilog version 12.0 (stable) ()
 Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_rede_bug.sv rtl/conv_datapath.sv
 Compilação: iverilog -g2012 -o sim/build/rede_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv sim/build/conv_datapath_rede_bug.sv tb/tb_rede.sv
 Simulação: vvp sim/build/rede_bug.vvp
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-sim/build/conv_datapath_rede_bug.sv:632: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_rede_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 conv1 + conv2 + fc1 + fc2 + fc3 com 16 MACs (rede completa):
   conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
   conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
@@ -147,22 +163,22 @@ DIVERGENCIA: img 4 logit[1]: esperado 00000013, obtido 00010013
   imagem 99: 4 de 10 logits divergentes
 
 ciclos entre o start e o done, por imagem:
-  minimo: 36425 | maximo: 36425 | media: 36425.00 | soma: 3642500
+  minimo: 36432 | maximo: 36432 | media: 36432.00 | soma: 3643200
   leitura das cinco camadas: 36404 (32.400 + 3.200 + 720 + 84)
-  diferenca total: 21 ciclos por imagem
-  8 no fim da conv2 (3 de latencia + 5 de escoamento do pool2)
+  diferenca total: 28 ciclos por imagem
+  13 no fim da conv2 (8 de latencia, com 4 etapas de requantizacao, + 5 de escoamento do pool2)
   1 de transicao entre o pool2 e a fc1: conv_end arma ctrl_dense
   sem leitura; a primeira leitura da fc1 sai no ciclo seguinte
-  12 no fim da fc3: 2 de latencia (memoria e MAC, sem requantizacao)
+  14 no fim da fc3: 4 de latencia (endereco, memoria, operandos e MAC)
   mais 10 da gravacao dos 10 logits no banco de logits
-  32.400 + 3 + 5 + 1 + 3.200 + 720 + 84 + 2 + 10 = 36.425
+  32.400 + 8 + 5 + 1 + 3.200 + 720 + 84 + 4 + 10 = 36.432
   ponto de contagem: aceite do start e ciclo em que done sobe
   contadores por camada so somam com done = 0 (done excluido por convencao)
 
 ciclos das densas dentro do encadeamento (layer = 2, 3 e 4):
   fc1: minimo 3200 | maximo 3200 | media 3200.00 (estimativa 3.200)
   fc2: minimo 720 | maximo 720 | media 720.00 (estimativa 720)
-  fc3: minimo 96 | maximo 96 | media 96.00 (estimativa 84 + 2 + 10 = 96)
+  fc3: minimo 98 | maximo 98 | media 98.00 (estimativa 84 + 4 + 10 = 98)
 
 ocupacao: busy conferido entre o start e o done; ha divergencias acima,
           ver as mensagens por imagem nas linhas anteriores
@@ -173,5 +189,5 @@ controle de rd1_off (fora das 1500): 400400 leituras observadas (100 imagens x 4
 Verificacoes: 1500 | Erros: 454
  *** TEST FAILED (454 erros) ***
 FATAL: tb/tb_rede.sv:428: testbench detectou divergencia na rede (logits ou classe)
-       Time: 74446120000  Scope: tb_rede
+       Time: 74460120000  Scope: tb_rede
 Código de saída do vvp: 1

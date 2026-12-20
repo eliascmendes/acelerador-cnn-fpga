@@ -5,8 +5,8 @@
 //
 //   Roda cada uma das 100 imagens de mem/test_images.mem pela sequencia
 //   completa do conv_datapath no recorte do passo 3 (CONV1_ONLY = 0,
-//   DENSE_EN = 1, FC3_EN = 0; o recorte sem a fc3 preserva os 36.336 ciclos
-//   e as 20.800 verificacoes deste banco):
+//   DENSE_EN = 1, FC3_EN = 0; o recorte sem a fc3 gasta 36.346 ciclos
+//   e mantem as 20.800 verificacoes deste banco):
 //     1. escreve a imagem 28 x 28 no act_buf (784 bytes, um por ciclo);
 //     2. pulsa start e conta os ciclos de relogio ate o pulso done, separando
 //        os ciclos com layer = 2 (fc1) e layer = 3 (fc2);
@@ -22,7 +22,7 @@
 //   fc1 e 84 da fc2), que o pulso done saiu uma unica vez, que o total de
 //   ciclos ficou no limite e que busy ficou em 1 sem lacuna entre o start e o
 //   done. Em cada imagem sao aplicados tres pulsos de start com o caminho
-//   ocupado: no ciclo 100 (conv1), no ciclo 32.403 (escoamento do pool2) e
+//   ocupado: no ciclo 100 (conv1), no ciclo 32.410 (escoamento do pool2) e
 //   durante a gravacao da fc1 (o quarto byte da fc1 gravado, pool_writes =
 //   1.580); os tres tem de ser ignorados por inteiro, sem apagar a contagem
 //   de bytes nem antecipar o done.
@@ -47,19 +47,19 @@
 //   Ciclos: a conv1 gasta 336 grupos x 25 = 8.400 ciclos de leitura e a conv2
 //   160 x 150 = 24.000; a fc1 gasta 8 grupos x 400 = 3.200 e a fc2 6 x 120 =
 //   720. O total de leitura e 32.400 + 3.920 = 36.320 ciclos. Tomando o aceite
-//   do start como borda 0: depois do ultimo pedido da conv2 (32.400), 3
+//   do start como borda 0: depois do ultimo pedido da conv2 (32.400), 8
 //   ciclos de latencia e 5 de escoamento do pool2, com a ultima escrita do
-//   pool2 em 32.408. No ciclo 32.409, conv_end arma o controlador denso
+//   pool2 em 32.413. No ciclo 32.414, conv_end arma o controlador denso
 //   (d_start, com d_busy = 0) sem leitura: e o ciclo de transicao entre o
-//   pool2 e a fc1. A primeira leitura da fc1 sai em 32.410 e a fc2 comeca no
+//   pool2 e a fc1. A primeira leitura da fc1 sai em 32.415 e a fc2 comeca no
 //   ciclo seguinte ao ultimo pedido da fc1, sem ciclo morto entre as duas
-//   densas; a ultima leitura da fc2 ocorre em 36.329. Depois dela, 3 ciclos de
+//   densas; a ultima leitura da fc2 ocorre em 36.334. Depois dela, 8 ciclos de
 //   latencia e 4 de escoamento dos 4 bytes validos do ultimo grupo (o ultimo
 //   grupo da fc2 tem 4 neuronios, 12 pistas sem neuronio), com a ultima
-//   escrita em 36.336. O pulso done sobe logo apos essa borda e nao tem ciclo
+//   escrita em 36.346. O pulso done sobe logo apos essa borda e nao tem ciclo
 //   proprio: os contadores por camada so somam com done = 0, por convencao de
-//   contagem. Total medido: 32.400 + 3 + 5 + 1 + 3.200 + 720 + 3 + 4 = 36.336
-//   ciclos; a fc1 soma 3.200 e a fc2 727 = 720 + 3 + 4.
+//   contagem. Total medido: 32.400 + 8 + 5 + 1 + 3.200 + 720 + 8 + 4 = 36.346
+//   ciclos; a fc1 soma 3.200 e a fc2 732 = 720 + 8 + 4.
 //
 //   Injecao de falha: compilar so rtl/conv_datapath.sv com -DINJECT_BUG, no
 //   recorte FC3_EN = 0, troca o M0 das densas (fc1 usa M0_FC2 e fc2 usa
@@ -237,9 +237,9 @@ module tb_fc12;
                 end
             end
             // start espurio: conv1 (ciclo 100), escoamento do pool2
-            // (CICLOS_CONV + 3) e gravacao da fc1 (quando o 4o byte da fc1 ja
+            // (CICLOS_CONV + 10) e gravacao da fc1 (quando o 4o byte da fc1 ja
             // foi gravado, pool_writes = 1.580). Os tres tem de ser ignorados.
-            if (ciclos == 100 || ciclos == (CICLOS_CONV + 3) ||
+            if (ciclos == 100 || ciclos == (CICLOS_CONV + 10) ||
                 (!pulso_denso && layer === 3'd2 && pool_writes == (POOL_BYTES + 4))) begin
                 start       = 1'b1;
                 pulso_ativo = 1'b1;
@@ -275,7 +275,7 @@ module tb_fc12;
             chk_en  = 1'b1;
             chk_map = mapa;
             chk_off = k[10:0];
-            @(posedge clk);
+            repeat (2) @(posedge clk);               // latencia 2 do act_buf
             #1;
             obt = chk_data;
             exp = eh_fc1 ? exp_fc1[base_vetor + k] : exp_fc2[base_vetor + k];
@@ -302,7 +302,7 @@ module tb_fc12;
             chk_en  = 1'b1;
             chk_map = 3'd2;
             chk_off = k[10:0];
-            @(posedge clk);
+            repeat (2) @(posedge clk);               // latencia 2 do act_buf
             #1;
             obt = chk_data;
             verif_pool2++;
@@ -409,13 +409,13 @@ module tb_fc12;
                  min_ciclos, max_ciclos, real'(soma_ciclos)/real'(N_IMG), soma_ciclos);
         $display("  leitura das quatro camadas: %0d (32.400 + 3.200 + 720)", CICLOS_REF);
         $display("  diferenca total: %0d ciclos por imagem", (soma_ciclos/N_IMG) - CICLOS_REF);
-        $display("  8 no fim da conv2 (3 de latencia + 5 de escoamento do pool2)");
+        $display("  13 no fim da conv2 (8 de latencia, com 4 etapas de requantizacao, + 5 de escoamento do pool2)");
         $display("  1 de transicao entre o pool2 e a fc1: conv_end arma ctrl_dense");
         $display("  sem leitura; a primeira leitura da fc1 sai no ciclo seguinte");
-        $display("  7 no fim da fc2 (3 de latencia + 4 bytes validos do ultimo grupo:");
+        $display("  12 no fim da fc2 (8 de latencia + 4 bytes validos do ultimo grupo:");
         $display("  a fc2 tem 84 neuronios, 4 no ultimo grupo e 12 pistas sem neuronio)");
-        $display("  sem ciclo proprio do done: ele sobe apos a ultima escrita em 36.336");
-        $display("  32.400 + 3 + 5 + 1 + 3.200 + 720 + 3 + 4 = 36.336");
+        $display("  sem ciclo proprio do done: ele sobe apos a ultima escrita em 36.346");
+        $display("  32.400 + 8 + 5 + 1 + 3.200 + 720 + 8 + 4 = 36.346");
         $display("  ponto de contagem: aceite do start e ciclo em que done sobe");
         $display("  contadores por camada so somam com done = 0 (done excluido por convencao)");
         $display("");
@@ -431,7 +431,7 @@ module tb_fc12;
         if (erros == 0) begin
             $display("ocupacao: busy conferido a cada ciclo entre o start e o done,");
             $display("          sem lacuna, e start espurio ignorado em cada imagem");
-            $display("          (pulsos no ciclo 100, no ciclo %0d e durante a", CICLOS_CONV + 3);
+            $display("          (pulsos no ciclo 100, no ciclo %0d e durante a", CICLOS_CONV + 10);
             $display("          gravacao da fc1, no 4o byte gravado)");
         end else begin
             $display("ocupacao: busy conferido entre o start e o done; ha divergencias acima,");

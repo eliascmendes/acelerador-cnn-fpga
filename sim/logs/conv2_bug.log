@@ -1,8 +1,40 @@
-Data: 2026-12-16T10:32:28-03:00
+Data: 2026-12-19T18:26:54-03:00
 Icarus Verilog version 12.0 (stable) ()
 Pre-processamento da falha injetada: iverilog -E -g2012 -DINJECT_BUG -o sim/build/conv_datapath_bug.sv rtl/conv_datapath.sv
 Compilação: iverilog -g2012 -o sim/build/conv2_bug.vvp rtl/mac_int8.sv rtl/param_mem.sv rtl/act_buf.sv rtl/ctrl_conv.sv rtl/ctrl_dense.sv rtl/requant.sv sim/build/conv_datapath_bug.sv tb/tb_conv2.sv
 Simulação: vvp sim/build/conv2_bug.vvp
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:372: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/act_buf.sv:455: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+sim/build/conv_datapath_bug.sv:772: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 conv1 + conv2 com 16 MACs, ordem adotada (hipotese 2):
   conv1: 336 grupos x 25 termos = 8.400 ciclos de leitura
   conv2: 160 grupos x 150 termos = 24.000 ciclos de leitura
@@ -128,17 +160,17 @@ DIVERGENCIA: img 0 pool2[41] (canal 1 linha 3 col 1): esperado 07, obtido 08
   imagem 99: 182 de 400 valores do pool2 divergentes
 
 ciclos entre o start e o done, por imagem:
-  minimo: 32408 | maximo: 32408 | media: 32408.00 | soma: 3240800
+  minimo: 32413 | maximo: 32413 | media: 32413.00 | soma: 3241300
   leitura da conv1 + conv2 na ordem adotada: 32400 (8.400 + 24.000)
   6 canais x 28 linhas x 2 grupos x 25 termos = 8.400
   16 canais x 10 linhas x 1 grupo x 150 termos = 24.000
-  diferenca: 8 ciclos por imagem = 3 de latencia depois do ultimo
-  pedido (memoria, MAC e requantizacao) mais 5 do escoamento dos
-  ultimos bytes do pool2: 8.400 + 24.000 + 3 + 5 = 32.408
+  diferenca: 13 ciclos por imagem = 8 de latencia depois do ultimo
+  pedido (endereco, memoria, operandos, MAC e 4 da requantizacao) mais 5 do
+  escoamento dos ultimos bytes do pool2: 8.400 + 24.000 + 8 + 5 = 32.413
   ponto de contagem: aceite do start e ciclo em que done sobe
 
 ciclos da conv2 dentro do encadeamento:
-  minimo: 24008 | maximo: 24008 (24.000 de leitura + 3 + 5)
+  minimo: 24013 | maximo: 24013 (24.000 de leitura + 8 + 5)
   a conv1 termina os pedidos em 8.400 ciclos e a conv2 comeca no
   ciclo seguinte, sem ciclo morto: o ultimo grupo da conv1 e o
   escoamento do pool1 correm em paralelo aos primeiros pedidos da conv2
@@ -149,6 +181,6 @@ ocupacao: busy conferido entre o start e o done; ha divergencias acima,
 pool2: 40000 valores conferidos (100 imagens x 400 bytes)
 Verificacoes: 40400 | Erros: 17189
  *** TEST FAILED (17189 erros) ***
-FATAL: tb/tb_conv2.sv:317: testbench detectou divergencia no pool2
-       Time: 67192120000  Scope: tb_conv2
+FATAL: tb/tb_conv2.sv:323: testbench detectou divergencia no pool2
+       Time: 68002120000  Scope: tb_conv2
 Código de saída do vvp: 1

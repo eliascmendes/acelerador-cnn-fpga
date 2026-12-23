@@ -1,6 +1,6 @@
 # Temporização do acelerador
 
-Passos 1 a 3 do [plano de temporização](plano_temporizacao.md), 19/12/2026: instrumentação, diagnóstico, fechamento dos 50 MHz e, com PLL, dos 100 MHz. Os números dos ensaios são de diagnóstico e não entram no texto do TCC; a [compilação de referência a 50 MHz](#compilação-de-referência-a-50-mhz-19122026) e os [100 MHz](#100-mhz-com-pll-passo-3) estão nas duas últimas seções.
+Passos 1 a 3 do [plano de temporização](plano_temporizacao.md), 19/12/2026: instrumentação, diagnóstico, fechamento dos 50 MHz e, com PLL, dos 100 MHz. Os números dos ensaios são de diagnóstico e não entram no texto do TCC; os das duas compilações de referência, a [de 50 MHz](#compilação-de-referência-a-50-mhz-19122026) e a [de 100 MHz](#compilação-de-referência-a-100-mhz-19122026), têm seções próprias. A versão atual do RTL é a de [100 MHz com PLL](#100-mhz-com-pll-passo-3).
 
 ## Instrumentação (passo 1)
 
@@ -75,7 +75,7 @@ A suspeita do plano de 19/12, de que o `requant` seria o responsável pela folga
 
 - `bash -n quartus/compilar.sh`, `quartus/lint.sh` e `quartus/comum.sh`: sem erro.
 - `make lint-quartus` no RTL do passo 1: código 0, 0 erros, 25 avisos, 59 s no Quartus.
-- Ensaio do RTL atual: código 5, com as linhas de folga negativa e de `act_buf` fora do M10K no fim do log.
+- Ensaio do RTL do passo 1: código 5, com as linhas de folga negativa e de `act_buf` fora do M10K no fim do log.
 - `acelerador.caminhos.rpt`: 20 caminhos de setup e 20 de hold em cada um dos quatro modelos.
 - Regra do `act_buf` em pelo menos 16 blocos M10K: `conferir_memoria` aplicada ao `acelerador.fit.rpt` do ensaio (`act_buf` com 0 blocos, reprova) e a cópias forjadas do mesmo relatório com 1 e 15 blocos no `act_buf` (reprovam), 16 e 17 blocos (passam) e 16 blocos com `img_mem` em 0 (reprova).
 - conferência do hash dos 17 arquivos de `mem/`: 17 de 17 OK antes e depois do ensaio.
@@ -203,11 +203,11 @@ No relógio, da linha 1 à linha 880 de cada log, a referência foi das 15:51:09
 
 ### Por que os números se repetem
 
-O RTL compilado na referência é o atual de `rtl/`. Comparado com a cópia que o ensaio 3 preservou em `~/.cache/tcc_quartus_build/ensaio.ocobu0sJ`, difere só em comentários de cabeçalho de `act_buf.sv` e `conv_datapath.sv`; `acelerador.qsf`, `acelerador.sdc`, `caminhos.tcl` e `test_images.mem` são idênticos. Tirando horários, durações (inclusive o tempo de análise de temporização no Fitter, linha 625) e o nome da pasta, os dois logs diferem em três números de linha de `act_buf.sv` (linhas 42, 43 e 79; o cabeçalho ganhou uma linha) e no pico de memória virtual das etapas (linhas 570, 633, 645, 781, 788 e 879); o log do ensaio 3 tem ainda uma linha 901, com o horário final, que o da referência não tem. Tirando os horários, os dois relatórios de caminhos são iguais. O pior caminho de setup continua, portanto, o descrito no ensaio 3: da saída de um banco M10K do `act_buf` ao acumulador de uma MAC.
+O RTL compilado na referência é o de `rtl/` antes da PLL. Comparado com a cópia que o ensaio 3 preservou em `~/.cache/tcc_quartus_build/ensaio.ocobu0sJ`, difere só em comentários de cabeçalho de `act_buf.sv` e `conv_datapath.sv`; `acelerador.qsf`, `acelerador.sdc`, `caminhos.tcl` e `test_images.mem` são idênticos. Tirando horários, durações (inclusive o tempo de análise de temporização no Fitter, linha 625) e o nome da pasta, os dois logs diferem em três números de linha de `act_buf.sv` (linhas 42, 43 e 79; o cabeçalho ganhou uma linha) e no pico de memória virtual das etapas (linhas 570, 633, 645, 781, 788 e 879); o log do ensaio 3 tem ainda uma linha 901, com o horário final, que o da referência não tem. Tirando os horários, os dois relatórios de caminhos são iguais. O pior caminho de setup continua, portanto, o descrito no ensaio 3: da saída de um banco M10K do `act_buf` ao acumulador de uma MAC.
 
 ## 100 MHz com PLL (passo 3)
 
-Os números desta seção são de **ensaio**. O relógio do núcleo passou a ser gerado por uma PLL (`altera_pll`, `quartus/gerar_pll.sh`, invólucro `rtl/clk_core.sv`), o reinício passou a incluir a trava da PLL com liberação sincronizada, o `.sdc` usa `derive_pll_clocks` e `derive_clock_uncertainty`, e a pipeline ficou mais funda.
+Os números desta seção são de **ensaio**; os da compilação de referência estão na [seção seguinte](#compilação-de-referência-a-100-mhz-19122026). O relógio do núcleo passou a ser gerado por uma PLL (`altera_pll`, `quartus/gerar_pll.sh`, invólucro `rtl/clk_core.sv`), o reinício passou a incluir a trava da PLL com liberação sincronizada, o `.sdc` usa `derive_pll_clocks` e `derive_clock_uncertainty`, e a pipeline ficou mais funda.
 
 ### O que impedia os 100 MHz
 
@@ -295,3 +295,108 @@ T_HW = ciclos ÷ frequência do núcleo com a porta de temporização fechada:
 - 50 MHz (compilação de referência, RTL anterior): 36.427 ÷ 50 MHz = 728,54 µs.
 
 Os ciclos vêm da simulação e a frequência, da análise estática de temporização. Não é uma medição na placa, e não inclui a cópia de 784 ciclos da imagem para o `act_buf`.
+
+## Compilação de referência a 100 MHz (19/12/2026)
+
+**A porta de temporização fechou a 100 MHz.** `compilar.sh acelerador` terminou com código 0. O fim do log:
+
+```
+Conferência da porta de temporização e de memória:
+  Latch: sem aviso (10240) em /home/eliasmendes/dev/TCC/quartus/acelerador/output_files/acelerador.map.rpt.
+  Memória: act_buf em 16 blocos M10K (1 linhas na tabela do Fitter).
+  Memória: img_mem em 80 blocos M10K (1 linhas na tabela do Fitter).
+
+Código de saída de compilar.sh: 0
+```
+
+Executei o bloco de comandos de [`../quartus/acelerador/README.md`](../quartus/acelerador/README.md) a partir das 19:54:22, com o Quartus Prime 25.1std.0 Build 1129 Lite, na pasta `~/.cache/tcc_quartus_build/ensaio.IfG1DlKE`; o `quartus_sta -t caminhos.tcl` terminou às 19:57:33. Arquivos, cópias idênticas dos originais: log [`2026-12-19-quartus-acelerador-6.txt`](../quartus/relatorios/2026-12-19-quartus-acelerador-6.txt), [`-6-sta.rpt`](../quartus/relatorios/2026-12-19-quartus-acelerador-6-sta.rpt) e [`-6-caminhos.rpt`](../quartus/relatorios/2026-12-19-quartus-acelerador-6-caminhos.rpt) e o relatório de posicionamento do Fitter [`-6-fit.rpt`](../quartus/relatorios/2026-12-19-quartus-acelerador-6-fit.rpt) (cópia byte a byte de `acelerador.fit.rpt`, `sha256` `b4c18e8d8041c6d5514b963d27fb4e1116a37089916698f18c8ab4dd692994c2`, igual na origem e no destino). Nas tabelas abaixo, "linha" é a linha do log `-6.txt`.
+
+### Porta de temporização, item a item
+
+| Item | Resultado | Onde está |
+|---|---|---|
+| Compilação completa com código 0 | código 0; 0 erros e 52 avisos | log, linhas 993 e 854 |
+| Folga de setup maior ou igual a zero nos quatro modelos | atendido; mínima de 1,255 ns | tabela abaixo |
+| Folga de hold maior ou igual a zero nos quatro modelos | atendido; mínima de 0,100 ns | tabela abaixo |
+| Sem latch inferido | sem aviso (10240) | log, linha 989 |
+| `act_buf` em M10K | 16 blocos, um por banco | log, linha 990 |
+| `img_mem` em M10K | 80 blocos | log, linha 991 |
+
+As folgas de *recovery* e de *removal* também são positivas nos quatro modelos, assim como a de largura mínima de pulso (a menor é 1,666 ns, no relógio interno da PLL). O `Unconstrained Paths Summary` do `-6-sta.rpt` está zerado.
+
+### Folgas e Fmax
+
+Relógio do núcleo de 10,000 ns (100 MHz), saída da PLL. Diferença = referência menos ensaio 3.
+
+| Modelo | Folga | Ensaio 3 (ns) | Referência (ns) | Diferença | Linha |
+|---|---|---:|---:|---:|---:|
+| Slow 1100mV 85C | setup | 1,255 | 1,255 | 0,000 | 713 |
+| Slow 1100mV 85C | hold | 0,248 | 0,248 | 0,000 | 717 |
+| Slow 1100mV 0C | setup | 1,420 | 1,420 | 0,000 | 749 |
+| Slow 1100mV 0C | hold | 0,119 | 0,119 | 0,000 | 753 |
+| Fast 1100mV 85C | setup | 4,777 | 4,777 | 0,000 | 785 |
+| Fast 1100mV 85C | hold | 0,162 | 0,162 | 0,000 | 789 |
+| Fast 1100mV 0C | setup | 5,205 | 5,205 | 0,000 | 819 |
+| Fast 1100mV 0C | hold | 0,100 | 0,100 | 0,000 | 823 |
+
+| Modelo | *Recovery* (ns) | *Removal* (ns) | Linhas |
+|---|---:|---:|---|
+| Slow 1100mV 85C | 4,580 | 0,568 | 721 e 725 |
+| Slow 1100mV 0C | 4,820 | 0,522 | 757 e 761 |
+| Fast 1100mV 85C | 6,216 | 0,302 | 793 e 797 |
+| Fast 1100mV 0C | 6,688 | 0,271 | 827 e 831 |
+
+| Fmax do relógio do núcleo | Ensaio 3 (MHz) | Referência (MHz) | Diferença | Fonte |
+|---|---:|---:|---:|---|
+| Slow 1100mV 85C | 114,35 | 114,35 | 0,00 | log, linha 985; `-6-sta.rpt`, linha 150 |
+| Slow 1100mV 0C | 116,55 | 116,55 | 0,00 | `-6-sta.rpt`, linha 225 (o log não traz este valor) |
+
+O painel de Fmax existe só para os modelos lentos. O pior caminho de setup nos modelos lentos vai de `requant|m0_r` a `requant|parc_lo_r` (a multiplicação por metade do M0 no DSP); nos modelos rápidos, da saída de um banco M10K do `act_buf` ao operando registrado de uma MAC (`mac_a`).
+
+### Recursos e memória
+
+| Item | Ensaio 3 | Referência | Diferença | Linha |
+|---|---:|---:|---:|---:|
+| Blocos DSP (de 112) | 81 | 81 | 0 | 979 |
+| ALMs (de 41.910) | 3.085 | 3.085 | 0 | 980 |
+| Registradores | 4.029 | 4.029 | 0 | 981 |
+| Blocos M10K (de 553) | 165 | 165 | 0 | 982 |
+| Bits de memória (de 5.662.720) | 1.188.272 | 1.188.272 | 0 | 983 |
+| Pinos (de 499) | 67 | 67 | 0 | 984 |
+| Aviso de latch (10240) | não | não | | 989 |
+| `act_buf` em blocos M10K | 16 | 16 | 0 | 990 |
+| `img_mem` em blocos M10K | 80 | 80 | 0 | 991 |
+| Código de saída | 0 | 0 | | 993 |
+
+Os 4.029 registradores vêm do relatório de posicionamento versionado, `quartus/relatorios/2026-12-19-quartus-acelerador-6-fit.rpt`: linha 3211, `Dedicated logic registers ; 4,029`; linha 3213, `Primary logic registers ; 3,731 / 83,820`; linha 3214, `Secondary logic registers ; 298 / 83,820`. Conta: 3.731 + 298 = 4.029, de 83.820 + 83.820 = 167.640 registradores do dispositivo.
+
+A compilação usa ainda 1 PLL (`Implemented 1 PLLs`, linha 599 do log). Os avisos das quatro etapas do fluxo são 45, 5, 1 e 1 (linhas 601, 673, 685 e 849), 52 no total, como no ensaio 3.
+
+### Tempo de compilação
+
+| Etapa | Ensaio 3 | Referência | Diferença | Linha |
+|---|---:|---:|---:|---:|
+| Análise e síntese | 1 min 27 s | 1 min 09 s | -18 s | 604 |
+| Fitter | 1 min 59 s | 1 min 25 s | -34 s | 676 |
+| Assembler | 8 s | 7 s | -1 s | 688 |
+| Análise de temporização do fluxo | 14 s | 11 s | -3 s | 852 |
+| Quartus Prime Shell (fluxo completo) | 3 min 54 s | 2 min 56 s | -58 s | 859 |
+| `quartus_sta -t caminhos.tcl` | 19 s | 14 s | -5 s | 974 |
+
+A causa da diferença de tempo é não determinada: a carga da máquina não foi registrada em nenhuma das duas execuções.
+
+### Comparação com o ensaio 3
+
+Folgas, Fmax e recursos são iguais aos do ensaio 3; não há diferença de resultado. O que muda entre os dois:
+
+- **RTL.** Comparado com a cópia que o ensaio 3 preservou (`~/.cache/tcc_quartus_build/ensaio.8kRcyDbj`), o RTL da referência difere só em comentários de `ctrl_conv.sv` e `top_de10.sv`. `acelerador.qsf`, `acelerador.sdc`, `caminhos.tcl`, os arquivos da PLL e `test_images.mem` são idênticos.
+- **Log.** Além de datas, durações e do nome da pasta, mudam um número de linha de `ctrl_conv.sv` (linha 49: 86 para 85, efeito do cabeçalho) e o pico de memória virtual das etapas (linhas 674, 686 e 850).
+- **Relatório de caminhos.** Os valores de folga dos 160 caminhos são os mesmos. No hold do modelo rápido a 0 °C, as posições 17 e 18, empatadas em 0,159 ns, aparecem invertidas: no ensaio 3 a origem é `bias_d[0][13]` na 17 e `bias_d[0][29]` na 18, e na referência é o contrário, tanto no resumo quanto no detalhe dos caminhos. As duas continuam com 0,159 ns.
+
+**O RTL de hoje é o compilado.** Os arquivos de `rtl/` (inclusive `rtl/init/`) e da PLL são idênticos aos da pasta desta execução, e `git diff --stat dd9f774 HEAD -- rtl tb quartus`, sem contar o log, os relatórios `-6` e o `quartus/acelerador/README.md`, que são deste registro, não lista nada: a compilação rodou às 19:54, depois do commit `dd9f774` (19:13), e nenhum arquivo dessas pastas mudou desde então. A cópia compilada do `.qsf` difere do versionado só pela linha `LAST_QUARTUS_VERSION`, acrescentada pelo próprio Quartus.
+
+### T_HW (estimativa por simulação, com a porta fechada na referência)
+
+T_HW = 36.432 ciclos ÷ 100 MHz = **364,32 µs** por imagem.
+
+A frequência agora é a da compilação de referência, com a porta fechada. Os 36.432 ciclos continuam vindo da simulação do topo nas 100 imagens (`sim/logs/top_de10_ok.log`), e o valor segue sendo **estimativa por simulação, não medida na placa**. Não inclui a cópia de 784 ciclos da imagem para o `act_buf`.

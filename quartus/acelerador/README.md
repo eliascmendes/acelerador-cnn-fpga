@@ -26,7 +26,7 @@ O script chama o `ip-generate` do Quartus (`sopc_builder/bin`; `IP_GENERATE` ind
 
 ## Compilar e registrar a saída
 
-Os comandos abaixo são para colar no terminal do Linux com o Quartus Prime Lite 25.1 instalado. As quatro compilações de 18/12/2026 estão registradas nas seções seguintes, em cinco execuções: a primeira rodou duas vezes e parou no erro 10686 antes da elaboração; a segunda elaborou o topo, terminou a análise e síntese com 0 erros e 51 avisos e parou no Fitter no erro de capacidade 170011; a terceira falhou durante a elaboração de `act_buf`, por um latch em `bank_ctl` (erro 10166), e não chegou ao Fitter; a quarta concluiu todas as etapas com 0 erros e código 0, resolveu o erro de capacidade com 0 M10K no `act_buf` e 80 M10K no `img_mem`, e não atendeu à temporização de 50 MHz (Fmax de 28,88 MHz e folga de setup de -14,627 ns). A quinta compilação, de 19/12/2026, fechou a temporização a 50 MHz (registro em `docs/temporizacao.md`, log em `entrada/2026-12-19-quartus-acelerador-5.txt`). A próxima coleta, do RTL atual a 100 MHz, usa o sufixo `-6`.
+Os comandos abaixo são para colar no terminal do Linux com o Quartus Prime Lite 25.1 instalado. As quatro compilações de 18/12/2026 estão registradas nas seções seguintes, em cinco execuções: a primeira rodou duas vezes e parou no erro 10686 antes da elaboração; a segunda elaborou o topo, terminou a análise e síntese com 0 erros e 51 avisos e parou no Fitter no erro de capacidade 170011; a terceira falhou durante a elaboração de `act_buf`, por um latch em `bank_ctl` (erro 10166), e não chegou ao Fitter; a quarta concluiu todas as etapas com 0 erros e código 0, resolveu o erro de capacidade com 0 M10K no `act_buf` e 80 M10K no `img_mem`, e não atendeu à temporização de 50 MHz (Fmax de 28,88 MHz e folga de setup de -14,627 ns). A quinta compilação, de 19/12/2026, fechou a temporização a 50 MHz (registro em `docs/temporizacao.md`, log em `quartus/relatorios/2026-12-19-quartus-acelerador-5.txt`). A sexta, também de 19/12/2026, é a de referência do RTL atual: fechou a temporização a 100 MHz (log em `quartus/relatorios/2026-12-19-quartus-acelerador-6.txt`). Uma próxima coleta usa o sufixo `-7`.
 
 1. Entre na raiz do repositório:
 
@@ -45,7 +45,7 @@ Os comandos abaixo são para colar no terminal do Linux com o Quartus Prime Lite
    ```bash
    cd "$HOME/dev/TCC"
    set -o pipefail
-   log="entrada/$(date +%F)-quartus-acelerador-6.txt"
+   log="entrada/$(date +%F)-quartus-acelerador-7.txt"
    (
        date -Is
        if bash quartus/compilar.sh acelerador; then codigo=0; else codigo=$?; fi
@@ -54,9 +54,9 @@ Os comandos abaixo são para colar no terminal do Linux com o Quartus Prime Lite
    ) 2>&1 | tee -a "$log"
    ```
 
-   O sufixo `-6` é novo para não acrescentar (`tee -a`) à saída de uma compilação anterior; se houver outra execução, use o sufixo seguinte.
+   O sufixo `-7` é novo para não acrescentar (`tee -a`) à saída de uma compilação anterior; se houver outra execução, use o sufixo seguinte.
 
-4. Confira o fim do log. Com o RTL atual, o esperado é código 0: folga de setup, de hold, de *recovery* e de *removal* maior ou igual a zero nos quatro modelos, sem aviso de latch, `act_buf` em 16 blocos M10K e `img_mem` em 80. O resumo traz o relógio do núcleo em 100,0 MHz. No ensaio 3 de 19/12/2026 (`docs/temporizacao.md`) as folgas de setup foram 1,255, 1,420, 4,777 e 5,205 ns (lento a 85 °C e a 0 °C, rápido a 85 °C e a 0 °C), com Fmax de 114,35 MHz no lento a 85 °C; a compilação de referência pode diferir pouco desses valores.
+4. Confira o fim do log. Com o RTL atual, o esperado é código 0: folga de setup, de hold, de *recovery* e de *removal* maior ou igual a zero nos quatro modelos, sem aviso de latch, `act_buf` em 16 blocos M10K e `img_mem` em 80. O resumo traz o relógio do núcleo em 100,0 MHz. Na compilação de referência de 19/12/2026 (`docs/temporizacao.md`) as folgas de setup foram 1,255, 1,420, 4,777 e 5,205 ns (lento a 85 °C e a 0 °C, rápido a 85 °C e a 0 °C), com Fmax de 114,35 MHz no lento a 85 °C, os mesmos valores do ensaio 3; uma nova compilação pode diferir pouco deles.
 
    ```
    acelerador | núcleo a 100,0 MHz (PLL) | Slow 1100mV 85C
@@ -71,7 +71,7 @@ Os comandos abaixo são para colar no terminal do Linux com o Quartus Prime Lite
 
    **Roteiro de placa (para janeiro de 2027, com a placa disponível; não faz parte da compilação):** depois de gravar, com `SW[6:0] = 0` e um toque em `KEY[1]`, o esperado para a imagem 0 é `HEX5` = 7 e `HEX3` a `HEX0` = `8E50` (36.432 ciclos).
 
-5. Entregue o arquivo `entrada/AAAA-MM-DD-quartus-acelerador-6.txt` gerado no passo 3. Ele deve trazer a versão do Quartus, os avisos, o resumo de recursos (DSP, ALMs, registradores, blocos M10K, bits de memória e pinos), o resumo e as linhas de conferência de temporização (frequência da PLL, Fmax e folga de *setup* do relógio do núcleo no modelo lento, mais a conferência das folgas dos quatro modelos) e o código de saída. Os relatórios completos ficam em `quartus/acelerador/output_files/` (pasta ignorada pelo git), inclusive `acelerador.caminhos.rpt`, com os 20 piores caminhos de setup e os 20 de hold de cada um dos quatro modelos. Se a compilação parar antes de o `compilar.sh` copiá-los para lá, os relatórios ficam em `<Pasta desta execução>/quartus/acelerador/output_files/` (`acelerador.map.rpt` e `acelerador.fit.rpt`), e podem ser entregues em `entrada/AAAA-MM-DD-quartus-acelerador-6-map.rpt` e `-6-fit.rpt`, como os da segunda e da quarta compilações.
+5. Entregue o arquivo `entrada/AAAA-MM-DD-quartus-acelerador-7.txt` gerado no passo 3. Ele deve trazer a versão do Quartus, os avisos, o resumo de recursos (DSP, ALMs, registradores, blocos M10K, bits de memória e pinos), o resumo e as linhas de conferência de temporização (frequência da PLL, Fmax e folga de *setup* do relógio do núcleo no modelo lento, mais a conferência das folgas dos quatro modelos) e o código de saída. Os relatórios completos ficam em `quartus/acelerador/output_files/` (pasta ignorada pelo git), inclusive `acelerador.caminhos.rpt`, com os 20 piores caminhos de setup e os 20 de hold de cada um dos quatro modelos. Se a compilação parar antes de o `compilar.sh` copiá-los para lá, os relatórios ficam em `<Pasta desta execução>/quartus/acelerador/output_files/` (`acelerador.map.rpt` e `acelerador.fit.rpt`), e podem ser entregues em `entrada/AAAA-MM-DD-quartus-acelerador-7-map.rpt` e `-7-fit.rpt`, como os da segunda e da quarta compilações.
 
 O script compila em uma subpasta nova de `~/.cache/tcc_quartus_build`, fora do `/tmp`, e a pasta de cada execução fica preservada. `QUARTUS_BUILD_DIR` pode indicar outra pasta ASCII, sem espaços. Sem argumentos, `quartus/compilar.sh` continua compilando apenas `mac_int8` e o arranjo de 16 MACs, como antes. `make lint-quartus` roda só `quartus_map --analysis_and_elaboration` do acelerador, na mesma cópia em pasta ASCII que o `compilar.sh` monta, para pegar antes da compilação completa o que o Icarus aceita e o Quartus recusa; código diferente de 0 se houver erro.
 
@@ -192,4 +192,4 @@ Ensaio executado por mim em 19/12/2026 com `bash quartus/compilar.sh acelerador`
 
 O ensaio repetiu a 4ª compilação: 15.802 ALMs, 22.805 registradores, 150 blocos M10K, 96 DSP, Fmax de 28,88 MHz, folga de setup de -14,627 ns (lento a 85 °C) e -14,404 ns (lento a 0 °C), e os oito valores de folga de setup e de hold iguais aos da 4ª, portanto sem diferença a explicar. O `compilar.sh` saiu com código 5, com folga negativa em dois modelos e `act_buf` em 0 M10K (as linhas estão no log). O relatório de caminhos tem 20 caminhos de setup e 20 de hold em cada um dos quatro modelos; o pior caminho de setup está em `rtl/conv_datapath.sv` (argmax em série dos 10 logits da fc3, 41 níveis de lógica, 34,028 ns, 0 DSP) e nenhum dos 160 caminhos passa por `rtl/requant.sv`.
 
-O `make lint-quartus` foi executado no mesmo dia sobre o RTL atual: 0 erros, 25 avisos, 59 s no Quartus (1 min no relógio), log em [`../relatorios/2026-12-19-lint-ensaio.txt`](../relatorios/2026-12-19-lint-ensaio.txt).
+O `make lint-quartus` foi executado no mesmo dia sobre o RTL do passo 1, anterior às mudanças dos passos 2 e 3: 0 erros, 25 avisos, 59 s no Quartus (1 min no relógio), log em [`../relatorios/2026-12-19-lint-ensaio.txt`](../relatorios/2026-12-19-lint-ensaio.txt).
